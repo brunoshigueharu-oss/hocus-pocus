@@ -111,6 +111,8 @@ export const BookCover = forwardRef<BookCoverHandle, BookCoverProps>(function Bo
   const backVideoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isBackReady, setIsBackReady] = useState(false);
+  const frozenFrameRef = useRef<HTMLCanvasElement>(null);
+  const [isFrozen, setIsFrozen] = useState(false);
 
   const back = backFace ? video?.back : undefined;
   const isShowingBack = useCoverFaceSync(videoRef, backVideoRef, {
@@ -175,15 +177,25 @@ export const BookCover = forwardRef<BookCoverHandle, BookCoverProps>(function Bo
     pause: () => {
       const front = videoRef.current;
       if (!playsOnHover || !front) return;
+      freezeFrame(front);
       front.pause();
-      // Safari: um vídeo pausado só mantém imagem se o último quadro tiver
-      // sido apresentado depois de um seek — pausado no meio da reprodução,
-      // o quadro some e a capa fica em branco. Buscar o próprio instante em
-      // que parou faz o WebKit decodificar e apresentar esse quadro; nos
-      // demais navegadores é um seek para onde o vídeo já está.
-      front.currentTime = front.currentTime;
     },
   }));
+
+  // O Safari deixa em branco o vídeo pausado depois de ter tocado (o quadro
+  // de repouso do carregamento ele mostra; o de depois do `pause()`, não).
+  // Então quem segura a imagem da capa parada não é o <video>: o quadro em
+  // que o mouse saiu é copiado para um <canvas> por cima dele, que some de
+  // novo quando o vídeo volta a tocar de fato (`onPlaying`).
+  function freezeFrame(front: HTMLVideoElement) {
+    const canvas = frozenFrameRef.current;
+    // Sem dimensões ainda não há quadro decodificado para copiar.
+    if (!canvas || front.videoWidth === 0) return;
+    canvas.width = front.videoWidth;
+    canvas.height = front.videoHeight;
+    canvas.getContext("2d")?.drawImage(front, 0, 0);
+    setIsFrozen(true);
+  }
 
   const hasVideoBleed = Boolean(video) && !isLarge;
   const videoClassName = cn(
@@ -207,10 +219,7 @@ export const BookCover = forwardRef<BookCoverHandle, BookCoverProps>(function Bo
           // Zoom por título (`coverVideo.scale`): valor de dado, não de design.
           style={video?.scale ? { transform: `scale(${video.scale})` } : undefined}
         >
-          {/* `will-change-transform` mantém o zoom de hover numa camada própria
-              o tempo todo: sem ele o Safari recria a camada do vídeo ao fim da
-              transição de saída, e um vídeo pausado não é repintado nela. */}
-          <div className="absolute inset-0 transition-transform duration-500 ease-out will-change-transform group-hover:scale-105 group-focus-within:scale-105">
+          <div className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-105 group-focus-within:scale-105">
             {video ? (
               <>
                 <video
@@ -225,8 +234,16 @@ export const BookCover = forwardRef<BookCoverHandle, BookCoverProps>(function Bo
                   preload={hasRestFrame ? "metadata" : "auto"}
                   onLoadedMetadata={handleLoadedMetadata}
                   onPlay={() => setIsPlaying(true)}
+                  onPlaying={() => setIsFrozen(false)}
                   onPause={() => setIsPlaying(false)}
                 />
+                {playsOnHover ? (
+                  <canvas
+                    ref={frozenFrameRef}
+                    aria-hidden="true"
+                    className={cn(videoClassName, !isFrozen && "invisible")}
+                  />
+                ) : null}
                 {back ? (
                   <video
                     ref={backVideoRef}
