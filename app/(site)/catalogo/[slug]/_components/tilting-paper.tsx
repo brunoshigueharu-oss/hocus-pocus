@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import Image from "next/image";
 
+import { usePointerTilt, type Pointer } from "@/lib/use-pointer-tilt";
+import { cn } from "@/lib/utils";
+
 const MAX_TILT_DEG = 8;
+
+const TILT_CLASS =
+  "transition-transform duration-[120ms] ease-out [transform:perspective(900px)_rotateX(var(--tilt-x,0deg))_rotateY(var(--tilt-y,0deg))]";
 
 type TiltingPaperProps = {
   className?: string;
@@ -17,12 +23,9 @@ type TiltingPaperProps = {
 
 /**
  * Prancha do miolo (a ilustração sozinha, sem mockup de papel) que inclina
- * levemente seguindo o mouse — `rotateX`/`rotateY` via `perspective`,
- * aplicado direto em `ref.style.transform` para não re-renderizar a cada
- * pixel de movimento. Uma sombra leve embaixo dá o ar de folha solta sobre
- * a página. Rastreio em `window`, não no elemento: a prancha reage ao mouse
- * na página inteira, não só quando o cursor está sobre ela. Desabilitado sem
- * mouse fino ou com `prefers-reduced-motion`.
+ * levemente seguindo o mouse (`usePointerTilt`, medido pela janela: as duas
+ * pranchas da comparação inclinam juntas). Uma sombra leve embaixo dá o ar
+ * de folha solta sobre a página.
  *
  * Junto com o tilt, uma luz difusa segue o cursor. É uma luz só para todas
  * as pranchas da tela: o centro do gradiente fica na posição do cursor
@@ -36,85 +39,34 @@ export function TiltingPaper({ className, page }: TiltingPaperProps) {
   const paperRef = useRef<HTMLDivElement>(null);
   const glareRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const paper = paperRef.current;
+  // Último cursor visto: rolar a página com a roda não dispara `mousemove`,
+  // mas move a folha sob o cursor — sem reposicionar no `scroll`, a luz
+  // "grudaria" na folha e pularia no próximo movimento do mouse.
+  const lastPointer = useRef<Pointer | null>(null);
+
+  const positionGlare = useCallback((pointer: Pointer | null) => {
     const glare = glareRef.current;
-    if (!paper || !glare) return;
-
-    const isInteractive =
-      window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!isInteractive) return;
-
-    // Último cursor visto: rolar a página com a roda não dispara `mousemove`,
-    // mas move a folha sob o cursor — sem reposicionar no `scroll`, a luz
-    // "grudaria" na folha e pularia no próximo movimento do mouse.
-    let lastPointer: { x: number; y: number } | null = null;
-
-    function positionGlare(clientX: number, clientY: number) {
-      if (!glare) return;
-      const glareBox = glare.getBoundingClientRect();
-      glare.style.setProperty("--glare-x", `${Math.round(clientX - glareBox.left)}px`);
-      glare.style.setProperty("--glare-y", `${Math.round(clientY - glareBox.top)}px`);
-    }
-
-    function handleMouseMove(event: MouseEvent) {
-      if (!paper || !glare) return;
-
-      lastPointer = { x: event.clientX, y: event.clientY };
-      // Posiciona a luz (que lê a caixa da folha) antes de escrever o
-      // transform: ler depois da escrita forçaria recalcular o estilo.
-      positionGlare(event.clientX, event.clientY);
-
-      const nx = (event.clientX / window.innerWidth) * 2 - 1;
-      const ny = (event.clientY / window.innerHeight) * 2 - 1;
-      const rotateX = (-ny * MAX_TILT_DEG).toFixed(2);
-      const rotateY = (nx * MAX_TILT_DEG).toFixed(2);
-
-      paper.style.transform = `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-      glare.style.opacity = "1";
-    }
-
-    function handleScroll() {
-      if (lastPointer) positionGlare(lastPointer.x, lastPointer.y);
-    }
-
-    function handleMouseLeave() {
-      if (!paper || !glare) return;
-      lastPointer = null;
-      paper.style.transform = "perspective(900px) rotateX(0deg) rotateY(0deg)";
-      glare.style.opacity = "0";
-    }
-
-    // `mouseleave` não borbulha e seu comportamento em `document` é
-    // inconsistente entre navegadores para detectar "mouse saiu da janela".
-    // `mouseout` borbulha até a raiz; checar `relatedTarget === null` filtra
-    // só a transição para fora da viewport.
-    function handlePointerLeaveWindow(event: MouseEvent) {
-      if (!event.relatedTarget) handleMouseLeave();
-    }
-
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    document.documentElement.addEventListener("mouseout", handlePointerLeaveWindow);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("scroll", handleScroll);
-      document.documentElement.removeEventListener("mouseout", handlePointerLeaveWindow);
-    };
+    if (!glare) return;
+    lastPointer.current = pointer;
+    glare.classList.toggle("opacity-0", pointer === null);
+    if (!pointer) return;
+    const glareBox = glare.getBoundingClientRect();
+    glare.style.setProperty("--glare-x", `${Math.round(pointer.x - glareBox.left)}px`);
+    glare.style.setProperty("--glare-y", `${Math.round(pointer.y - glareBox.top)}px`);
   }, []);
 
+  usePointerTilt(paperRef, { maxDegrees: MAX_TILT_DEG, onPointer: positionGlare });
+
+  useEffect(() => {
+    function handleScroll() {
+      if (lastPointer.current) positionGlare(lastPointer.current);
+    }
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [positionGlare]);
+
   return (
-    <div
-      ref={paperRef}
-      className={className}
-      style={{
-        transitionProperty: "transform",
-        transitionDuration: "120ms",
-        transitionTimingFunction: "ease-out",
-      }}
-    >
+    <div ref={paperRef} className={cn(TILT_CLASS, className)}>
       <div className="relative aspect-[1400/989] overflow-hidden bg-muted shadow-[0_12px_28px_-10px_rgb(0_0_0/0.35)]">
         {page && (
           <Image

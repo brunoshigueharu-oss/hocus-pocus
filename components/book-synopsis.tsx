@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 
 import type { Locale } from "@/lib/data/schemas";
 
@@ -66,7 +67,7 @@ export function BookSynopsis({ text, locale = "pt" }: BookSynopsisProps) {
     // reader just used, compensating for the removed text on each frame.
     const anchorButton = !expanding && viewport.getBoundingClientRect().top < 0;
     const anchorTop = button.getBoundingClientRect().top;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = window.matchMedia(REDUCED_MOTION_QUERY);
     expandedRef.current = expanding;
     setIsExpanded(expanding);
     const start = performance.now();

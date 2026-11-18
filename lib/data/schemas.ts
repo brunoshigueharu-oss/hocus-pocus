@@ -26,6 +26,14 @@ const image = z.object({ src: z.string().min(1), alt: z.string().min(1) });
 export const toneSchema = z.enum(["garnet", "navy", "brown", "forest"]);
 export type Tone = z.infer<typeof toneSchema>;
 
+/** Texto do guia de coleções de um universo, num idioma. */
+const collectionsGuideText = z.object({
+  heading: z.string().min(1),
+  paragraphs: z.array(z.string().min(1)).min(1),
+  whereToStart: z.string().min(1),
+  whereToStartBody: z.string().min(1),
+});
+
 export const universeSchema = z.object({
   slug,
   /** Ordena os universos na prateleira da Home. */
@@ -49,6 +57,18 @@ export const universeSchema = z.object({
       alt: z.string().min(1),
       title: z.string().min(1).optional(),
       author: z.string().min(1).optional(),
+    })
+    .optional(),
+  /** Opcional: seção institucional que explica como as coleções do universo
+   * se organizam ("Entenda as Coleções"), exibida nas páginas dos livros
+   * dele. `en` é usado nas páginas com `locale: "en"`; sem ele, cai no
+   * texto em português. */
+  collectionsGuide: z
+    .object({
+      /** Vídeo decorativo (mudo, loop) ao lado do texto. */
+      videoSrc: z.string().min(1),
+      pt: collectionsGuideText,
+      en: collectionsGuideText.optional(),
     })
     .optional(),
   /** Opcional: ilustração e título do bloco "Sobre o Universo" nas páginas

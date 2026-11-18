@@ -48,8 +48,8 @@ import { CombosSection } from "./_components/combos-section";
  *   _components/video-banner       faixa de vídeo opcional (book.videoBannerSrc)
  *   _components/universe-section   destaque do universo, só quando ele
  *                                   tem `showcase`
- *   _components/collections-guide  texto institucional das coleções, só no
- *                                   universo de Planta
+ *   _components/collections-guide  texto institucional das coleções, quando
+ *                                   o universo tem `collectionsGuide`
  *   _components/universe-family    composição decorativa (fundo + capas) do
  *                                   universo, quando ele tem `family`
  *   _components/related-books      grid genérico de outros títulos do

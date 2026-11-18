@@ -1,7 +1,6 @@
-import { formatPrice } from "@/lib/format-price";
-
 import type { ResolvedCombo } from "../_data-access/get-book";
-import { CombosCarousel, type CombosCarouselItem } from "./combos-carousel";
+import { ComboBanner } from "./combo-banner";
+import { CombosCarousel, type CombosCarouselSlide } from "./combos-carousel";
 
 type CombosSectionProps = {
   combos: readonly ResolvedCombo[];
@@ -13,35 +12,30 @@ type CombosSectionProps = {
  * `combos` está vazio — combos são gerais do catálogo (ver
  * `lib/data/combos.ts`), então nem todo livro tem um combo que o inclua.
  *
- * Formata os preços aqui (Server Component) e passa strings prontas pro
- * carousel — `formatPrice` é `server-only`, não pode rodar no Client
- * Component que precisa do embla pro autoplay/setas.
+ * Os banners são renderizados aqui, no servidor, e entregues prontos ao
+ * carousel — de cliente ficam só a casca do embla, o rodízio das faixas e o
+ * risco animado do preço.
  */
 export function CombosSection({ combos }: CombosSectionProps) {
   if (combos.length === 0) {
     return null;
   }
 
-  const items: CombosCarouselItem[] = combos.map(({ combo, books }) => ({
-    combo,
-    books,
-    formattedPrice: formatPrice(combo.price.amount),
-    formattedOriginalPrice: combo.originalPrice
-      ? formatPrice(combo.originalPrice.amount)
-      : null,
+  const slides: CombosCarouselSlide[] = combos.map(({ combo, books }, slideIndex) => {
     // Só as faixas dos livros DO KIT, na ordem de `combo.bookSlugs`: o combo
     // é divulgado também na página de títulos que não fazem parte dele (ver
     // `showOnBookSlugs` em lib/data/combos.ts), e usar a faixa da página
     // colocava no banner o close-up de um livro que não está na oferta.
     // `Set` porque duas edições do kit podem apontar para o mesmo arquivo.
-    videoSrcs: [
-      ...new Set(
-        books
-          .map((kitBook) => kitBook.videoBannerSrc)
-          .filter((src): src is string => src !== undefined),
+    const videoSrcs = [...new Set(books.flatMap((kitBook) => kitBook.videoBannerSrc ?? []))];
+    return {
+      key: combo.slug,
+      hasVideo: videoSrcs.length > 0,
+      content: (
+        <ComboBanner combo={combo} books={books} videoSrcs={videoSrcs} slideIndex={slideIndex} />
       ),
-    ],
-  }));
+    };
+  });
 
   return (
     // Fundo branco como as demais seções da página — quem se destaca aqui é o
@@ -56,7 +50,7 @@ export function CombosSection({ combos }: CombosSectionProps) {
         </h2>
 
         <div className="mt-10">
-          <CombosCarousel combos={items} />
+          <CombosCarousel slides={slides} />
         </div>
       </div>
     </section>

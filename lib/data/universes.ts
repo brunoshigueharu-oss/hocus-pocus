@@ -86,6 +86,36 @@ const PLANTA_UNIVERSE_FAMILY = {
   ],
 };
 
+/** "Entenda as Coleções do Planta" — as duas linhas do universo (Graphic
+ * Novel e Contos do Planta) e por onde começar. */
+const PLANTA_COLLECTIONS_GUIDE = {
+  videoSrc: "/videos/colecoes/planta-rotacao.mp4",
+  pt: {
+    heading: "Entenda as Coleções do Planta",
+    paragraphs: [
+      "O universo de Planta é dividido em duas coleções principais: Graphic Novel e Contos do Planta.",
+      "As duas linhas são complementares e expandem o universo da obra em diferentes direções, proporcionando experiências de leitura distintas. Embora compartilhem parte dos personagens principais, cada coleção apresenta seus próprios personagens, histórias e acontecimentos dentro do universo de Planta.",
+      "Os Contos do Planta apresentam histórias mais curtas e fechadas em cada edição. Apesar de existir um arco maior conectando os volumes, esta coleção possui uma estrutura mais episódica, explorando personagens, situações e mistérios do universo de forma dinâmica e acessível.",
+      "Já a coleção Graphic Novel acompanha o grande arco canônico do universo de Planta. As edições possuem histórias mais longas e complexas, permitindo que os acontecimentos se desenvolvam de forma mais ampla ao longo da narrativa.",
+    ],
+    whereToStart: "Por onde começar?",
+    whereToStartBody:
+      "Pela coleção que mais despertar o seu interesse. Ambas foram pensadas para orientar o leitor dentro do contexto dos personagens, permitindo diferentes portas de entrada para o universo.",
+  },
+  en: {
+    heading: "Understanding the Plant Collections",
+    paragraphs: [
+      "The Plant universe is divided into two main collections: Graphic Novel and Tales of Plant.",
+      "Both lines complement each other and expand the work's universe in different directions, offering distinct reading experiences. While they share some of the main characters, each collection features its own characters, stories, and events within the Plant universe.",
+      "Tales of Plant presents shorter, self-contained stories in each edition. Even though a larger arc connects the volumes, this collection has a more episodic structure, exploring the universe's characters, situations, and mysteries in a dynamic and accessible way.",
+      "The Graphic Novel collection, on the other hand, follows the great canonical arc of the Plant universe. These editions feature longer, more complex stories, allowing events to unfold more broadly throughout the narrative.",
+    ],
+    whereToStart: "Where should I start?",
+    whereToStartBody:
+      "Start with whichever collection interests you most. Both were designed to guide readers through the characters' context, offering different entry points into the universe.",
+  },
+};
+
 const RAW_UNIVERSES = [
   {
     slug: "necroplanta",
@@ -99,6 +129,7 @@ const RAW_UNIVERSES = [
     descriptionEn:
       "Plant is a vegetable who didn't want to be just a plant. He wanted to explore the world, live adventures, and discover what existed beyond the fence that bound his small universe. The protagonist believed the world ended right there, until he heard stories from the birds about how vast, mysterious, and extraordinary everything truly was. With no hope of changing his fate, his life is transformed when he meets Dr. Mantis, a scientist with the appearance of a praying mantis who, sensing in Plant an uncommon intelligence and will, builds him a body so he could finally express himself and explore the world. And this is only the beginning: a grand fantasy saga recognized by the country's leading awards and praised by major names in the comics industry.",
     tone: "garnet",
+    collectionsGuide: PLANTA_COLLECTIONS_GUIDE,
     showcase: PLANTA_UNIVERSE_SHOWCASE,
     family: PLANTA_UNIVERSE_FAMILY,
   },

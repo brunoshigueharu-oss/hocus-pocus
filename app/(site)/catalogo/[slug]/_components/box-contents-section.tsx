@@ -1,84 +1,26 @@
-"use client";
-
-import { useCallback, useEffect, useRef, useState } from "react";
 import { LazyVideo } from "@/components/lazy-video";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
-
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
-import { cn } from "@/lib/utils";
 import type { Book, Locale } from "@/lib/data/schemas";
 
-const DIALOG_LABELS: Record<Locale, string> = {
-  pt: "Itens da caixa",
-  en: "Box contents",
+import { BoxContentsCarousel } from "./box-contents-carousel";
+
+const LABELS: Record<Locale, { heading: string; lightbox: string }> = {
+  pt: { heading: "Confira os itens da Caixa", lightbox: "Itens da caixa" },
+  en: { heading: "See what comes in the Box", lightbox: "Box contents" },
 };
 
-const NAV_BUTTON_CLASSNAME =
-  "hidden size-11 disabled:opacity-40 sm:flex";
-
 /**
- * Faixa com os vídeos dos itens da caixa, em carrossel infinito (embla) —
- * todos os itens no mesmo tamanho, com o nome de cada um logo abaixo do
- * vídeo. No desktop mostra 2 itens inteiros mais uma fatia do próximo (pra
- * convidar ao scroll), centralizado dentro do `max-w-6xl` (não ocupa a
- * largura inteira da página); no mobile o item ocupa quase a faixa toda.
- * O plugin `embla-carousel-wheel-gestures` dá suporte a scroll do
- * mouse/trackpad (por padrão o embla só responde a arrasto e aos botões).
- * `dragFree: true` é necessário junto com o plugin — sem ele, cada gesto de
- * scroll é tratado como um arrasto "paginado" que, se não ultrapassar metade
- * da distância até o próximo item, anima de volta pro item atual (sensação
- * de "puxão" na direção contrária). Clicar em um item abre o vídeo em modo
- * expandido, com navegação entre eles.
+ * "O que vem na caixa": o vídeo da caixa abrindo (quando houver) e o
+ * carrossel com os itens em vídeo. Só renderiza quando o título tem
+ * `boxContents`.
  */
 export function BoxContentsSection({ book }: { book: Book }) {
   const { boxContents } = book;
 
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const [wheelGesturesPlugin] = useState(() => WheelGesturesPlugin());
-
-  const items = boxContents?.items ?? [];
-
-  const close = useCallback(() => setOpenIndex(null), []);
-  const showPrevious = useCallback(
-    () => setOpenIndex((current) => (current === null ? current : (current - 1 + items.length) % items.length)),
-    [items.length],
-  );
-  const showNext = useCallback(
-    () => setOpenIndex((current) => (current === null ? current : (current + 1) % items.length)),
-    [items.length],
-  );
-
-  useEffect(() => {
-    if (openIndex === null) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") close();
-      if (event.key === "ArrowLeft") showPrevious();
-      if (event.key === "ArrowRight") showNext();
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [openIndex, close, showPrevious, showNext]);
-
-  useEffect(() => {
-    // Tira o foco do botão do carrossel (embla também escuta as setas do
-    // teclado no elemento focado) — sem isso, navegar na modal com as setas
-    // também arrasta o carrossel de fundo.
-    if (openIndex !== null) dialogRef.current?.focus();
-  }, [openIndex]);
-
   if (!boxContents) {
     return null;
   }
+
+  const labels = LABELS[book.locale];
 
   return (
     <section className="border-t border-border py-20">
@@ -96,119 +38,12 @@ export function BoxContentsSection({ book }: { book: Book }) {
       ) : null}
 
       <h2 className="mx-auto mb-8 max-w-6xl px-4 text-center font-display text-2xl text-foreground sm:px-6 sm:text-3xl">
-        Confira os itens da Caixa
+        {labels.heading}
       </h2>
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <Carousel
-          opts={{ loop: items.length > 1, align: "start", dragFree: true }}
-          plugins={[wheelGesturesPlugin]}
-          className="w-full"
-        >
-          <CarouselContent className="cursor-grab sm:-ml-6 active:cursor-grabbing">
-            {items.map((item, index) => (
-              <CarouselItem
-                key={item.videoSrc}
-                className="basis-[78%] sm:basis-[55%] sm:pl-6 lg:basis-[42%]"
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenIndex(index)}
-                  aria-label={item.label ? `Ver em tela cheia: ${item.label}` : "Ver em tela cheia"}
-                  className="group relative aspect-[1670/1970] w-full overflow-hidden rounded-2xl transition-shadow duration-300 ease-out hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                >
-                  {/* Carrossel monta todos os itens da caixa de uma vez. */}
-                  <LazyVideo
-                    className="absolute inset-0 h-full w-full object-cover"
-                    src={item.videoSrc}
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    draggable={false}
-                  />
-                </button>
-                {item.label ? (
-                  <p className="mt-3 text-center font-serif text-muted-foreground">
-                    {item.label}
-                  </p>
-                ) : null}
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-
-          {items.length > 1 ? (
-            <>
-              <CarouselPrevious variant="overlay" className={cn(NAV_BUTTON_CLASSNAME, "left-2 sm:left-4")} />
-              <CarouselNext variant="overlay" className={cn(NAV_BUTTON_CLASSNAME, "right-2 sm:right-4")} />
-            </>
-          ) : null}
-        </Carousel>
+        <BoxContentsCarousel items={boxContents.items} lightboxLabel={labels.lightbox} />
       </div>
-
-      {openIndex !== null ? (
-        <div
-          ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label={items[openIndex].label ?? DIALOG_LABELS[book.locale]}
-          tabIndex={-1}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-6 outline-none"
-          onClick={close}
-        >
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Fechar"
-            className="absolute right-6 top-6 text-white/80 transition hover:text-white"
-          >
-            <X className="size-8" aria-hidden="true" />
-          </button>
-
-          {items.length > 1 ? (
-            <>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  showPrevious();
-                }}
-                aria-label="Item anterior"
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-white/80 transition hover:text-white sm:left-6"
-              >
-                <ChevronLeft className="size-10" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  showNext();
-                }}
-                aria-label="Próximo item"
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-white/80 transition hover:text-white sm:right-6"
-              >
-                <ChevronRight className="size-10" aria-hidden="true" />
-              </button>
-            </>
-          ) : null}
-
-          <div
-            className="relative h-[85vh] w-auto max-w-[90vw]"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <video
-              key={items[openIndex].videoSrc}
-              className="h-full w-full object-contain"
-              src={items[openIndex].videoSrc}
-              autoPlay
-              loop
-              muted
-              playsInline
-              controls
-            />
-          </div>
-        </div>
-      ) : null}
     </section>
   );
 }

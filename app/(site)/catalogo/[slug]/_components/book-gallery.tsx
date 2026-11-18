@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
-import { GalleryLightbox, prefersReducedMotion } from "@/components/gallery/gallery-lightbox";
 
-import type { Book } from "@/lib/data/schemas";
 import { CarouselDots } from "@/components/carousel-dots";
+import { GalleryLightbox } from "@/components/gallery/gallery-lightbox";
+import { useCarouselSelectedIndex, useCarouselSnapCount } from "@/components/snap-carousel";
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
+import type { Book } from "@/lib/data/schemas";
+import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 
 type BookGalleryProps = {
   images: NonNullable<Book["gallery"]>;
@@ -14,147 +17,66 @@ type BookGalleryProps = {
 
 /**
  * Faixa horizontal com miniaturas de outras fotos do livro (miolo, verso,
- * detalhes), abaixo da capa em vídeo — rola por toque/trackpad em qualquer
- * tela, e também por arrasto do mouse no desktop (mesmo padrão do carrossel
- * de destaques da home, `featured-books-shelf-scroller.tsx`), com bolinhas de
- * progresso clicáveis embaixo. Clicar numa foto abre em tela cheia, com
- * navegação entre elas.
+ * detalhes), abaixo da capa em vídeo — o mesmo carrossel embla do resto do
+ * site: arrasta com mouse ou toque (e um arrasto não conta como clique), com
+ * bolinhas de progresso clicáveis embaixo. Clicar numa foto abre em tela
+ * cheia, com navegação entre elas.
+ *
+ * `dragFree` porque as miniaturas são pequenas e muitas cabem de uma vez: a
+ * tira para onde o gesto parou, sem puxar para um encaixe. `containScroll`
+ * impede a tira de rolar além da última foto, e é por isso que as bolinhas
+ * contam posições de parada (`useCarouselSnapCount`), não fotos — quando
+ * todas cabem na largura, não há o que rolar e as bolinhas somem.
  */
 export function BookGallery({ images, bookTitle }: BookGalleryProps) {
-  const trackRef = useRef<HTMLUListElement>(null);
-  const dragOrigin = useRef({ x: 0, scrollLeft: 0 });
-  const dragDistance = useRef(0);
-  const isDragging = useRef(false);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [api, setApi] = useState<CarouselApi>();
+  const activeIndex = useCarouselSelectedIndex(api);
+  const snapCount = useCarouselSnapCount(api);
+  const thumbnails = useRef<(HTMLButtonElement | null)[]>([]);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-
-  const updateActiveIndex = useCallback(() => {
-    const track = trackRef.current;
-    if (!track) return;
-
-    const cards = Array.from(track.children) as HTMLElement[];
-    if (cards.length === 0) return;
-
-    // No fim do scroll, o último card nunca "alcança" seu offsetLeft (o
-    // container não rola além do próprio limite) — sem isso a última
-    // bolinha nunca acende.
-    const maxScrollLeft = track.scrollWidth - track.clientWidth;
-    if (maxScrollLeft <= 0) {
-      setActiveIndex(0);
-      return;
-    }
-    if (track.scrollLeft >= maxScrollLeft - 1) {
-      setActiveIndex(cards.length - 1);
-      return;
-    }
-
-    const closest = cards.reduce(
-      (closestIndex, card, index) =>
-        Math.abs(card.offsetLeft - cards[0].offsetLeft - track.scrollLeft) <
-        Math.abs(cards[closestIndex].offsetLeft - cards[0].offsetLeft - track.scrollLeft)
-          ? index
-          : closestIndex,
-      0,
-    );
-    setActiveIndex(closest);
-  }, []);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-
-    track.addEventListener("scroll", updateActiveIndex, { passive: true });
-    return () => track.removeEventListener("scroll", updateActiveIndex);
-  }, [updateActiveIndex]);
-
-  // Arrasto só para mouse — toque já ganha scroll nativo com inércia, e
-  // simular o drag também para touch tiraria essa inércia. Importante: NÃO
-  // usar `setPointerCapture` aqui — capturar o ponteiro no <ul> redireciona
-  // o pointerup (e o "click" nativo sintetizado a partir dele) para o
-  // próprio <ul> em vez do <button> da miniatura sob o cursor, então o
-  // onClick de abrir a foto nunca dispara. Ouvir pointermove/pointerup no
-  // `window` dá o mesmo alcance (arrasto continua mesmo se o cursor sair do
-  // track) sem desviar o clique.
-  function handlePointerDown(event: ReactPointerEvent<HTMLUListElement>) {
-    if (event.pointerType !== "mouse") return;
-    const track = trackRef.current;
-    if (!track) return;
-
-    isDragging.current = true;
-    dragDistance.current = 0;
-    dragOrigin.current = { x: event.clientX, scrollLeft: track.scrollLeft };
-
-    window.addEventListener("pointermove", handleWindowPointerMove);
-    window.addEventListener("pointerup", handleWindowPointerUp);
-  }
-
-  function handleWindowPointerMove(event: globalThis.PointerEvent) {
-    const track = trackRef.current;
-    if (!track || !isDragging.current) return;
-
-    const delta = event.clientX - dragOrigin.current.x;
-    dragDistance.current = Math.abs(delta);
-    track.scrollLeft = dragOrigin.current.scrollLeft - delta;
-  }
-
-  function handleWindowPointerUp() {
-    isDragging.current = false;
-    window.removeEventListener("pointermove", handleWindowPointerMove);
-    window.removeEventListener("pointerup", handleWindowPointerUp);
-  }
-
-  function handleClickCapture(event: React.MouseEvent) {
-    // Arrasto de verdade não deve abrir o lightbox da foto.
-    if (dragDistance.current > 5) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  }
-
-  function scrollToIndex(index: number) {
-    const track = trackRef.current;
-    const card = track?.children[index] as HTMLElement | undefined;
-    if (!track || !card) return;
-    track.scrollTo({ left: card.offsetLeft - (track.firstElementChild as HTMLElement).offsetLeft, behavior: prefersReducedMotion() ? "instant" : "smooth" });
-  }
 
   return (
     <div className="mt-4">
-      {/* `overscroll-x-contain`: ao chegar na última foto, o arrasto para
-          na tira em vez de escapar para o gesto de "voltar" do navegador. */}
-      <ul
-        ref={trackRef}
-        role="list"
+      <Carousel
+        setApi={setApi}
         aria-label={`Outras fotos de ${bookTitle}`}
-        onPointerDown={handlePointerDown}
-        onClickCapture={handleClickCapture}
-        className="flex cursor-grab snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth pb-1 active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        opts={{
+          align: "start",
+          dragFree: true,
+          containScroll: "trimSnaps",
+          breakpoints: { [REDUCED_MOTION_QUERY]: { duration: 0 } },
+        }}
       >
-        {images.map((image, index) => (
-          <li key={image.src} className="w-[88px] shrink-0 snap-start">
-            <button
-              type="button"
-              onClick={() => setOpenIndex(index)}
-              aria-label={`Ver foto maior: ${image.alt}`}
-              className="block aspect-[3/4] w-full select-none overflow-hidden rounded-md border border-border transition hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <Image
-                src={image.src}
-                alt=""
-                width={176}
-                height={235}
-                draggable={false}
-                className="size-full object-cover"
-              />
-            </button>
-          </li>
-        ))}
-      </ul>
+        <CarouselContent className="-ml-2 cursor-grab pb-1 active:cursor-grabbing">
+          {images.map((image, index) => (
+            <CarouselItem key={image.src} className="w-24 shrink-0 basis-auto pl-2">
+              <button
+                ref={(node) => {
+                  thumbnails.current[index] = node;
+                }}
+                type="button"
+                onClick={() => setOpenIndex(index)}
+                aria-label={`Ver foto maior: ${image.alt}`}
+                className="block aspect-[3/4] w-full select-none overflow-hidden rounded-md border border-border transition hover:opacity-80 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+              >
+                <Image
+                  src={image.src}
+                  alt=""
+                  width={176}
+                  height={235}
+                  draggable={false}
+                  className="size-full object-cover"
+                />
+              </button>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+      </Carousel>
 
       <CarouselDots
-        count={images.length}
+        count={snapCount}
         activeIndex={activeIndex}
-        onSelect={scrollToIndex}
+        onSelect={(index) => api?.scrollTo(index)}
         getLabel={(index) => `Ir para foto ${index + 1}`}
         className="mt-1"
       />
@@ -163,10 +85,11 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
         <GalleryLightbox
           images={images}
           initialIndex={openIndex}
-          getThumbnail={(index) => trackRef.current?.children[index]?.querySelector("button") ?? null}
-          revealThumbnail={(index) => {
-            trackRef.current?.children[index]?.scrollIntoView({ behavior: "instant", block: "nearest", inline: "nearest" });
-          }}
+          getThumbnail={(index) => thumbnails.current[index]}
+          // Sem animar: o lightbox mede a miniatura logo em seguida. O índice
+          // é de parada, não de foto — o embla limita à última, onde as fotos
+          // finais já estão à vista.
+          revealThumbnail={(index) => api?.scrollTo(index, true)}
           onClose={() => setOpenIndex(null)}
         />
       ) : null}

@@ -1,22 +1,23 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import Image from "next/image";
+
+import { usePointerTilt } from "@/lib/use-pointer-tilt";
+import { cn } from "@/lib/utils";
+
 import { SHEET_AREA_CLASS } from "./paper-sheet-area";
 
 const MAX_TILT_DEG = 10;
-const FRONT_SHEET_ROTATE_DEG = -6;
-const BACK_SHEET_ROTATE_DEG = 9;
+
+const TILT_CLASS =
+  "transition-transform duration-[120ms] ease-out [transform:rotate(var(--sheet-rotate))_perspective(900px)_rotateX(var(--tilt-x,0deg))_rotateY(var(--tilt-y,0deg))]";
 
 /**
  * Duas folhas "jogadas" sobre a mesa, ambas inclinando levemente seguindo o
- * mouse (`rotateX`/`rotateY` via `perspective`, aplicado direto em
- * `ref.style.transform` — não `useState`, pra não re-renderizar a cada
- * pixel de movimento). O rastreio é em `window`, não no elemento da folha:
- * a posição do cursor relativa à janela inteira normaliza pra -1..1, então
- * o tilt reage ao mouse em qualquer lugar da página, não só quando o
- * cursor está bem em cima da caixa das folhas. Ao sair da janela, a
- * rotação de ambas volta a 0.
+ * mouse. Um `usePointerTilt` só, no contêiner: as variáveis `--tilt-x`/
+ * `--tilt-y` são herdadas pelas duas folhas, que somam a elas a própria
+ * rotação de repouso.
  *
  * Folha da frente: vídeo (`paper-sketch.mp4`, um take real de mão
  * desenhando em papel branco) sobreposto ao `paper.png` com
@@ -35,118 +36,68 @@ const BACK_SHEET_ROTATE_DEG = 9;
  * global, e Revisão 5 pro vídeo/arte.
  */
 export function PaperTiltEffect() {
-  const frontPaperRef = useRef<HTMLDivElement>(null);
-  const backPaperRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const frontPaper = frontPaperRef.current;
-    const backPaper = backPaperRef.current;
-    if (!frontPaper || !backPaper) return;
-
-    const isInteractive =
-      window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!isInteractive) return;
-
-    function handleMouseMove(event: MouseEvent) {
-      const nx = (event.clientX / window.innerWidth) * 2 - 1;
-      const ny = (event.clientY / window.innerHeight) * 2 - 1;
-      const rotateX = (-ny * MAX_TILT_DEG).toFixed(2);
-      const rotateY = (nx * MAX_TILT_DEG).toFixed(2);
-
-      frontPaper!.style.transform =
-        `rotate(${FRONT_SHEET_ROTATE_DEG}deg) perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-      backPaper!.style.transform =
-        `rotate(${BACK_SHEET_ROTATE_DEG}deg) perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-    }
-
-    function handleMouseLeave() {
-      frontPaper!.style.transform =
-        `rotate(${FRONT_SHEET_ROTATE_DEG}deg) perspective(900px) rotateX(0deg) rotateY(0deg)`;
-      backPaper!.style.transform =
-        `rotate(${BACK_SHEET_ROTATE_DEG}deg) perspective(900px) rotateX(0deg) rotateY(0deg)`;
-    }
-
-    window.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseleave", handleMouseLeave);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseleave", handleMouseLeave);
-    };
-  }, []);
+  const tableRef = useRef<HTMLDivElement>(null);
+  usePointerTilt(tableRef, { maxDegrees: MAX_TILT_DEG });
 
   return (
-    <div className="relative h-[380px] w-full max-w-[460px] select-none sm:h-[430px]">
-      {/* Folha de trás — decorativa, mas agora também inclina com o mouse */}
-      <div
-        aria-hidden="true"
-        className="absolute right-0 top-2 h-[300px] w-[230px] sm:h-[340px] sm:w-[260px]"
-      >
-        <div
-          ref={backPaperRef}
-          className="absolute inset-0"
-          style={{
-            transform: `rotate(${BACK_SHEET_ROTATE_DEG}deg)`,
-            transitionProperty: "transform",
-            transitionDuration: "120ms",
-            transitionTimingFunction: "ease-out",
-          }}
-        >
-          <div className="relative mx-auto aspect-[656/900] h-full">
-            <Image
-              src="/images/upsell/paper.png"
-              alt=""
-              fill
-              sizes="260px"
-              className="object-contain drop-shadow-md"
-            />
-            <div className={SHEET_AREA_CLASS}>
-              <Image
-                src="/images/upsell/paper-sketch-art.png"
-                alt=""
-                fill
-                sizes="260px"
-                className="pointer-events-none object-contain"
-              />
-            </div>
-          </div>
+    <div
+      ref={tableRef}
+      aria-hidden="true"
+      className="relative h-[380px] w-full max-w-[460px] select-none sm:h-[430px]"
+    >
+      {/* Folha de trás */}
+      <Sheet className="right-0 top-2 [--sheet-rotate:9deg]" shadowClassName="drop-shadow-md">
+        <div className={SHEET_AREA_CLASS}>
+          <Image
+            src="/images/upsell/paper-sketch-art.png"
+            alt=""
+            fill
+            sizes="260px"
+            className="pointer-events-none object-contain"
+          />
         </div>
-      </div>
+      </Sheet>
 
-      {/* Folha da frente — mesma inclinação, em primeiro plano */}
-      <div
-        aria-hidden="true"
-        className="absolute bottom-0 left-0 h-[300px] w-[230px] sm:h-[340px] sm:w-[260px]"
-      >
-        <div
-          ref={frontPaperRef}
-          className="absolute inset-0"
-          style={{
-            transform: `rotate(${FRONT_SHEET_ROTATE_DEG}deg)`,
-            transitionProperty: "transform",
-            transitionDuration: "120ms",
-            transitionTimingFunction: "ease-out",
-          }}
-        >
-          <div className="relative mx-auto aspect-[656/900] h-full">
-            <Image
-              src="/images/upsell/paper.png"
-              alt=""
-              fill
-              sizes="260px"
-              className="object-contain drop-shadow-xl"
-            />
-            {/* clip-path corta a coluna preta de 1px nas bordas laterais do vídeo */}
-            <video
-              src="/videos/upsell/paper-sketch.mp4"
-              autoPlay
-              loop
-              muted
-              playsInline
-              className={`${SHEET_AREA_CLASS} pointer-events-none object-cover mix-blend-multiply [clip-path:inset(0_1px)]`}
-            />
-          </div>
+      {/* Folha da frente, em primeiro plano */}
+      <Sheet className="bottom-0 left-0 [--sheet-rotate:-6deg]" shadowClassName="drop-shadow-xl">
+        {/* clip-path corta a coluna preta de 1px nas bordas laterais do vídeo */}
+        <video
+          src="/videos/upsell/paper-sketch.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          className={`${SHEET_AREA_CLASS} pointer-events-none object-cover mix-blend-multiply [clip-path:inset(0_1px)]`}
+        />
+      </Sheet>
+    </div>
+  );
+}
+
+/** Uma folha de papel (`paper.png`) com o desenho (`children`) por cima.
+ * `className` posiciona a folha na mesa e define a rotação de repouso
+ * (`--sheet-rotate`). */
+function Sheet({
+  className,
+  shadowClassName,
+  children,
+}: {
+  className: string;
+  shadowClassName: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={cn("absolute h-[300px] w-[230px] sm:h-[340px] sm:w-[260px]", className)}>
+      <div className={cn("absolute inset-0", TILT_CLASS)}>
+        <div className="relative mx-auto aspect-[656/900] h-full">
+          <Image
+            src="/images/upsell/paper.png"
+            alt=""
+            fill
+            sizes="260px"
+            className={cn("object-contain", shadowClassName)}
+          />
+          {children}
         </div>
       </div>
     </div>

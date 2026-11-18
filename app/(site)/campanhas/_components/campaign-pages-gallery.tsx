@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
-import { GalleryLightbox, prefersReducedMotion } from "@/components/gallery/gallery-lightbox";
+import { GalleryLightbox } from "@/components/gallery/gallery-lightbox";
 import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 
 import {
@@ -16,6 +16,7 @@ import {
 import type { Campaign } from "@/lib/data/schemas";
 import { cn } from "@/lib/utils";
 import { CarouselDots } from "@/components/carousel-dots";
+import { getSnapLoopOptions, useCarouselSelectedIndex } from "@/components/snap-carousel";
 
 type GalleryImages = NonNullable<Campaign["gallery"]>;
 
@@ -53,63 +54,18 @@ const NAV_BUTTON_CLASSNAME =
  * viewport do embla é `overflow-hidden` e cortaria as duas. Sendo simétrico,
  * ele também mantém as setas centradas na altura das páginas.
  *
- * `loop` faz a fileira dar a volta: depois da última página vem a primeira, e
- * as duas setas já nascem ativas — o mesmo carrossel infinito da prateleira
- * da Home (`featured-books-shelf-scroller.tsx`) e dos itens da caixa
- * (`box-contents-section.tsx`). Só é ligado com mais de uma página porque o
- * embla volta sozinho para `false` (e avisa no console) quando os slides não
- * enchem o viewport. Com o loop ligado não existe mais ponta de trilho para
- * aparar, e é por isso que o `containScroll: "trimSnaps"` que estava aqui
- * saiu: ele só tem efeito no carrossel finito.
- *
- * Com snap (sem `dragFree`, ao contrário do carrossel dos itens da caixa):
- * aqui a página é grande e a fileira é curta, e o momentum do `dragFree`
- * multiplicava o gesto — 120px de trackpad viravam ~440px de trilho — e
- * ainda parava a fileira entre duas páginas. Aí a seta seguinte andava ora
- * uma página inteira, ora um naco de 100px, porque ela vai sempre para o
- * snap seguinte ao mais próximo, não uma página adiante de onde a fileira
- * parou. Com snap, gesto e seta terminam sempre numa página alinhada.
- *
- * `skipSnaps: true` é o que tira o puxão de volta no fim de cada gesto. O
- * embla só atualiza o índice selecionado quando um scroll termina (o
- * `scrollTo` do core), nunca durante o arrasto. Com `skipSnaps` no default
- * (`false`), ao soltar um gesto vigoroso ele manda o trilho para uma página
- * adiante **do índice de onde o gesto começou** (`allowedForce` ->
- * `scrollTarget.byIndex(index ± 1)`), e não para onde o gesto levou a
- * fileira — que, num swipe de trackpad, já são duas ou três páginas adiante.
- * O trilho ia com o dedo e voltava quase tudo: o tranco ao contrário que se
- * sentia aqui. Com `skipSnaps: true` o destino passa a ser calculado a
- * partir da posição alcançada, então a fileira só acomoda até a página mais
- * próxima, sem nunca voltar — e continua terminando alinhada num snap, que é
- * a única coisa de que as setas precisam.
- *
- * `duration: 30` é o tween do embla — não é milissegundo, é a constante da
- * simulação de atração (25 é o padrão, a faixa útil vai de 20 a 60). Um fio
- * mais lento que o padrão para o encaixe não ser seco.
+ * Carrossel infinito com encaixe: as opções e o porquê de cada uma estão em
+ * `getSnapLoopOptions` (`components/snap-carousel.ts`), compartilhadas com a
+ * prateleira da Home. Aqui o encaixe importa ainda mais — a página é grande e
+ * a fileira é curta, e com `dragFree` um gesto de trackpad parava a fileira
+ * entre duas páginas.
  */
 export function CampaignPagesGallery({ images }: { images: GalleryImages }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const thumbnails = useRef<(HTMLButtonElement | null)[]>([]);
   const [api, setApi] = useState<CarouselApi>();
-  const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndex = useCarouselSelectedIndex(api);
   const [wheelGesturesPlugin] = useState(() => WheelGesturesPlugin());
-
-  useEffect(() => {
-    if (!api) return;
-    const update = () => setActiveIndex(api.selectedScrollSnap());
-    api.on("select", update);
-    api.on("reInit", update);
-    return () => { api.off("select", update); api.off("reInit", update); };
-  }, [api]);
-
-  useEffect(() => {
-    if (!api) return;
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updateMotion = () => api.reInit({ duration: media.matches ? 0 : 30 });
-    updateMotion();
-    media.addEventListener("change", updateMotion);
-    return () => media.removeEventListener("change", updateMotion);
-  }, [api]);
 
   if (images.length === 0) return null;
 
@@ -117,14 +73,7 @@ export function CampaignPagesGallery({ images }: { images: GalleryImages }) {
     <>
       <Carousel
         setApi={setApi}
-        onKeyDownCapture={(event) => {
-          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-            event.preventDefault();
-            if (event.key === "ArrowLeft") api?.scrollPrev(prefersReducedMotion());
-            else api?.scrollNext(prefersReducedMotion());
-          }
-        }}
-        opts={{ loop: images.length > 1, align: "start", skipSnaps: true, duration: 30 }}
+        opts={getSnapLoopOptions(images.length)}
         plugins={[wheelGesturesPlugin]}
         className="w-full"
       >
@@ -159,8 +108,8 @@ export function CampaignPagesGallery({ images }: { images: GalleryImages }) {
 
         {images.length > 1 ? (
           <>
-            <CarouselPrevious variant="overlay" aria-label="Página anterior" onClick={() => api?.scrollPrev(prefersReducedMotion())} className={cn(NAV_BUTTON_CLASSNAME, "left-2 sm:left-4")} />
-            <CarouselNext variant="overlay" aria-label="Próxima página" onClick={() => api?.scrollNext(prefersReducedMotion())} className={cn(NAV_BUTTON_CLASSNAME, "right-2 sm:right-4")} />
+            <CarouselPrevious variant="overlay" aria-label="Página anterior" className={cn(NAV_BUTTON_CLASSNAME, "left-2 sm:left-4")} />
+            <CarouselNext variant="overlay" aria-label="Próxima página" className={cn(NAV_BUTTON_CLASSNAME, "right-2 sm:right-4")} />
           </>
         ) : null}
       </Carousel>
@@ -168,7 +117,7 @@ export function CampaignPagesGallery({ images }: { images: GalleryImages }) {
       <CarouselDots
         count={images.length}
         activeIndex={activeIndex}
-        onSelect={(index) => api?.scrollTo(index, prefersReducedMotion())}
+        onSelect={(index) => api?.scrollTo(index)}
         getLabel={(index) => `Ir para página ${index + 1}`}
       />
       {openIndex !== null ? (
