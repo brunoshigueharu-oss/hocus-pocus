@@ -130,8 +130,8 @@
 
 :root {
   /* Hocus Pocus — casca clara (chrome do site: header, seções, footer).
-     Branco puro (var. `shell/card` do Figma), não o creme antigo.
-     O mergulho escuro fica isolado na hero (ver .hero-dark), não no tema global. */
+     Branco puro (var. `shell/card` do Figma), não o creme antigo. O site só
+     tem tema claro. */
   --background: #ffffff;
   --foreground: #17190f;
   --card: #ffffff;

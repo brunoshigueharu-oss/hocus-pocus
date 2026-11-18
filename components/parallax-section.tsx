@@ -2,9 +2,13 @@
 
 import Image from "next/image";
 import { useEffect, useRef } from "react";
-import { prefersReducedMotion } from "@/lib/motion";
 
+import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+
+/** Folga além do deslocamento da camada de fundo, para a borda dela nunca
+ * aparecer por arredondamento de subpixel. */
+const BLEED_MARGIN_PX = 8;
 
 type ParallaxLayer = {
   src: string;
@@ -195,7 +199,7 @@ export function ParallaxSection({
       {layers.map((layer, index) => {
         const bleed =
           index === 0
-            ? Math.abs(layer.shift) + Math.abs(layer.shiftX ?? 0) + 8
+            ? Math.abs(layer.shift) + Math.abs(layer.shiftX ?? 0) + BLEED_MARGIN_PX
             : 0;
 
         return (

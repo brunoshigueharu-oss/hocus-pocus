@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 
 import type { HomeBanner } from "@/lib/data/schemas";
+import { cn } from "@/lib/utils";
+import { SLIDE_TRANSITION_CLASS, type SlideOffset } from "../_lib/slide-transition";
 
 /** Breakpoint do vídeo quadrado — o mesmo `sm:` em que o container do
  * banner deixa de ser quadrado e vira a faixa 1785/650. */
@@ -12,11 +14,15 @@ const MOBILE_BANNER_MEDIA = "(max-width: 639px)";
  * `hevc_videotoolbox`). A tag `hvc1` é a que o Safari exige. */
 const HEVC_VIDEO_TYPE = 'video/mp4; codecs="hvc1.1.6.L150.B0"';
 
+const OFFSET_CLASS: Record<SlideOffset, string> = {
+  [-1]: "-translate-x-full",
+  0: "translate-x-0",
+  1: "translate-x-full",
+};
+
 type HeroBannerVideoProps = {
   banner: HomeBanner;
-  /** Posição do slide, em telas: `0` está em cena, `-1` espera encostado fora
-   * pela esquerda e `1` pela direita. Mudar esse número é o que desliza. */
-  offset: number;
+  offset: SlideOffset;
   isActive: boolean;
   onPlaying?: () => void;
 };
@@ -93,8 +99,11 @@ export function HeroBannerVideo({ banner, offset, isActive, onPlaying }: HeroBan
     <video
       ref={videoRef}
       aria-hidden="true"
-      className="absolute inset-0 size-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
-      style={{ transform: `translateX(${offset * 100}%)` }}
+      className={cn(
+        "absolute inset-0 size-full object-cover transition-transform ease-[cubic-bezier(0.32,0.72,0,1)]",
+        SLIDE_TRANSITION_CLASS,
+        OFFSET_CLASS[offset],
+      )}
       // Todos carregam parados, prontos para deslizar (`preload`); quem dá o
       // play é o efeito acima.
       preload="auto"

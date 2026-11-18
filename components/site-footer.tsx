@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { PRIMARY_CONTACT_EMAIL } from "@/lib/data/contact";
 import { NAV_LINKS } from "@/lib/nav-links";
 import { Seal } from "./seal";
 import { Wordmark } from "./wordmark";
@@ -49,10 +50,10 @@ export function SiteFooter() {
             </h3>
             <div className="flex flex-col gap-3 text-muted-foreground">
               <a
-                href="mailto:pedidos@hocuspocus.com.br"
+                href={`mailto:${PRIMARY_CONTACT_EMAIL}`}
                 className="font-mono transition-colors hover:text-foreground"
               >
-                pedidos@hocuspocus.com.br
+                {PRIMARY_CONTACT_EMAIL}
               </a>
               <Link href="/contato" className="transition-colors hover:text-foreground">
                 Ver todos os canais

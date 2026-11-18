@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/page-header";
+import { CONTACT_CHANNELS } from "@/lib/data/contact";
 import { ContactForm } from "./_components/contact-form";
 import { CONTACT_FALLBACK_EMAIL, contactDelivery } from "./_lib/contact-delivery";
 
@@ -9,24 +10,6 @@ export const metadata: Metadata = {
   description:
     "Fale com a Hocus Pocus: envio de originais, pedidos, imprensa e demais assuntos.",
 };
-
-const CHANNELS = [
-  {
-    label: "Originais",
-    value: "originais@hocuspocus.com.br",
-    note: "Envie sinopse, três capítulos e uma linha sobre o universo.",
-  },
-  {
-    label: "Pedidos e envios",
-    value: "pedidos@hocuspocus.com.br",
-    note: "Dúvida sobre rastreio, troca ou exemplar danificado.",
-  },
-  {
-    label: "Imprensa",
-    value: "imprensa@hocuspocus.com.br",
-    note: "Resenhas, entrevistas e material de divulgação.",
-  },
-];
 
 export default function ContatoPage() {
   return (
@@ -44,17 +27,17 @@ export default function ContatoPage() {
               Canais diretos
             </h2>
             <dl className="mt-8 flex flex-col gap-8">
-              {CHANNELS.map((channel) => (
-                <div key={channel.label}>
+              {CONTACT_CHANNELS.map((channel) => (
+                <div key={channel.key}>
                   <dt className="text-[11px] font-medium uppercase tracking-[0.2em] text-primary">
                     {channel.label}
                   </dt>
                   <dd className="mt-2">
                     <a
-                      href={`mailto:${channel.value}`}
+                      href={`mailto:${channel.email}`}
                       className="font-mono text-sm text-foreground underline-offset-4 hover:text-primary hover:underline"
                     >
-                      {channel.value}
+                      {channel.email}
                     </a>
                     <p className="mt-1 font-serif text-sm text-muted-foreground">
                       {channel.note}

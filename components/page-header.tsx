@@ -11,8 +11,8 @@ type PageHeaderProps = {
 /**
  * Faixa de abertura das páginas internas.
  *
- * A hero escura continua exclusiva da Home — é o único momento de imersão do
- * site. As páginas internas abrem na casca clara, compacta, para não competir
+ * O carrossel de vídeo em faixa cheia é exclusivo da Home — o único momento
+ * de imersão do site. As páginas internas abrem compactas, para não competir
  * com o conteúdo logo abaixo.
  */
 export function PageHeader({ eyebrow, title, intro, children }: PageHeaderProps) {

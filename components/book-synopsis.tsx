@@ -1,9 +1,14 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 
 import type { Locale } from "@/lib/data/schemas";
+import { REDUCED_MOTION_QUERY } from "@/lib/motion";
+
+/** Quantas linhas da sinopse ficam à mostra antes do "Leia mais". */
+const COLLAPSED_LINES = 4;
+/** Duração da animação de abrir/recolher. */
+const TOGGLE_DURATION_MS = 180;
 
 type BookSynopsisProps = {
   text: string;
@@ -36,7 +41,7 @@ export function BookSynopsis({ text, locale = "pt" }: BookSynopsisProps) {
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       frameRef.current = null;
       const full = paragraph.getBoundingClientRect().height;
-      const collapsed = Math.min(full, parseFloat(getComputedStyle(paragraph).lineHeight) * 4);
+      const collapsed = Math.min(full, parseFloat(getComputedStyle(paragraph).lineHeight) * COLLAPSED_LINES);
       heightsRef.current = { collapsed, full };
       setIsTruncated(full > collapsed + 1);
       viewport.style.maxHeight = "none";
@@ -73,7 +78,7 @@ export function BookSynopsis({ text, locale = "pt" }: BookSynopsisProps) {
     const start = performance.now();
 
     const step = (now: number) => {
-      const progress = motion.matches ? 1 : Math.min((now - start) / 180, 1);
+      const progress = motion.matches ? 1 : Math.min((now - start) / TOGGLE_DURATION_MS, 1);
       const eased = 1 - (1 - progress) ** 3;
       viewport.style.height = `${from + (to - from) * eased}px`;
       if (anchorButton) {
@@ -85,7 +90,7 @@ export function BookSynopsis({ text, locale = "pt" }: BookSynopsisProps) {
   }
 
   return (
-    <div className="mt-4 max-w-xl" style={{ overflowAnchor: "none" }}>
+    <div className="mt-4 max-w-xl [overflow-anchor:none]">
       <div ref={viewportRef} className="max-h-[6.5em] overflow-hidden">
         <p
           id={contentId}

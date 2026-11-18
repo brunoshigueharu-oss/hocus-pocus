@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 
+import { BreadcrumbTrail } from "@/components/breadcrumb-trail";
 import type { Campaign } from "@/lib/data/schemas";
 import { TONE_BACKGROUND_SOFT } from "@/lib/tone";
 import { cn } from "@/lib/utils";
@@ -31,24 +31,13 @@ export function CampaignBanner({ campaign }: { campaign: Campaign }) {
 
   return (
     <>
-      <nav
-        aria-label="Trilha de navegação"
+      <BreadcrumbTrail
         className="mx-auto max-w-6xl px-4 pt-5 sm:px-6"
-      >
-        <ol className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-          <li>
-            <Link href="/" className="hover:text-foreground">
-              Home
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link href="/campanhas" className="hover:text-foreground">
-              Campanhas
-            </Link>
-          </li>
-        </ol>
-      </nav>
+        items={[
+          { href: "/", label: "Home" },
+          { href: "/campanhas", label: "Campanhas" },
+        ]}
+      />
 
       <div
         className={cn(

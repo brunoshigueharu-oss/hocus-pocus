@@ -445,7 +445,7 @@ export const campaignSchema = z.object({
    * Opcional: os dois parágrafos de abertura da campanha, nesta ordem — `[0]`
    * fecha a barra de arrecadação, logo abaixo do CTA (`campaign-progress`), e
    * `[1]` acompanha a capa na vitrine, emendado na sinopse do título
-   * principal (`campaign-about`). Sem eles, a página usa `description` como
+   * principal (`campaign-showcase`). Sem eles, a página usa `description` como
    * parágrafo único.
    *
    * O teto de dois é proposital (2026-09): o resto do texto do projeto tem

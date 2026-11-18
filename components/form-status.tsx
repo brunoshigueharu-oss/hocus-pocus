@@ -3,7 +3,7 @@ export type FormResult = {
   message: string;
 };
 
-/** Mensagem de resultado de submit, reaproveitada pelos formulários com React Hook Form + Server Action. */
+/** Mensagem de resultado de submit, reaproveitada pelos formulários do site. */
 export function FormStatus({ result }: { result: FormResult | null }) {
   if (!result) return null;
 

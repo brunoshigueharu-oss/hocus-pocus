@@ -38,21 +38,18 @@ import { CampaignCountdown } from "./campaign-countdown";
  * O CTA é a pílula larga do site (`h-12 w-full text-base`, o mesmo formato do
  * banner de combo), não um retângulo com rótulo em caixa alta: era o único
  * botão do site com `font-display` maiúsculo, e a mesma ação aparece como
- * pílula amarela logo abaixo, na vitrine de `campaign-about`.
+ * pílula amarela logo abaixo, na vitrine de `campaign-showcase`.
  *
- * Fecha a seção o parágrafo de abertura da campanha (`about[0]`), que antes
+ * Fecha a seção o parágrafo de abertura da campanha (`intro`), que antes
  * abria "Sobre o projeto": é o convite do projeto, e lido logo abaixo do CTA
  * funciona como argumento da reserva, não como introdução de uma seção que
  * vem depois. Ele é o único elemento alinhado à esquerda da coluna — texto
  * corrido de várias linhas centralizado fica ruim de ler; a largura acompanha
  * a do botão para o bloco não parecer solto.
  */
-export function CampaignProgress({ campaign }: { campaign: Campaign }) {
+export function CampaignProgress({ campaign, intro }: { campaign: Campaign; intro: string }) {
   const progress = getFundingProgress(campaign);
   const isClosed = campaign.status === "encerrada";
-  // Mesmo fallback de `campaign-about`: sem `about`, a descrição faz as vezes
-  // do parágrafo de abertura.
-  const [intro] = campaign.about ?? [campaign.description];
 
   return (
     <section

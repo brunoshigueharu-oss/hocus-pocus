@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { Seal } from "@/components/seal";
 import { UniverseCard } from "@/components/universe-card";
+import { PRINCIPLES } from "@/lib/data/about";
 import { getUniverses } from "../_data-access/get-universes";
 
 export const metadata: Metadata = {
@@ -11,24 +12,6 @@ export const metadata: Metadata = {
   description:
     "A Hocus Pocus publica ficção sombria ilustrada em tiragens curtas, com cada universo tratado como um objeto próprio.",
 };
-
-const PRINCIPLES = [
-  {
-    title: "A capa vem antes do fim",
-    description:
-      "Cada livro é desenhado enquanto ainda está sendo escrito. A imagem não ilustra a história: ela decide para onde a história precisa ir.",
-  },
-  {
-    title: "Tiragem curta, sem reimpressão automática",
-    description:
-      "Publicamos pouco e numerado. Quando um título esgota, ele só volta se houver motivo editorial, nunca só por demanda.",
-  },
-  {
-    title: "Universo antes de título",
-    description:
-      "Nenhum livro nasce sozinho. Ele entra num universo que já tem regras, vocabulário e limites, e precisa respeitá-los.",
-  },
-];
 
 export default async function SobrePage() {
   const universes = await getUniverses();

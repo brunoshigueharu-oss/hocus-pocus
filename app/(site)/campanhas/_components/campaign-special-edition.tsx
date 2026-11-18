@@ -1,8 +1,7 @@
-import { AddToCartButton } from "@/components/add-to-cart-button";
-import { BookCoverFlip } from "@/components/book-cover-flip";
+import { BookPurchaseAction } from "@/components/book-purchase-action";
+import { BookShowcase } from "@/components/book-showcase";
 import { Badge } from "@/components/ui/badge";
 import { VideoBanner } from "@/components/video-banner";
-import { isPurchasable as isBookPurchasable } from "@/lib/data/book-availability";
 import type { Book, Campaign } from "@/lib/data/schemas";
 
 /**
@@ -10,9 +9,9 @@ import type { Book, Campaign } from "@/lib/data/schemas";
  * a página — hoje a Edição Noite do Yanayag, variante de capa em tiragem
  * limitada.
  *
- * Repete de propósito a vitrine de `campaign-about`: mesma grade
- * `0.8fr_1.2fr`, mesma capa em vídeo tocando com controle de pausa e botão de
- * virar o exemplar (`BookCoverFlip`), mesmo CTA de carrinho. A página já
+ * Repete de propósito a vitrine de `campaign-showcase` (o mesmo
+ * `BookShowcase`): mesma capa em vídeo tocando com controle de pausa e botão
+ * de virar o exemplar, mesmo CTA de carrinho. A página já
  * ensinou o leitor a ler esse bloco como "o exemplar"; a edição limitada é o
  * mesmo exemplar com outra capa, então mudar o layout aqui só sugeriria um
  * produto de outra natureza. O que separa as duas é o kicker e a posição —
@@ -50,11 +49,7 @@ export function CampaignSpecialEdition({
 
       <section className="border-t border-border">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:gap-16">
-            <div className="mx-auto w-full max-w-xs lg:mx-0">
-              <BookCoverFlip book={book} />
-            </div>
-
+          <BookShowcase book={book} className="lg:gap-16">
             <div className="flex flex-col items-start gap-6">
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
                 {specialEdition.kicker}
@@ -70,22 +65,11 @@ export function CampaignSpecialEdition({
               </div>
 
               <div className="flex flex-wrap items-center gap-5">
-                {isBookPurchasable(book.status) ? (
-                  <AddToCartButton
-                    type="book"
-                    slug={book.slug}
-                    label={specialEdition.ctaLabel}
-                    addedLabel="Adicionado!"
-                  />
-                ) : (
-                  <span className="rounded-full border border-border px-7 py-3 text-sm font-medium text-muted-foreground">
-                    Tiragem esgotada
-                  </span>
-                )}
+                <BookPurchaseAction book={book} label={specialEdition.ctaLabel} />
                 <Badge variant="secondary">Tiragem limitada</Badge>
               </div>
             </div>
-          </div>
+          </BookShowcase>
         </div>
       </section>
     </>

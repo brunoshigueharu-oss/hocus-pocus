@@ -1,11 +1,12 @@
 import Link from "next/link";
 
-import { AddToCartButton } from "@/components/add-to-cart-button";
-import { BookCoverFlip } from "@/components/book-cover-flip";
+import { BookPurchaseAction } from "@/components/book-purchase-action";
+import { BookShowcase } from "@/components/book-showcase";
+import { BreadcrumbTrail } from "@/components/breadcrumb-trail";
 import { BookStatusBadge } from "@/components/book-status-badge";
 import { BookSynopsis } from "@/components/book-synopsis";
 import { LanguageFlag } from "@/components/language-flag";
-import { isInStock, isPurchasable as isBookPurchasable } from "@/lib/data/book-availability";
+import { isInStock } from "@/lib/data/book-availability";
 import type { Book, Locale, Universe } from "@/lib/data/schemas";
 import { formatPrice } from "@/lib/format-price";
 
@@ -55,54 +56,29 @@ const LABELS: Record<
  * Abertura da página de livro, na casca clara (fundo branco).
  */
 export function BookHero({ book, universe }: BookHeroProps) {
-  const isAvailable = isInStock(book.status);
-  const isPurchasable = isBookPurchasable(book.status);
   const labels = LABELS[book.locale];
-  const universeLink = (
-    <Link
-      href={`/catalogo?universo=${universe.slug}`}
-      className="text-sm font-medium text-foreground/70 underline-offset-4 hover:text-foreground hover:underline"
-    >
-      {labels.seeUniverse(universe.name)}
-    </Link>
-  );
+  const universeHref = `/catalogo?universo=${universe.slug}`;
 
   return (
     <section className="relative overflow-hidden bg-background text-foreground">
-      <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
-        <div className="mx-auto w-full max-w-xs lg:mx-0">
-          <BookCoverFlip book={book} />
-
-          {book.gallery && book.gallery.length > 0 ? (
+      <BookShowcase
+        book={book}
+        className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12"
+        belowCover={
+          book.gallery && book.gallery.length > 0 ? (
             <BookGallery images={book.gallery} bookTitle={book.title} />
-          ) : null}
-        </div>
-
+          ) : null
+        }
+      >
         <div>
-          <nav aria-label={labels.breadcrumbNav}>
-            <ol className="flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-              <li>
-                <Link href="/" className="hover:text-foreground">
-                  Home
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li>
-                <Link href="/catalogo" className="hover:text-foreground">
-                  {labels.catalog}
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li>
-                <Link
-                  href={`/catalogo?universo=${universe.slug}`}
-                  className="hover:text-foreground"
-                >
-                  {universe.name}
-                </Link>
-              </li>
-            </ol>
-          </nav>
+          <BreadcrumbTrail
+            label={labels.breadcrumbNav}
+            items={[
+              { href: "/", label: "Home" },
+              { href: "/catalogo", label: labels.catalog },
+              { href: universeHref, label: universe.name },
+            ]}
+          />
 
           <h1 className="mt-4 text-balance font-display text-4xl leading-[1.1] sm:text-5xl">
             {book.title}
@@ -130,24 +106,23 @@ export function BookHero({ book, universe }: BookHeroProps) {
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-5">
-            {isPurchasable ? (
-              <AddToCartButton
-                type="book"
-                slug={book.slug}
-                label={isAvailable ? labels.buy : labels.reserve}
-                addedLabel={labels.added}
-                secondaryAction={universeLink}
-              />
-            ) : (
-              <span className="rounded-full border border-border px-7 py-3 text-sm font-medium text-muted-foreground">
-                {labels.soldOut}
-              </span>
-            )}
-
-            {!isPurchasable ? universeLink : null}
+            <BookPurchaseAction
+              book={book}
+              label={isInStock(book.status) ? labels.buy : labels.reserve}
+              addedLabel={labels.added}
+              soldOutLabel={labels.soldOut}
+              secondaryAction={
+                <Link
+                  href={universeHref}
+                  className="text-sm font-medium text-foreground/70 underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  {labels.seeUniverse(universe.name)}
+                </Link>
+              }
+            />
           </div>
         </div>
-      </div>
+      </BookShowcase>
     </section>
   );
 }
