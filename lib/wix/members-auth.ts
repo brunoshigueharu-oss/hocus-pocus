@@ -3,21 +3,21 @@
 // NÃO reescrever os internals — os shapes de OAuth/PKCE (createRedirectSession,
 // exchangeCode) são exatos; "simplificar" retorna 400. Estender chamando os
 // exports, nunca editando o corpo das funções internas.
+import { z } from "zod";
+
 import {
+  redirectSessionResponseSchema,
   wixApiRequest,
-  wixErrorStatus,
-  WIX_API_BASE,
+  WixApiError,
   setSessionTokens,
   clearSession,
-  isMember,
 } from "./client";
-import { WIX_CLIENT_ID } from "./config";
+import { WIX_API_BASE, WIX_CLIENT_ID, WIX_CURRENT_MEMBER_PATH } from "./config";
 
 const AUTH_BASE = "/_api/iam/authentication/v2";
 const VERIFY_URL = "/_api/iam/verification/v1/auth/verify";
 const RECOVERY_URL = "/_api/iam/recovery/v1/send-email";
 const REDIRECT_SESSION_URL = "/_api/redirects-api/v1/redirect-session";
-const CURRENT_MEMBER_URL = "/members/v1/members/my";
 const OAUTH_STASH_KEY = `wix-oauth-data-${WIX_CLIENT_ID}`;
 
 export const IDP = {
@@ -36,9 +36,45 @@ export interface WixMember {
   [key: string]: unknown;
 }
 
-type AuthState = "SUCCESS" | "REQUIRE_EMAIL_VERIFICATION" | "REQUIRE_OWNER_APPROVAL";
+const oauthStashSchema = z.object({
+  codeVerifier: z.string(),
+  state: z.string(),
+  redirectUri: z.string(),
+  returnTo: z.string().optional(),
+});
 
-type AuthResult = { state: AuthState; member?: WixMember | null; stateToken?: string };
+const memberResponseSchema = z.object({
+  member: z
+    .looseObject({
+      id: z.string().optional(),
+      loginEmail: z.string().optional(),
+      profile: z
+        .looseObject({
+          nickname: z.string().optional(),
+          firstName: z.string().optional(),
+          lastName: z.string().optional(),
+        })
+        .nullish(),
+      contact: z
+        .looseObject({ firstName: z.string().optional(), lastName: z.string().optional() })
+        .nullish(),
+    })
+    .nullish(),
+});
+
+/** Resposta de login/cadastro/verificação. Só `SUCCESS` traz o `sessionToken`
+ * que vira sessão; só `REQUIRE_EMAIL_VERIFICATION` traz o `stateToken` que o
+ * passo de verificação devolve à Wix. */
+const authStateResponseSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("SUCCESS"), sessionToken: z.string() }),
+  z.object({ state: z.literal("REQUIRE_EMAIL_VERIFICATION"), stateToken: z.string() }),
+  z.object({ state: z.literal("REQUIRE_OWNER_APPROVAL") }),
+]);
+
+export type AuthResult =
+  | { state: "SUCCESS"; member: WixMember | null }
+  | { state: "REQUIRE_EMAIL_VERIFICATION"; stateToken: string }
+  | { state: "REQUIRE_OWNER_APPROVAL" };
 
 export class MemberAuthError extends Error {
   code: string;
@@ -68,13 +104,7 @@ export async function login(email: string, password: string): Promise<AuthResult
 }
 
 export async function verifyEmail(code: string, stateToken: string): Promise<AuthResult> {
-  let res;
-  try {
-    res = await wixApiRequest(VERIFY_URL, { body: { code, stateToken } });
-  } catch (e) {
-    throw mapAuthError(e);
-  }
-  return resolveState(res);
+  return runCredentialFlow(VERIFY_URL, { code, stateToken });
 }
 
 /** Wix hospeda a página de troca de senha e devolve o membro pra `redirectUri`
@@ -95,12 +125,12 @@ async function runCredentialFlow(path: string, body: unknown): Promise<AuthResul
   return resolveState(res);
 }
 
-async function resolveState(res: { state: AuthState; sessionToken?: string; stateToken?: string }): Promise<AuthResult> {
+async function resolveState(raw: unknown): Promise<AuthResult> {
+  const res = authStateResponseSchema.parse(raw);
   if (res.state === "SUCCESS") {
-    const member = await completeDirectLogin(res.sessionToken!);
-    return { state: res.state, member };
+    return { state: res.state, member: await completeDirectLogin(res.sessionToken) };
   }
-  return { state: res.state, stateToken: res.stateToken };
+  return res;
 }
 
 async function completeDirectLogin(sessionToken: string): Promise<WixMember | null> {
@@ -134,7 +164,7 @@ export async function completeSocialLogin(): Promise<{ member: WixMember | null;
   const raw = window.localStorage.getItem(OAUTH_STASH_KEY);
   if (!raw) throw new MemberAuthError("missingOAuthData", "No pending login found; start the login again.");
   window.localStorage.removeItem(OAUTH_STASH_KEY);
-  const stash = JSON.parse(raw);
+  const stash = oauthStashSchema.parse(JSON.parse(raw));
 
   const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
   const error = params.get("error");
@@ -151,17 +181,17 @@ export async function completeSocialLogin(): Promise<{ member: WixMember | null;
 
 // ─────────────────────────── sessão ───────────────────────────
 
-export function isLoggedIn(): boolean {
-  return isMember();
-}
+/** Status com que a Wix responde quando o token atual não é de um membro
+ * utilizável — tratados como "ninguém logado". O 402 (site sem plano ativo)
+ * entra aqui porque sem plano não há área de membros. */
+const NO_MEMBER_STATUSES = [401, 402, 403, 404];
 
 export async function getCurrentMember(): Promise<WixMember | null> {
   try {
-    const res = await wixApiRequest(CURRENT_MEMBER_URL, { method: "GET", query: { fieldSet: "FULL" } });
-    return res?.member || null;
+    const res = await wixApiRequest(WIX_CURRENT_MEMBER_PATH, { method: "GET", query: { fieldSet: "FULL" } });
+    return memberResponseSchema.parse(res).member ?? null;
   } catch (e) {
-    const status = wixErrorStatus(e);
-    if (status === 401 || status === 403 || status === 404) return null;
+    if (e instanceof WixApiError && NO_MEMBER_STATUSES.includes(e.status)) return null;
     throw e;
   }
 }
@@ -170,10 +200,10 @@ export async function logout(returnTo?: string): Promise<void> {
   const postFlowUrl = returnTo || (typeof window !== "undefined" ? window.location.origin : "/");
   let logoutUrl: string | undefined;
   try {
-    const { redirectSession } = await wixApiRequest(REDIRECT_SESSION_URL, {
+    const res = await wixApiRequest(REDIRECT_SESSION_URL, {
       body: { logout: { clientId: WIX_CLIENT_ID }, callbacks: { postFlowUrl } },
     });
-    logoutUrl = redirectSession?.fullUrl;
+    logoutUrl = redirectSessionResponseSchema.parse(res).redirectSession?.fullUrl;
   } finally {
     clearSession();
   }
@@ -200,7 +230,7 @@ async function createRedirectSession({
   // os campos PKCE FLAT (codeChallenge/codeChallengeMethod, sem objeto pkce
   // aninhado — codeVerifier NÃO vai aqui, só na troca de token), e
   // responseType/scope presentes. Espalhar o input direto no body vira 400.
-  const { redirectSession } = await wixApiRequest(REDIRECT_SESSION_URL, {
+  const res = await wixApiRequest(REDIRECT_SESSION_URL, {
     body: {
       auth: {
         authRequest: {
@@ -218,8 +248,9 @@ async function createRedirectSession({
       },
     },
   });
-  if (!redirectSession?.fullUrl) throw new MemberAuthError("noRedirectSession", "Wix did not return an authorization URL.");
-  return { fullUrl: redirectSession.fullUrl };
+  const fullUrl = redirectSessionResponseSchema.parse(res).redirectSession?.fullUrl;
+  if (!fullUrl) throw new MemberAuthError("noRedirectSession", "Wix did not return an authorization URL.");
+  return { fullUrl };
 }
 
 function authorizeViaHiddenIframe(authUrl: string, expectedState: string): Promise<{ code: string; state: string }> {
@@ -290,13 +321,17 @@ async function exchangeCode(
   return { accessToken: data.access_token, refreshToken: data.refresh_token, expiresIn: data.expires_in };
 }
 
+const authErrorBodySchema = z.object({
+  message: z.string().optional(),
+  details: z.object({ applicationError: z.object({ code: z.string().optional() }).optional() }).optional(),
+});
+
 /** Exportado (era privada no original) só pra dar pra testar isoladamente — as
- * condições de mapeamento são as mesmas do original; só a extração do status
- * do erro passou a usar `wixErrorStatus` (lib/wix/client.ts), compartilhada
- * com outros call-sites que faziam esse cast de forma independente. */
-export function mapAuthError(e: unknown): MemberAuthError | Error {
-  const status = wixErrorStatus(e);
-  const body = (e as { body?: { message?: string; details?: { applicationError?: { code?: string } } } })?.body;
+ * condições de mapeamento são as mesmas do original. */
+export function mapAuthError(e: unknown): unknown {
+  if (!(e instanceof WixApiError)) return e;
+  const { status } = e;
+  const body = authErrorBodySchema.safeParse(e.body).data;
   const code = body?.details?.applicationError?.code;
   if (code === "-19995" || status === 409) {
     return new MemberAuthError("emailAlreadyExists", "An account with this email already exists; try logging in instead.");
@@ -304,16 +339,14 @@ export function mapAuthError(e: unknown): MemberAuthError | Error {
   if (code === "-19999" || code === "-19976" || status === 404 || status === 401) {
     return new MemberAuthError("invalidCredentials", "Incorrect email or password.");
   }
-  if (e instanceof MemberAuthError) return e;
   // Erro do Wix não coberto pelos mapeamentos acima (ex.: SITE_NOT_PUBLISHED_EXCEPTION
   // quando o site está em rascunho) — sem isso, o único rastro fica escondido dentro
-  // da string de `Error.message` montada em wixApiRequest. Loga o código/mensagem
-  // reais separadamente, sem alterar o valor retornado (o caller ainda recebe `e`
-  // intacto — ver teste "bubbles an unmapped error as-is").
+  // da string de `Error.message` montada em WixApiError. Loga o código/mensagem
+  // reais separadamente, sem alterar o valor retornado.
   if (code || body?.message) {
-    console.error(`[wix-auth] erro não mapeado do Wix (status ${status ?? "?"}):`, code ?? body?.message);
+    console.error(`[wix-auth] erro não mapeado do Wix (status ${status}):`, code ?? body?.message);
   }
-  return e as Error;
+  return e;
 }
 
 // ── PKCE (RFC 7636, S256) — Web Crypto do browser, sem dependência ──

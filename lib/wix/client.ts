@@ -2,9 +2,10 @@
 // Transporte REST client-only pro Wix headless — porta de
 // wix-vibe-headless/references/shared/app/rest/wix-client.js. Plain fetch,
 // sem SDK. Guarda `typeof window` pra nunca rodar em Server Component.
-import { WIX_CLIENT_ID } from "./config";
+import { z } from "zod";
 
-export const WIX_API_BASE = "https://www.wixapis.com";
+import { WIX_API_BASE, WIX_CLIENT_ID } from "./config";
+
 const OAUTH_TOKEN_URL = `${WIX_API_BASE}/oauth2/token`;
 
 type TokenRole = "visitor" | "member";
@@ -41,6 +42,18 @@ function saveToken(t: StoredToken) {
   }
 }
 
+const tokenResponseSchema = z.object({
+  access_token: z.string(),
+  refresh_token: z.string(),
+  expires_in: z.number(),
+});
+
+/** Recorte de `redirectSession` que as Redirect Sessions (login, logout,
+ * pagamento) devolvem — só a URL pra onde mandar o browser. */
+export const redirectSessionResponseSchema = z.object({
+  redirectSession: z.object({ fullUrl: z.string().optional() }).optional(),
+});
+
 type MintBody =
   | { clientId: string; grantType: "anonymous" }
   | { clientId: string; grantType: "refresh_token"; refreshToken: string };
@@ -51,8 +64,8 @@ async function mintToken(body: MintBody): Promise<Omit<StoredToken, "role">> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`Wix OAuth failed: ${res.status}`);
-  const data = await res.json();
+  if (!res.ok) throw await WixApiError.fromResponse(res);
+  const data = tokenResponseSchema.parse(await res.json());
   return {
     accessToken: data.access_token,
     refreshToken: data.refresh_token,
@@ -94,10 +107,33 @@ export function isMember(): boolean {
   return loadToken()?.role === "member";
 }
 
-async function getAccessTokenInternal(): Promise<string> {
-  const cached = loadToken();
-  if (cached && cached.expiresAt > Date.now() + 60_000) return cached.accessToken;
+/** Margem antes do vencimento em que o token já é tratado como vencido. */
+const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 
+let pendingToken: Promise<string> | null = null;
+
+/**
+ * Token de acesso bruto do cliente atual (visitante ou membro), renovado
+ * quando preciso. Exportado porque `components/admin-gate.tsx` manda esse
+ * token pro servidor num header `Authorization` — o servidor não tem acesso
+ * ao `localStorage`.
+ *
+ * Requisições concorrentes compartilham a mesma renovação (`pendingToken`):
+ * sem isso cada uma renovaria por conta própria e, se a Wix girar o refresh
+ * token, a que perdesse a corrida rebaixaria a sessão pra visitante.
+ */
+export function getAccessToken(): Promise<string> {
+  const cached = loadToken();
+  if (cached && cached.expiresAt > Date.now() + TOKEN_EXPIRY_MARGIN_MS) {
+    return Promise.resolve(cached.accessToken);
+  }
+  pendingToken ??= renewToken(cached).finally(() => {
+    pendingToken = null;
+  });
+  return pendingToken;
+}
+
+async function renewToken(cached: StoredToken | null): Promise<string> {
   if (cached?.refreshToken) {
     try {
       const refreshed = await mintToken({
@@ -108,8 +144,12 @@ async function getAccessTokenInternal(): Promise<string> {
       const withRole: StoredToken = { ...refreshed, role: cached.role || "visitor" };
       saveToken(withRole);
       return withRole.accessToken;
-    } catch {
-      /* refresh falhou — cai pra visitante anônimo novo */
+    } catch (e) {
+      // Só um 4xx do endpoint de token significa "refresh token recusado" —
+      // aí a sessão acabou e o cliente recomeça como visitante. Falha de rede
+      // ou 5xx não diz nada sobre a sessão: propaga, pra não deslogar um
+      // membro por causa de uma oscilação.
+      if (!(e instanceof WixApiError) || e.status >= 500) throw e;
     }
   }
   const fresh = await mintToken({ clientId: WIX_CLIENT_ID, grantType: "anonymous" });
@@ -118,14 +158,27 @@ async function getAccessTokenInternal(): Promise<string> {
   return withRole.accessToken;
 }
 
-/**
- * Token de acesso bruto do cliente atual (visitante ou membro). Exportado
- * (o original não expunha isso) porque `lib/wix/resolve-member.ts` precisa
- * mandar esse token pro servidor num header `Authorization` — o servidor não
- * tem acesso ao `localStorage`.
- */
-export async function getAccessToken(): Promise<string> {
-  return getAccessTokenInternal();
+/** Resposta não-2xx da Wix. `body` é o JSON de erro quando há um, senão o
+ * texto cru. */
+export class WixApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: unknown,
+  ) {
+    super(`Wix API error ${status}: ${typeof body === "string" ? body : JSON.stringify(body)}`);
+    this.name = "WixApiError";
+  }
+
+  static async fromResponse(res: Response): Promise<WixApiError> {
+    const text = await res.text().catch(() => "");
+    let body: unknown = text;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      /* corpo não é JSON — fica o texto */
+    }
+    return new WixApiError(res.status, body);
+  }
 }
 
 type RequestOptions = {
@@ -134,9 +187,14 @@ type RequestOptions = {
   query?: Record<string, string | string[] | undefined>;
 };
 
-export async function wixApiRequest(path: string, options: RequestOptions = {}) {
+/**
+ * Chama a API REST da Wix com o token do cliente atual. Toda resposta não-2xx
+ * lança `WixApiError`. O corpo volta como `unknown` (`undefined` num 204):
+ * quem chama valida o recorte que usa com um schema Zod.
+ */
+export async function wixApiRequest(path: string, options: RequestOptions = {}): Promise<unknown> {
   const { method = "POST", body, query } = options;
-  const token = await getAccessTokenInternal();
+  const token = await getAccessToken();
 
   const url = new URL(path.startsWith("http") ? path : `${WIX_API_BASE}${path}`);
   if (query) {
@@ -159,37 +217,7 @@ export async function wixApiRequest(path: string, options: RequestOptions = {}) 
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
-  if (res.status === 402) {
-    console.warn("Wix: Payment required (402): recurso exige plano ativo no site.");
-    return undefined;
-  }
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      parsed = text;
-    }
-    const err = new Error(`Wix API error ${res.status}: ${text}`) as Error & {
-      status?: number;
-      body?: unknown;
-    };
-    err.status = res.status;
-    err.body = parsed;
-    throw err;
-  }
+  if (!res.ok) throw await WixApiError.fromResponse(res);
   if (res.status === 204) return undefined;
   return await res.json();
-}
-
-/** Extrai o `status` HTTP de um erro lançado por `wixApiRequest` — mesmo shape
- * (`err.status`) reconstruído independentemente em vários call-sites antes
- * desta função existir. `unknown` porque o erro chega de um `catch`; aceita
- * qualquer objeto com `status` numérico (não só `instanceof Error`) pra
- * casar com os testes existentes, que simulam o erro como objeto plano. */
-export function wixErrorStatus(e: unknown): number | undefined {
-  if (typeof e !== "object" || e === null) return undefined;
-  const status = (e as { status?: unknown }).status;
-  return typeof status === "number" ? status : undefined;
 }

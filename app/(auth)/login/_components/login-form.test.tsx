@@ -78,7 +78,7 @@ afterEach(async () => {
 
 describe("LoginForm", () => {
   it("entra e leva ao destino seguro pedido", async () => {
-    auth.login.mockResolvedValue({ state: "SUCCESS" });
+    auth.login.mockResolvedValue({ state: "SUCCESS", member: null });
     await mount("/checkout");
     await signIn();
     expect(refresh).toHaveBeenCalledOnce();
@@ -86,7 +86,7 @@ describe("LoginForm", () => {
   });
 
   it("ignora destino externo", async () => {
-    auth.login.mockResolvedValue({ state: "SUCCESS" });
+    auth.login.mockResolvedValue({ state: "SUCCESS", member: null });
     await mount("//evil.example");
     await signIn();
     expect(push).toHaveBeenCalledWith("/perfil");
@@ -94,7 +94,7 @@ describe("LoginForm", () => {
 
   it("pede o código quando o Wix exige verificação e conclui preservando o destino", async () => {
     auth.login.mockResolvedValue({ state: "REQUIRE_EMAIL_VERIFICATION", stateToken: "token-1" });
-    auth.verifyEmail.mockResolvedValue({ state: "SUCCESS" });
+    auth.verifyEmail.mockResolvedValue({ state: "SUCCESS", member: null });
     await mount("/checkout");
     await signIn();
 
@@ -111,7 +111,7 @@ describe("LoginForm", () => {
 
   it("mantém a etapa do código quando ele é inválido e deixa tentar de novo", async () => {
     auth.login.mockResolvedValue({ state: "REQUIRE_EMAIL_VERIFICATION", stateToken: "token-1" });
-    auth.verifyEmail.mockRejectedValueOnce(new Error("invalid code")).mockResolvedValue({ state: "SUCCESS" });
+    auth.verifyEmail.mockRejectedValueOnce(new Error("invalid code")).mockResolvedValue({ state: "SUCCESS", member: null });
     await mount();
     await signIn();
     await fill("#code", "000000");
@@ -138,14 +138,15 @@ describe("LoginForm", () => {
     expect(container.querySelector("#code")).toBeNull();
   });
 
-  it("nunca mostra um formulário de código sem saída quando o token não veio", async () => {
-    auth.login.mockResolvedValue({ state: "REQUIRE_EMAIL_VERIFICATION" });
+  it("fica no formulário quando a resposta do Wix não serve (ex.: verificação sem token)", async () => {
+    // `login` valida a resposta: sem `stateToken` ela é rejeitada lá, e nunca
+    // chega a existir uma etapa de código sem saída.
+    auth.login.mockRejectedValue(new Error("resposta inválida"));
     await mount();
     await signIn();
 
     expect(container.querySelector("#code")).toBeNull();
-    expect(container.textContent).toContain("Não foi possível retomar a confirmação");
-    await clickButton("Voltar ao login");
+    expect(container.textContent).toContain("Não foi possível entrar");
     expect(container.querySelector("#email")).toBeTruthy();
   });
 
@@ -167,7 +168,7 @@ describe("LoginForm", () => {
 
     await act(() => root.unmount());
     auth.login.mockResolvedValue({ state: "REQUIRE_EMAIL_VERIFICATION", stateToken: "token-2" });
-    auth.verifyEmail.mockResolvedValue({ state: "SUCCESS" });
+    auth.verifyEmail.mockResolvedValue({ state: "SUCCESS", member: null });
     await mount();
     await signIn();
     await fill("#code", "654321");

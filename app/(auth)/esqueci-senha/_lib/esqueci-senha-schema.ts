@@ -5,9 +5,3 @@ export const esqueciSenhaSchema = z.object({
 });
 
 export type EsqueciSenhaInput = z.infer<typeof esqueciSenhaSchema>;
-
-export type EsqueciSenhaResult = {
-  success: boolean;
-  message?: string;
-  errors?: Record<string, string[]>;
-};

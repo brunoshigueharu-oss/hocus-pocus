@@ -6,9 +6,3 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
-
-export type LoginResult = {
-  success: boolean;
-  message?: string;
-  errors?: Record<string, string[]>;
-};

@@ -1,30 +1,31 @@
 import { describe, expect, it, vi } from "vitest";
+import { WixApiError } from "./client";
 import { mapAuthError, MemberAuthError } from "./members-auth";
 
 describe("mapAuthError", () => {
   it("maps a 409 conflict to emailAlreadyExists", () => {
-    const err = mapAuthError({ status: 409 });
+    const err = mapAuthError(new WixApiError(409, ""));
     expect(err).toBeInstanceOf(MemberAuthError);
     expect((err as MemberAuthError).code).toBe("emailAlreadyExists");
   });
 
   it("maps applicationError code -19995 to emailAlreadyExists", () => {
-    const err = mapAuthError({ body: { details: { applicationError: { code: "-19995" } } } });
+    const err = mapAuthError(new WixApiError(400, { details: { applicationError: { code: "-19995" } } }));
     expect((err as MemberAuthError).code).toBe("emailAlreadyExists");
   });
 
   it("maps a 401 to invalidCredentials", () => {
-    const err = mapAuthError({ status: 401 });
+    const err = mapAuthError(new WixApiError(401, ""));
     expect((err as MemberAuthError).code).toBe("invalidCredentials");
   });
 
   it("maps a 404 to invalidCredentials", () => {
-    const err = mapAuthError({ status: 404 });
+    const err = mapAuthError(new WixApiError(404, ""));
     expect((err as MemberAuthError).code).toBe("invalidCredentials");
   });
 
   it("maps applicationError code -19976 (wrong password) to invalidCredentials", () => {
-    const err = mapAuthError({ body: { details: { applicationError: { code: "-19976" } } } });
+    const err = mapAuthError(new WixApiError(400, { details: { applicationError: { code: "-19976" } } }));
     expect((err as MemberAuthError).code).toBe("invalidCredentials");
   });
 
@@ -40,10 +41,10 @@ describe("mapAuthError", () => {
 
   it("logs the real code for an unmapped Wix applicationError (e.g. SITE_NOT_PUBLISHED_EXCEPTION) but still bubbles it as-is", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const original = {
-      status: 400,
-      body: { message: "site is not published", details: { applicationError: { code: "SITE_NOT_PUBLISHED_EXCEPTION" } } },
-    };
+    const original = new WixApiError(400, {
+      message: "site is not published",
+      details: { applicationError: { code: "SITE_NOT_PUBLISHED_EXCEPTION" } },
+    });
     expect(mapAuthError(original)).toBe(original);
     expect(spy).toHaveBeenCalledWith(expect.stringContaining("status 400"), "SITE_NOT_PUBLISHED_EXCEPTION");
     spy.mockRestore();

@@ -1,7 +1,6 @@
 import "server-only";
 
-import { WIX_API_BASE } from "./client";
-import { WIX_METASITE_ID } from "./config";
+import { WIX_API_BASE, WIX_METASITE_ID } from "./config";
 
 const ADMIN_API_KEY = process.env.WIX_ADMIN_API_KEY;
 const ADMINS_COLLECTION_ID = "Admins";

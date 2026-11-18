@@ -3,7 +3,9 @@
 // padrão de lib/wix/members-auth.ts: usa o token do visitante/membro atual
 // (via wixApiRequest/localStorage), então roda só no browser. Nunca chamar a
 // partir de Server Action/Route Handler.
-import { wixApiRequest, wixErrorStatus } from "./client";
+import { z } from "zod";
+
+import { redirectSessionResponseSchema, wixApiRequest, WixApiError } from "./client";
 import { WIX_STORES_APP_ID } from "./config";
 
 export type WixLineItemInput = { catalogItemId: string; quantity: number };
@@ -28,7 +30,7 @@ export async function clearCurrentCart(): Promise<void> {
   try {
     await wixApiRequest("/ecom/v1/carts/current", { method: "DELETE" });
   } catch (e) {
-    if (wixErrorStatus(e) !== 404) throw e;
+    if (!(e instanceof WixApiError) || e.status !== 404) throw e;
   }
 }
 
@@ -46,11 +48,13 @@ export async function addLineItemsToCart(items: readonly WixLineItemInput[]): Pr
   });
 }
 
+const createCheckoutResponseSchema = z.object({ checkoutId: z.string().optional() });
+
 export async function createCheckoutFromCart(shippingAddress: WixAddress): Promise<string> {
   const res = await wixApiRequest("/ecom/v1/carts/current/create-checkout", {
     body: { channelType: "WEB", shippingAddress },
   });
-  const checkoutId: string | undefined = res?.checkoutId;
+  const { checkoutId } = createCheckoutResponseSchema.parse(res);
   if (!checkoutId) throw new Error("Wix não retornou checkoutId ao criar o checkout.");
   return checkoutId;
 }
@@ -64,13 +68,23 @@ export async function redirectToCheckoutPayment(
   checkoutId: string,
   callbacks: { thankYouPageUrl: string; postFlowUrl: string },
 ): Promise<void> {
-  const { redirectSession } = await wixApiRequest("/_api/redirects-api/v1/redirect-session", {
+  const res = await wixApiRequest("/_api/redirects-api/v1/redirect-session", {
     body: { ecomCheckout: { checkoutId }, callbacks },
   });
-  const fullUrl: string | undefined = redirectSession?.fullUrl;
+  const fullUrl = redirectSessionResponseSchema.parse(res).redirectSession?.fullUrl;
   if (!fullUrl) throw new Error("Wix não retornou a URL de pagamento.");
   window.location.href = fullUrl;
 }
+
+const placedOrderResponseSchema = z.object({
+  order: z
+    .object({
+      checkoutId: z.string().optional(),
+      number: z.union([z.string(), z.number()]).optional(),
+      status: z.enum(["INITIALIZED", "APPROVED", "CANCELED", "PENDING", "REJECTED"]).optional().catch(undefined),
+    })
+    .optional(),
+});
 
 /** O que a confirmação precisa saber de um pedido — recorte de `Order` da Wix
  * (GET /ecom/v1/orders/{id}). `checkoutId` liga o pedido ao checkout que o
@@ -90,21 +104,17 @@ const ORDER_NOT_ACCESSIBLE_STATUSES = [400, 403, 404];
  * Busca um pedido com a identidade do visitante/membro atual. A Wix só
  * devolve o pedido a quem o fez — por isso um `orderId` copiado, inventado ou
  * de outra pessoa resulta em `null`, e não em confirmação. Outros erros
- * (rede, 5xx) são propagados: não saber não é o mesmo que "não existe". O
- * mesmo vale para resposta sem corpo — é o que `wixApiRequest` devolve num
- * 402, em vez de lançar.
+ * (rede, 5xx, 402) são propagados: não saber não é o mesmo que "não existe".
  */
 export async function getPlacedOrder(orderId: string): Promise<WixPlacedOrder | null> {
   let res;
   try {
     res = await wixApiRequest(`/ecom/v1/orders/${encodeURIComponent(orderId)}`, { method: "GET" });
   } catch (e) {
-    const status = wixErrorStatus(e);
-    if (status !== undefined && ORDER_NOT_ACCESSIBLE_STATUSES.includes(status)) return null;
+    if (e instanceof WixApiError && ORDER_NOT_ACCESSIBLE_STATUSES.includes(e.status)) return null;
     throw e;
   }
-  if (res === undefined) throw new Error("Wix não devolveu o pedido.");
-  const order = res.order;
+  const { order } = placedOrderResponseSchema.parse(res);
   if (!order) return null;
   return {
     checkoutId: order.checkoutId,

@@ -115,12 +115,11 @@ export function MobileNav({ isAuthenticated }: { isAuthenticated: boolean }) {
         id={panelId}
         inert={!isOpen}
         aria-hidden={!isOpen}
-        style={{ visibility: isOpen ? "visible" : "hidden" }}
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("a, button")) handleClose();
         }}
         aria-label="Navegação (menu)"
-        className={`absolute right-0 top-12 flex w-48 origin-top-right flex-col gap-1 rounded-lg border border-border bg-card p-2 shadow-lg transition-[opacity,scale,visibility] duration-150 ease-out motion-reduce:transition-none ${isOpen ? "scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}
+        className={`absolute right-0 top-12 flex w-48 origin-top-right flex-col gap-1 rounded-lg border border-border bg-card p-2 shadow-lg transition-[opacity,scale,visibility] duration-150 ease-out motion-reduce:transition-none ${isOpen ? "visible scale-100 opacity-100" : "pointer-events-none invisible scale-95 opacity-0"}`}
       >
         {NAV_LINKS.map((link) => (
           <NavLink

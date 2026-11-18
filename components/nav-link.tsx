@@ -10,21 +10,19 @@ type NavLinkProps = {
   href: string;
   className?: string;
   activeClassName?: string;
-  onClick?: () => void;
   children: ReactNode;
 };
 
 /**
  * Link de navegação que marca a rota atual com `aria-current="page"`.
  *
- * É o único pedaço cliente do header — isolado aqui para que `SiteHeader` e
+ * Isolado aqui (precisa de `usePathname`) para que `SiteHeader` e
  * `SiteFooter` continuem sendo Server Components.
  */
 export function NavLink({
   href,
   className,
   activeClassName,
-  onClick,
   children,
 }: NavLinkProps) {
   const pathname = usePathname();
@@ -36,7 +34,6 @@ export function NavLink({
     <Link
       href={href}
       aria-current={isActive ? "page" : undefined}
-      onClick={onClick}
       className={cn(className, isActive && activeClassName)}
     >
       {children}

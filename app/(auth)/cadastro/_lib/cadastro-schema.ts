@@ -7,9 +7,3 @@ export const cadastroSchema = z.object({
 });
 
 export type CadastroInput = z.infer<typeof cadastroSchema>;
-
-export type CadastroResult = {
-  success: boolean;
-  message?: string;
-  errors?: Record<string, string[]>;
-};

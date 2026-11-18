@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 const sendPasswordResetEmail = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/wix/members-auth", () => ({ sendPasswordResetEmail }));
 
+import { WixApiError } from "@/lib/wix/client";
 import { EsqueciSenhaForm } from "./esqueci-senha-form";
 
 const NEUTRAL = "Se esse e-mail tiver cadastro, enviamos um link para redefinir a senha.";
@@ -28,7 +29,7 @@ async function submit(email = "ana@exemplo.com") {
 }
 
 function httpError(status: number) {
-  return Object.assign(new Error(`Wix API error ${status}`), { status });
+  return new WixApiError(status, "");
 }
 
 beforeEach(async () => {

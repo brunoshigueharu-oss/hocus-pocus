@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormStatus, type FormResult } from "@/components/form-status";
-import { wixErrorStatus } from "@/lib/wix/client";
+import { WixApiError } from "@/lib/wix/client";
 import { sendPasswordResetEmail } from "@/lib/wix/members-auth";
 import { esqueciSenhaSchema, type EsqueciSenhaInput } from "../_lib/esqueci-senha-schema";
 
@@ -27,8 +27,8 @@ const HTTP_SERVER_ERROR = 500;
  * podem variar conforme a conta existir ou não, e mostrá-las revelaria isso.
  */
 function isOperationalFailure(error: unknown): boolean {
-  const status = wixErrorStatus(error);
-  return status === undefined || status === HTTP_TOO_MANY_REQUESTS || status >= HTTP_SERVER_ERROR;
+  if (!(error instanceof WixApiError)) return true;
+  return error.status === HTTP_TOO_MANY_REQUESTS || error.status >= HTTP_SERVER_ERROR;
 }
 
 export function EsqueciSenhaForm() {

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Fora do app: worktrees de outras sessões (cópias inteiras do repo, com
+    // `.next` próprio) e skills de agente com scripts de terceiros.
+    ".claude/**",
+    ".agents/**",
   ]),
 ]);
 

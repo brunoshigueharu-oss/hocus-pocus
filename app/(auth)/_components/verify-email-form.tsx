@@ -1,87 +1,72 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormStatus, type FormResult } from "@/components/form-status";
-import { verifyEmail } from "@/lib/wix/members-auth";
+import { verifyEmail, type AuthResult } from "@/lib/wix/members-auth";
 
 const CODE_LENGTH = 6;
 
-type VerifyEmailFormProps = {
-  /** Token devolvido pelo Wix junto com `REQUIRE_EMAIL_VERIFICATION`. Sem ele
-   * não há como validar o código — o formulário vira uma saída de volta. */
-  stateToken: string | null;
-  /** E-mail confirmado e sessão criada. */
-  onVerified: () => Promise<void> | void;
-  /** E-mail confirmado, mas o cadastro ainda depende de aprovação. */
-  onPendingApproval: () => void;
-  /** Saída quando o código não serve mais (token ausente ou expirado). */
-  onRestart: () => void;
-  restartLabel: string;
+const verifyEmailSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(new RegExp(`^\\d{${CODE_LENGTH}}$`), `Informe o código de ${CODE_LENGTH} dígitos.`),
+});
+
+type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+
+const INVALID_CODE: FormResult = {
+  ok: false,
+  message: "Código inválido ou expirado. Confira e tente novamente.",
 };
 
-/**
- * Etapa de código de verificação de e-mail, compartilhada por cadastro e
- * login: quem interrompe o cadastro antes de digitar o código só reencontra
- * essa etapa ao tentar entrar.
- */
-export function VerifyEmailForm({
-  stateToken,
-  onVerified,
-  onPendingApproval,
-  onRestart,
-  restartLabel,
-}: VerifyEmailFormProps) {
-  const [code, setCode] = useState("");
-  const [isVerifying, setIsVerifying] = useState(false);
+type VerifyEmailFormProps = {
+  /** Token devolvido pelo Wix junto com `REQUIRE_EMAIL_VERIFICATION`. */
+  stateToken: string;
+  /** E-mail confirmado — o resultado diz se já há sessão ou se o cadastro
+   * ainda depende de aprovação. */
+  onVerified: (result: AuthResult) => Promise<void>;
+  /** Saída quando o código não serve mais (expirado). */
+  restartButton: ReactNode;
+};
+
+/** Etapa de código de verificação de e-mail — ver `useAuthFlow`. */
+export function VerifyEmailForm({ stateToken, onVerified, restartButton }: VerifyEmailFormProps) {
   const [result, setResult] = useState<FormResult | null>(null);
 
-  const restartButton = (
-    <Button type="button" variant="outline" size="lg" onClick={onRestart} className="h-11 rounded-full px-7">
-      {restartLabel}
-    </Button>
-  );
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<VerifyEmailInput>({
+    resolver: zodResolver(verifyEmailSchema),
+    defaultValues: { code: "" },
+  });
 
-  if (!stateToken) {
-    return (
-      <div className="flex flex-col items-start gap-4">
-        <p role="status" className="text-sm text-destructive">
-          Não foi possível retomar a confirmação do seu e-mail. Tente de novo
-          para receber outra chance de digitar o código.
-        </p>
-        {restartButton}
-      </div>
-    );
-  }
-
-  async function handleSubmit(event: React.FormEvent, token: string) {
-    event.preventDefault();
-    setIsVerifying(true);
+  async function onSubmit({ code }: VerifyEmailInput) {
     setResult(null);
     try {
-      const response = await verifyEmail(code.trim(), token);
-      if (response.state === "SUCCESS") {
-        await onVerified();
+      const response = await verifyEmail(code, stateToken);
+      if (response.state === "REQUIRE_EMAIL_VERIFICATION") {
+        setResult(INVALID_CODE);
         return;
       }
-      if (response.state === "REQUIRE_OWNER_APPROVAL") {
-        onPendingApproval();
-        return;
-      }
-      setResult({ ok: false, message: "Código inválido ou expirado. Confira e tente novamente." });
+      await onVerified(response);
     } catch (error) {
       console.error(error);
-      setResult({ ok: false, message: "Código inválido ou expirado. Confira e tente novamente." });
-    } finally {
-      setIsVerifying(false);
+      setResult(INVALID_CODE);
     }
   }
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event, stateToken)}>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="code">Código de verificação</FieldLabel>
@@ -92,15 +77,15 @@ export function VerifyEmailForm({
             id="code"
             inputMode="numeric"
             maxLength={CODE_LENGTH}
-            required
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
             autoComplete="one-time-code"
+            aria-invalid={errors.code ? true : undefined}
+            {...register("code")}
           />
+          <FieldError errors={[errors.code]} />
         </Field>
         <div className="flex flex-wrap items-center gap-4">
-          <Button type="submit" size="lg" disabled={isVerifying} className="h-11 rounded-full px-7">
-            {isVerifying ? "Confirmando…" : "Confirmar"}
+          <Button type="submit" size="lg" disabled={isSubmitting} className="h-11 rounded-full px-7">
+            {isSubmitting ? "Confirmando…" : "Confirmar"}
           </Button>
           {restartButton}
         </div>

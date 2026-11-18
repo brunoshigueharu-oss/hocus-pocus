@@ -17,19 +17,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { FormStatus, type FormResult } from "@/components/form-status";
 import { getSafeRedirect } from "@/lib/safe-redirect";
-import { useMember } from "@/lib/wix/member-context";
 import { login, MemberAuthError } from "@/lib/wix/members-auth";
-import { VerifyEmailForm } from "../../_components/verify-email-form";
+import { useAuthFlow } from "../../_lib/use-auth-flow";
 import { loginSchema, type LoginInput } from "../_lib/login-schema";
-
-type Phase = "form" | "verify" | "pending";
 
 export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   const [result, setResult] = useState<FormResult | null>(null);
-  const [phase, setPhase] = useState<Phase>("form");
-  const [stateToken, setStateToken] = useState<string | null>(null);
   const router = useRouter();
-  const { refresh } = useMember();
+  // Cadastro interrompido antes do código: o login é o único lugar onde a
+  // pessoa reencontra essa etapa, então ela é concluída aqui mesmo.
+  const { advance, interstitial } = useAuthFlow({
+    onEntered: () => router.push(getSafeRedirect(redirectTo, window.location.origin, "/perfil")),
+    restartLabel: "Voltar ao login",
+  });
 
   const {
     register,
@@ -40,33 +40,10 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
     defaultValues: { email: "", password: "" },
   });
 
-  async function enter() {
-    await refresh();
-    router.push(getSafeRedirect(redirectTo, window.location.origin, "/perfil"));
-  }
-
-  function backToForm() {
-    setResult(null);
-    setStateToken(null);
-    setPhase("form");
-  }
-
   async function onSubmit(values: LoginInput) {
     setResult(null);
     try {
-      const res = await login(values.email, values.password);
-      if (res.state === "SUCCESS") {
-        await enter();
-        return;
-      }
-      // Cadastro interrompido antes do código: o login é o único lugar onde
-      // a pessoa reencontra essa etapa, então ela é concluída aqui mesmo.
-      if (res.state === "REQUIRE_EMAIL_VERIFICATION") {
-        setStateToken(res.stateToken ?? null);
-        setPhase("verify");
-        return;
-      }
-      setPhase("pending");
+      await advance(await login(values.email, values.password));
     } catch (e) {
       if (e instanceof MemberAuthError && e.code === "invalidCredentials") {
         setResult({ ok: false, message: "E-mail ou senha incorretos." });
@@ -77,31 +54,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
     }
   }
 
-  if (phase === "verify") {
-    return (
-      <VerifyEmailForm
-        stateToken={stateToken}
-        onVerified={enter}
-        onPendingApproval={() => setPhase("pending")}
-        onRestart={backToForm}
-        restartLabel="Voltar ao login"
-      />
-    );
-  }
-
-  if (phase === "pending") {
-    return (
-      <div className="flex flex-col items-start gap-4">
-        <p role="status" className="text-sm text-muted-foreground">
-          Seu cadastro está aguardando aprovação. Você poderá entrar assim que
-          for aprovado.
-        </p>
-        <Button type="button" variant="outline" size="lg" onClick={backToForm} className="h-11 rounded-full px-7">
-          Voltar ao login
-        </Button>
-      </div>
-    );
-  }
+  if (interstitial) return interstitial;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>

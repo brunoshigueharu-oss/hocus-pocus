@@ -19,17 +19,18 @@ export function RequireAuth({
   children: React.ReactNode;
   fallback?: string;
 }) {
-  const { loggedIn, loading } = useMember();
+  const { status } = useMember();
+  const isAnonymous = status.state === "anonymous";
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!loading && !loggedIn) {
+    if (isAnonymous) {
       router.replace(`${fallback}?redirect=${encodeURIComponent(pathname)}`);
     }
-  }, [loading, loggedIn, router, fallback, pathname]);
+  }, [isAnonymous, router, fallback, pathname]);
 
-  if (loading || !loggedIn) {
+  if (status.state !== "member") {
     return (
       <div className="p-12 text-center text-muted-foreground">Carregando…</div>
     );

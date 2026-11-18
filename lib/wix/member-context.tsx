@@ -2,50 +2,54 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { isLoggedIn, getCurrentMember, logout as apiLogout, type WixMember } from "./members-auth";
+
+import { isMember } from "./client";
+import { getCurrentMember, logout as apiLogout, type WixMember } from "./members-auth";
+
+/** Quem está do outro lado. `loading` só existe até a primeira checagem
+ * resolver — depois é sempre `anonymous` ou `member`. */
+export type MemberStatus =
+  | { state: "loading" }
+  | { state: "anonymous" }
+  | { state: "member"; member: WixMember };
 
 type MemberContextValue = {
-  member: WixMember | null;
-  loggedIn: boolean;
-  loading: boolean;
+  status: MemberStatus;
   refresh: () => Promise<void>;
   logout: (returnTo?: string) => Promise<void>;
 };
 
+const ANONYMOUS: MemberStatus = { state: "anonymous" };
+
+async function loadStatus(): Promise<MemberStatus> {
+  const member = isMember() ? await getCurrentMember() : null;
+  return member ? { state: "member", member } : ANONYMOUS;
+}
+
 const MemberContext = createContext<MemberContextValue | null>(null);
 
 export function MemberProvider({ children }: { children: React.ReactNode }) {
-  const [member, setMember] = useState<WixMember | null>(null);
-  const [loggedIn, setLoggedIn] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState<MemberStatus>({ state: "loading" });
 
   const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const wasActive = isLoggedIn();
-      const currentMember = wasActive ? await getCurrentMember() : null;
-      setMember(currentMember);
-      setLoggedIn(wasActive && currentMember !== null);
-    } finally {
-      setLoading(false);
-    }
+    setStatus(await loadStatus());
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh() sets state synchronously on mount (setLoading/setLoggedIn); accepted as one-time cost for initial auth check, not a hot path.
-    refresh();
-  }, [refresh]);
+    // Falha na checagem inicial (rede, Wix fora) vira `anonymous`: não há a
+    // quem relatar, e o site segue navegável.
+    loadStatus()
+      .catch(() => ANONYMOUS)
+      .then(setStatus);
+  }, []);
 
   const logout = useCallback(async (returnTo?: string) => {
-    setMember(null);
-    setLoggedIn(false);
+    setStatus(ANONYMOUS);
     await apiLogout(returnTo);
   }, []);
 
   return (
-    <MemberContext.Provider value={{ member, loggedIn, loading, refresh, logout }}>
-      {children}
-    </MemberContext.Provider>
+    <MemberContext.Provider value={{ status, refresh, logout }}>{children}</MemberContext.Provider>
   );
 }
 

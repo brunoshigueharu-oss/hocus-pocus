@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearSession, setSessionTokens, WIX_API_BASE } from "./client";
-import { WIX_STORES_APP_ID } from "./config";
+import { clearSession, setSessionTokens, WixApiError } from "./client";
+import { WIX_API_BASE, WIX_STORES_APP_ID } from "./config";
 import {
   addLineItemsToCart,
   clearCurrentCart,
@@ -145,12 +145,10 @@ describe("lib/wix/ecom", () => {
       await expect(getPlacedOrder("order-1")).rejects.toThrow();
     });
 
-    it("propaga o 402, que o wixApiRequest devolve sem corpo e sem lançar", async () => {
-      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    it("propaga o 402 (site sem plano ativo) em vez de dizer que o pedido não existe", async () => {
       vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ message: "payment required" }, 402)));
 
-      await expect(getPlacedOrder("order-1")).rejects.toThrow();
-      warn.mockRestore();
+      await expect(getPlacedOrder("order-1")).rejects.toBeInstanceOf(WixApiError);
     });
   });
 

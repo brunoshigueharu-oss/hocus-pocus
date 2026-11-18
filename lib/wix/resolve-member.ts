@@ -1,6 +1,6 @@
 import "server-only";
 
-import { WIX_API_BASE } from "./client";
+import { WIX_API_BASE, WIX_CURRENT_MEMBER_PATH } from "./config";
 
 /**
  * Lê o token do membro do header `Authorization` de uma Request server-side
@@ -15,10 +15,14 @@ export async function resolveMemberFromRequest(
   const auth = request.headers.get("authorization");
   if (!auth) return null;
 
-  const res = await fetch(`${WIX_API_BASE}/members/v1/members/my`, {
+  const res = await fetch(`${WIX_API_BASE}${WIX_CURRENT_MEMBER_PATH}`, {
     method: "GET",
     headers: { Authorization: auth },
   });
+  // 4xx: a Wix não reconhece o token como um membro. 5xx não diz nada sobre
+  // quem está pedindo — propaga, pra não responder "não autenticado" por uma
+  // falha do outro lado.
+  if (res.status >= 500) throw new Error(`Wix Members API falhou: ${res.status}`);
   if (!res.ok) return null;
 
   const data = await res.json();

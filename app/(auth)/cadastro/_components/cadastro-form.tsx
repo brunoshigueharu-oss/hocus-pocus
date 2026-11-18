@@ -15,19 +15,19 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormStatus, type FormResult } from "@/components/form-status";
-import { useMember } from "@/lib/wix/member-context";
 import { register as wixRegister, MemberAuthError } from "@/lib/wix/members-auth";
-import { VerifyEmailForm } from "../../_components/verify-email-form";
+import { useAuthFlow } from "../../_lib/use-auth-flow";
 import { cadastroSchema, type CadastroInput } from "../_lib/cadastro-schema";
-
-type Phase = "form" | "verify" | "pending";
 
 export function CadastroForm() {
   const [result, setResult] = useState<FormResult | null>(null);
-  const [phase, setPhase] = useState<Phase>("form");
-  const [stateToken, setStateToken] = useState<string | null>(null);
   const router = useRouter();
-  const { refresh } = useMember();
+  const { advance, interstitial } = useAuthFlow({
+    onEntered: () => router.push("/perfil"),
+    // O login retoma a verificação de um cadastro que ficou pela metade.
+    onRestart: () => router.push("/login"),
+    restartLabel: "Ir para o login",
+  });
 
   const {
     register: registerField,
@@ -41,54 +41,18 @@ export function CadastroForm() {
   async function onSubmit(values: CadastroInput) {
     setResult(null);
     try {
-      const res = await wixRegister(values.email, values.password, { nickname: values.name });
-      if (res.state === "SUCCESS") {
-        await refresh();
-        router.push("/perfil");
-        return;
-      }
-      if (res.state === "REQUIRE_EMAIL_VERIFICATION") {
-        setStateToken(res.stateToken ?? null);
-        setPhase("verify");
-        return;
-      }
-      if (res.state === "REQUIRE_OWNER_APPROVAL") {
-        setPhase("pending");
-        return;
-      }
+      await advance(await wixRegister(values.email, values.password, { nickname: values.name }));
     } catch (e) {
       if (e instanceof MemberAuthError && e.code === "emailAlreadyExists") {
         setResult({ ok: false, message: "Este e-mail já tem cadastro. Entre com ele; se faltar confirmar o e-mail, você conclui por lá." });
       } else {
+        console.error(e);
         setResult({ ok: false, message: "Não foi possível criar sua conta. Tente novamente." });
       }
     }
   }
 
-  if (phase === "pending") {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Seu cadastro está pendente de aprovação. Você poderá entrar assim que
-        for aprovado.
-      </p>
-    );
-  }
-
-  if (phase === "verify") {
-    return (
-      <VerifyEmailForm
-        stateToken={stateToken}
-        onVerified={async () => {
-          await refresh();
-          router.push("/perfil");
-        }}
-        onPendingApproval={() => setPhase("pending")}
-        // O login retoma a verificação de um cadastro que ficou pela metade.
-        onRestart={() => router.push("/login")}
-        restartLabel="Ir para o login"
-      />
-    );
-  }
+  if (interstitial) return interstitial;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
