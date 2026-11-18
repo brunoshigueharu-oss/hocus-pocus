@@ -72,27 +72,3 @@ export function useCarouselSelectedIndex(api: CarouselApi): number {
     () => 0,
   );
 }
-
-/**
- * Quantas posições de parada o carrossel tem — com `containScroll`, menos que
- * o número de slides quando vários cabem de uma vez. É a contagem certa para
- * as bolinhas: uma por posição alcançável.
- */
-export function useCarouselSnapCount(api: CarouselApi): number {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      if (!api) return () => {};
-      api.on("reInit", onChange);
-      return () => {
-        api.off("reInit", onChange);
-      };
-    },
-    [api],
-  );
-
-  return useSyncExternalStore(
-    subscribe,
-    () => api?.scrollSnapList().length ?? 0,
-    () => 0,
-  );
-}

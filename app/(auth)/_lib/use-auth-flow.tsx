@@ -52,8 +52,10 @@ export function useAuthFlow({ onEntered, onRestart, restartLabel }: AuthFlowOpti
   }
 
   function handleRestart() {
-    setStep(FORM_STEP);
-    onRestart?.();
+    // Quem sai para outra página não volta ao formulário antes: ele piscaria
+    // na tela até a navegação acontecer.
+    if (onRestart) onRestart();
+    else setStep(FORM_STEP);
   }
 
   const restartButton = (

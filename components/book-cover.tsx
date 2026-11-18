@@ -164,13 +164,24 @@ export const BookCover = forwardRef<BookCoverHandle, BookCoverProps>(function Bo
 
   useImperativeHandle(ref, () => ({
     play: () => {
-      if (playsOnHover) videoRef.current?.play();
+      if (!playsOnHover) return;
+      // `play()` rejeita quando o mouse sai antes de o vídeo começar (o
+      // `pause()` abaixo interrompe o pedido). Nada a fazer: é o esperado.
+      videoRef.current?.play().catch(() => {});
     },
-    // Só pausa — sem voltar o currentTime ao frame de repouso. Resetar aqui
-    // fazia a capa "recomeçar" a cada hover, denunciando que é um vídeo; o
-    // efeito 3D pretendido é a capa congelar exatamente onde o mouse saiu.
+    // Só pausa — sem voltar ao frame de repouso. Resetar aqui fazia a capa
+    // "recomeçar" a cada hover, denunciando que é um vídeo; o efeito 3D
+    // pretendido é a capa congelar exatamente onde o mouse saiu.
     pause: () => {
-      if (playsOnHover) videoRef.current?.pause();
+      const front = videoRef.current;
+      if (!playsOnHover || !front) return;
+      front.pause();
+      // Safari: um vídeo pausado só mantém imagem se o último quadro tiver
+      // sido apresentado depois de um seek — pausado no meio da reprodução,
+      // o quadro some e a capa fica em branco. Buscar o próprio instante em
+      // que parou faz o WebKit decodificar e apresentar esse quadro; nos
+      // demais navegadores é um seek para onde o vídeo já está.
+      front.currentTime = front.currentTime;
     },
   }));
 
@@ -196,7 +207,10 @@ export const BookCover = forwardRef<BookCoverHandle, BookCoverProps>(function Bo
           // Zoom por título (`coverVideo.scale`): valor de dado, não de design.
           style={video?.scale ? { transform: `scale(${video.scale})` } : undefined}
         >
-          <div className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-105 group-focus-within:scale-105">
+          {/* `will-change-transform` mantém o zoom de hover numa camada própria
+              o tempo todo: sem ele o Safari recria a camada do vídeo ao fim da
+              transição de saída, e um vídeo pausado não é repintado nela. */}
+          <div className="absolute inset-0 transition-transform duration-500 ease-out will-change-transform group-hover:scale-105 group-focus-within:scale-105">
             {video ? (
               <>
                 <video

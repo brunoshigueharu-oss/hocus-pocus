@@ -25,17 +25,6 @@ export const IDP = {
   FACEBOOK: "3ecad13f-52c3-483d-911f-31dbcf2a6d23",
 } as const;
 
-/** Perfil parcial de um membro Wix — shape best-effort (não confirmado contra
- * a doc completa da Members API nesta sessão). Trate campos não listados como
- * `unknown` e valide antes de usar. */
-export interface WixMember {
-  id?: string;
-  loginEmail?: string;
-  profile?: { nickname?: string; firstName?: string; lastName?: string } | null;
-  contact?: { firstName?: string; lastName?: string } | null;
-  [key: string]: unknown;
-}
-
 const oauthStashSchema = z.object({
   codeVerifier: z.string(),
   state: z.string(),
@@ -43,24 +32,27 @@ const oauthStashSchema = z.object({
   returnTo: z.string().optional(),
 });
 
-const memberResponseSchema = z.object({
-  member: z
+/** Perfil parcial de um membro Wix — só os campos que o site lê. Tudo
+ * `nullish` e `loose` de propósito: o shape não foi confirmado contra a doc
+ * completa da Members API, e um campo `null` ou a mais não pode fazer um
+ * membro logado virar "ninguém logado". */
+const memberSchema = z.looseObject({
+  id: z.string().nullish(),
+  loginEmail: z.string().nullish(),
+  profile: z
     .looseObject({
-      id: z.string().optional(),
-      loginEmail: z.string().optional(),
-      profile: z
-        .looseObject({
-          nickname: z.string().optional(),
-          firstName: z.string().optional(),
-          lastName: z.string().optional(),
-        })
-        .nullish(),
-      contact: z
-        .looseObject({ firstName: z.string().optional(), lastName: z.string().optional() })
-        .nullish(),
+      nickname: z.string().nullish(),
+      firstName: z.string().nullish(),
+      lastName: z.string().nullish(),
     })
     .nullish(),
+  contact: z
+    .looseObject({ firstName: z.string().nullish(), lastName: z.string().nullish() })
+    .nullish(),
 });
+export type WixMember = z.infer<typeof memberSchema>;
+
+const memberResponseSchema = z.object({ member: memberSchema.nullish() });
 
 /** Resposta de login/cadastro/verificação. Só `SUCCESS` traz o `sessionToken`
  * que vira sessão; só `REQUIRE_EMAIL_VERIFICATION` traz o `stateToken` que o

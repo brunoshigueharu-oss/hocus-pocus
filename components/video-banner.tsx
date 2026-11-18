@@ -98,7 +98,11 @@ export function VideoBanner({
   // A faixa tem três formatos e cada um define, de uma vez, a caixa da seção
   // e o encaixe do vídeo dentro dela.
   const layout = isFullscreen ? "fullscreen" : size;
-  const videoClassName = cn(VIDEO_LAYOUT_CLASS[layout], "transition-opacity duration-500");
+  // Em tela cheia a troca dia/noite é seca: o crossfade é da faixa na página.
+  const videoClassName = cn(
+    VIDEO_LAYOUT_CLASS[layout],
+    !isFullscreen && "transition-opacity duration-500",
+  );
 
   return (
     <section

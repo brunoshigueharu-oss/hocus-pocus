@@ -6,6 +6,10 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 const CONTROL_CLASS =
   "absolute z-10 flex size-11 items-center justify-center rounded-full border border-white/24 bg-white/8 text-white backdrop-blur-[10px] hover:bg-white/16 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
+/** O que entra na ordem de tabulação dentro do visualizador: os botões e o
+ * vídeo com controles nativos. */
+const FOCUSABLE_SELECTOR = "button, video[controls]";
+
 type LightboxDialogProps = {
   /** O `<dialog>` — de quem usa, para poder fechá-lo antes de devolver o foco. */
   dialogRef: RefObject<HTMLDialogElement | null>;
@@ -56,9 +60,11 @@ export function LightboxDialog({
 
   function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
     if (event.key === "Tab") {
-      const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
-      const first = buttons[0];
-      const last = buttons[buttons.length - 1];
+      const focusables = Array.from(
+        event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      );
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();

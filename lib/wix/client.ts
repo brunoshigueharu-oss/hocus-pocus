@@ -145,11 +145,13 @@ async function renewToken(cached: StoredToken | null): Promise<string> {
       saveToken(withRole);
       return withRole.accessToken;
     } catch (e) {
-      // Só um 4xx do endpoint de token significa "refresh token recusado" —
-      // aí a sessão acabou e o cliente recomeça como visitante. Falha de rede
-      // ou 5xx não diz nada sobre a sessão: propaga, pra não deslogar um
-      // membro por causa de uma oscilação.
-      if (!(e instanceof WixApiError) || e.status >= 500) throw e;
+      // Falha de rede (`TypeError` do fetch) ou 5xx não diz nada sobre a
+      // sessão: propaga, pra não deslogar um membro por causa de uma
+      // oscilação. Qualquer outra — o endpoint recusou o refresh token (4xx)
+      // ou respondeu algo que não é um token — significa que esta sessão
+      // não tem mais como ser renovada, e o cliente recomeça como visitante.
+      const isTransient = e instanceof TypeError || (e instanceof WixApiError && e.status >= 500);
+      if (isTransient) throw e;
     }
   }
   const fresh = await mintToken({ clientId: WIX_CLIENT_ID, grantType: "anonymous" });

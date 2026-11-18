@@ -101,4 +101,18 @@ describe("lib/wix/client", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(isMember()).toBe(true);
   });
+
+  it("getAccessToken() recomeça como visitante quando o refresh devolve algo que não é um token", async () => {
+    expireMemberSession();
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(init?.body as string);
+      return body.grantType === "refresh_token"
+        ? new Response(JSON.stringify({ unexpected: true }), { status: 200 })
+        : tokenResponse("visitor-access-token");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getAccessToken()).resolves.toBe("visitor-access-token");
+    expect(isMember()).toBe(false);
+  });
 });
