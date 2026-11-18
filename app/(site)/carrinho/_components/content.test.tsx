@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import Page from "./page";
+import { CarrinhoContent as Page } from "./content";
+import { buildCartCatalog } from "@/lib/cart/cart-catalog";
 import { CartProvider } from "@/lib/cart/cart-context";
 import { COMBOS } from "@/lib/data/combos";
 import { BOOKS_BY_SLUG } from "@/lib/data/books";
@@ -18,7 +19,7 @@ beforeEach(() => {
 afterEach(async () => { await act(() => root.unmount()); container.remove(); localStorage.clear(); });
 async function mount(lines: unknown[]) {
   localStorage.setItem(key, JSON.stringify(lines));
-  await act(() => root.render(<CartProvider><Page /></CartProvider>));
+  await act(() => root.render(<CartProvider catalog={buildCartCatalog()}><Page /></CartProvider>));
 }
 async function click(label: string) {
   const button = container.querySelector<HTMLButtonElement>(`button[aria-label^="${label}"]`)!;

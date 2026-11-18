@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Nunito_Sans, Poppins } from "next/font/google";
 
+import { buildCartCatalog } from "@/lib/cart/cart-catalog";
 import { CartProvider } from "@/lib/cart/cart-context";
 import { MemberProvider } from "@/lib/wix/member-context";
 import "./globals.css";
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Pular para o conteúdo
         </a>
         <MemberProvider>
-          <CartProvider>{children}</CartProvider>
+          <CartProvider catalog={buildCartCatalog()}>{children}</CartProvider>
         </MemberProvider>
       </body>
     </html>

@@ -1,4 +1,4 @@
-import { formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format-price";
 
 import type { ResolvedCombo } from "../_data-access/get-book";
 import { CombosCarousel, type CombosCarouselItem } from "./combos-carousel";

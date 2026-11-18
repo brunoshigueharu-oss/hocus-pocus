@@ -3,7 +3,7 @@ import { z } from "zod";
 /**
  * Contrato de dados de todo o site.
  *
- * Os arrays em `universes.ts` / `books.ts` / `campaigns.ts` são validados no
+ * Os arrays em `universes.ts` / `lib/data/books` / `campaigns.ts` são validados no
  * topo do módulo (`schema.parse(...)`), que roda uma única vez por processo —
  * em rota estática, roda no `next build` e nunca mais. Um slug digitado errado
  * derruba o boot em vez de virar página em branco.
@@ -12,6 +12,15 @@ import { z } from "zod";
 const slug = z
   .string()
   .regex(/^[a-z0-9-]+$/, "Slug deve ser ASCII em kebab-case (sem acentos)");
+
+/** Valor monetário em centavos, para não carregar float. Formatação só em
+ * `lib/format-price.ts`. */
+const money = z.object({
+  amount: z.number().int().nonnegative(),
+  currency: z.literal("BRL"),
+});
+
+const image = z.object({ src: z.string().min(1), alt: z.string().min(1) });
 
 /** Tonalidades dos universos. Vira classe literal no componente (ver nota abaixo). */
 export const toneSchema = z.enum(["garnet", "navy", "brown", "forest"]);
@@ -42,14 +51,64 @@ export const universeSchema = z.object({
       author: z.string().min(1).optional(),
     })
     .optional(),
+  /** Opcional: ilustração e título do bloco "Sobre o Universo" nas páginas
+   * dos livros deste universo. Sem ela, o bloco não aparece. Preencher só
+   * quando a editora já enviou a arte. */
+  showcase: z
+    .object({
+      title: z.string().min(1),
+      image,
+    })
+    .optional(),
+  /** Opcional: composição decorativa "família do universo" — fundo
+   * ilustrado + capas dos livros do universo posicionadas como numa arte só,
+   * no lugar do grid genérico de `RelatedBooks` nas páginas desses livros.
+   * Preencher só quando a editora enviar a arte composta (fundo + capas já
+   * recortadas). Toda capa leva `bookSlug` (validado contra o catálogo em
+   * `lib/data/books`) — inclusive a do livro da página, cujo link aponta
+   * para ela mesma, mantendo o hover/zoom consistente com as demais. Na
+   * página de outra edição do título (`Book.editionOf`), a capa passa a
+   * apontar para essa edição — ver `getUniverseFamilyCovers`. `position` é
+   * em % dentro do palco (razão 1920/1080 da arte original), extraída da
+   * bounding box real de cada capa. */
+  family: z
+    .object({
+      backgroundSrc: z.string().min(1),
+      covers: z
+        .array(
+          z.object({
+            bookSlug: slug,
+            caption: z.string().min(1),
+            image: z.object({
+              src: z.string().min(1),
+              alt: z.string().min(1),
+              width: z.number().int().positive(),
+              height: z.number().int().positive(),
+            }),
+            position: z.object({
+              top: z.number().min(0).max(100),
+              left: z.number().min(0).max(100),
+              width: z.number().min(0).max(100),
+            }),
+          }),
+        )
+        .min(1),
+    })
+    .optional(),
 });
 export type Universe = z.infer<typeof universeSchema>;
+export type UniverseFamilyCover = NonNullable<Universe["family"]>["covers"][number];
 
 export const bookSchema = z.object({
   slug,
   title: z.string().min(1),
   subtitle: z.string().optional(),
   universeSlug: slug,
+  /** Opcional: slug do título do qual este é outra edição (tradução, edição
+   * de arte). Edições do mesmo título não aparecem como "outros livros do
+   * universo" uma da outra, e a capa do título na composição do universo
+   * aponta para a edição da página (ver `get-book.ts`). */
+  editionOf: slug.optional(),
   /** Idioma da edição impressa: define em que idioma a página do livro
    * renderiza os rótulos fixos de UI (botões, cabeçalhos de seção etc.).
    * Default "pt": só edições impressas em outro idioma (ex.
@@ -73,77 +132,88 @@ export const bookSchema = z.object({
   /** Opcional: selo de premiação (ex. "Finalista Jabuti"), exibido junto de
    * "O Livro" na página de detalhe. Preencher só quando o título tiver prêmio
    * a divulgar. */
-  awardBadge: z.object({ src: z.string().min(1), alt: z.string().min(1) }).optional(),
+  awardBadge: image.optional(),
   coverAlt: z.string().min(1),
   coverTone: toneSchema,
-  /** Preview em vídeo (mudo, loop) que substitui a capa estática no card. */
-  coverVideoSrc: z.string().optional(),
-  /** Ajusta o zoom do vídeo dentro do quadro: <1 reduz (capas de caixa/estojo,
-   *  mais largas que um livro), >1 amplia (vídeo cujo enquadramento original
-   *  deixa o livro pequeno no quadro). */
-  coverVideoScale: z.number().positive().max(2).optional(),
-  /** Como o vídeo preenche o quadro: "cover" (padrão) recorta as bordas para
-   *  preencher tudo; "contain" nunca corta, sobra moldura nos lados que não
-   *  fecham a proporção — usar quando a animação (giro/zoom de câmera) faz o
-   *  objeto encostar na borda do próprio vídeo em algum ponto do loop, e um
-   *  recorte fixo corta a peça em vez de só o fundo. */
-  coverVideoFit: z.enum(["cover", "contain"]).optional(),
-  /** Opcional: mesmo giro de `coverVideoSrc`, mas com a contracapa. Quando
-   *  presente, a página do livro (só ela — o card do catálogo não) ganha um
-   *  botão abaixo da capa que vira o exemplar. Sai do mesmo render de 200
-   *  frames que a frente (ver a skill `preparar-video-capa`), então reaproveita
-   *  o `coverVideoScale`/`coverVideoFit` do título sem ajuste próprio — salvo
-   *  o `backVideoOffsetY`, o `backVideoScale` e o `backVideoPhase` abaixo,
-   *  quando as duas passadas do render não saíram na mesma altura, no mesmo
-   *  tamanho ou girando para o mesmo lado. */
-  backVideoSrc: z.string().optional(),
-  /** Opcional: sobe (negativo) ou desce (positivo) o vídeo do verso dentro do
-   *  quadro, em % da altura do vídeo — só o verso, a frente não se mexe.
-   *
-   *  Existe porque nem todo par frente/verso saiu da mesma posição de câmera:
-   *  em alguns títulos o livro aparece ~11% mais baixo no render do verso.
-   *  Centrado o quadro não perdoa: o `coverVideoScale`, calibrado na frente,
-   *  amplia esse deslocamento e empurra o pé do livro para fora do
-   *  recorte — a contracapa abre cortada na base.
-   *
-   *  Medir em vez de chutar: extraia frames dos dois vídeos e compare a altura
-   *  do livro no quadro (ver nota nos títulos que usam o campo). */
-  backVideoOffsetY: z.number().min(-50).max(50).optional(),
-  /** Opcional: amplia (>1) ou reduz (<1) o vídeo do verso dentro do quadro —
-   *  só o verso, a frente é a referência e não se mexe.
-   *
-   *  Mesma origem do `backVideoOffsetY` acima, mas no eixo do zoom: quando a
-   *  passada do verso foi rendida com a câmera em outra distância, o livro
-   *  muda de tamanho no meio da troca e o giro deixa de parecer o mesmo
-   *  exemplar virando. É o caso do par do Yanayag, em que o livro sai 4,4%
-   *  menor no verso.
-   *
-   *  O valor é a razão que devolve o verso ao tamanho da frente — inverso do
-   *  que se mede: livro 4,4% menor (0,956 do tamanho da frente) pede
-   *  `1 / 0,956 = 1,045`. Medir em vez de chutar: compare a caixa do livro
-   *  no mesmo frame dos dois vídeos (os dois renders estão em fase, frame a
-   *  frame) e tire a mediana ao longo do loop — a silhueta muda de tamanho
-   *  durante o giro, então um frame só engana.
-   *
-   *  Com fundo branco nos dois lados, reduzir não abre emenda: o que aparece
-   *  na borda é o branco do quadro contra o branco do render. */
-  backVideoScale: z.number().positive().max(2).optional(),
-  /** Opcional: desloca o verso dentro do loop, em fração do próprio loop
-   *  (0,5 = meia volta). Só o verso se move no tempo; a frente é a
-   *  referência.
-   *
-   *  Existe para o par cujo verso não é contracapa e sim segunda capa: ali o
-   *  fornecedor espelhou a cena para render, e o livro do verso gira para o
-   *  lado contrário ao da frente. Casados no mesmo instante do loop, virar a
-   *  capa inverte o sentido do giro e a peça parece ir e voltar em vez de
-   *  seguir girando.
-   *
-   *  Funciona porque a animação de capa é um balanço simétrico, não uma volta
-   *  completa: o livro sai de um extremo, alcança o outro na metade do loop e
-   *  retorna. Meia volta de defasagem devolve o mesmo ângulo andando para o
-   *  mesmo lado — medido pela altura da silhueta em cada borda do livro, que
-   *  dá o ângulo com sinal (ver a nota nos títulos que usam o campo). */
-  backVideoPhase: z.number().min(-1).max(1).optional(),
+  /** Opcional: preview em vídeo (mudo, loop) que substitui a capa estática.
+   *  O verso (`back`) mora dentro da frente porque não existe sem ela: é a
+   *  outra face do mesmo quadro. */
+  coverVideo: z
+    .object({
+      /** Preview em vídeo (mudo, loop) que substitui a capa estática no card. */
+      src: z.string().min(1),
+      /** Ajusta o zoom do vídeo dentro do quadro: <1 reduz (capas de caixa/estojo,
+       *  mais largas que um livro), >1 amplia (vídeo cujo enquadramento original
+       *  deixa o livro pequeno no quadro). */
+      scale: z.number().positive().max(2).optional(),
+      /** Como o vídeo preenche o quadro: "cover" (padrão) recorta as bordas para
+       *  preencher tudo; "contain" nunca corta, sobra moldura nos lados que não
+       *  fecham a proporção — usar quando a animação (giro/zoom de câmera) faz o
+       *  objeto encostar na borda do próprio vídeo em algum ponto do loop, e um
+       *  recorte fixo corta a peça em vez de só o fundo. */
+      fit: z.enum(["cover", "contain"]).optional(),
+      /** Opcional: mesmo giro da frente (`src`), mas com a contracapa. Quando
+       *  presente, a página do livro (só ela — o card do catálogo não) ganha um
+       *  botão abaixo da capa que vira o exemplar. Sai do mesmo render de 200
+       *  frames que a frente (ver a skill `preparar-video-capa`), então reaproveita
+       *  o `scale`/`fit` da frente do título sem ajuste próprio — salvo
+       *  o `offsetY`, o `scale` e o `phase` abaixo,
+       *  quando as duas passadas do render não saíram na mesma altura, no mesmo
+       *  tamanho ou girando para o mesmo lado. */
+      back: z
+        .object({
+          src: z.string().min(1),
+          /** Opcional: sobe (negativo) ou desce (positivo) o vídeo do verso dentro do
+           *  quadro, em % da altura do vídeo — só o verso, a frente não se mexe.
+           *
+           *  Existe porque nem todo par frente/verso saiu da mesma posição de câmera:
+           *  em alguns títulos o livro aparece ~11% mais baixo no render do verso.
+           *  Centrado o quadro não perdoa: o `scale` da frente, calibrado nela,
+           *  amplia esse deslocamento e empurra o pé do livro para fora do
+           *  recorte — a contracapa abre cortada na base.
+           *
+           *  Medir em vez de chutar: extraia frames dos dois vídeos e compare a altura
+           *  do livro no quadro (ver nota nos títulos que usam o campo). */
+          offsetY: z.number().min(-50).max(50).optional(),
+          /** Opcional: amplia (>1) ou reduz (<1) o vídeo do verso dentro do quadro —
+           *  só o verso, a frente é a referência e não se mexe.
+           *
+           *  Mesma origem do `offsetY` acima, mas no eixo do zoom: quando a
+           *  passada do verso foi rendida com a câmera em outra distância, o livro
+           *  muda de tamanho no meio da troca e o giro deixa de parecer o mesmo
+           *  exemplar virando. É o caso do par do Yanayag, em que o livro sai 4,4%
+           *  menor no verso.
+           *
+           *  O valor é a razão que devolve o verso ao tamanho da frente — inverso do
+           *  que se mede: livro 4,4% menor (0,956 do tamanho da frente) pede
+           *  `1 / 0,956 = 1,045`. Medir em vez de chutar: compare a caixa do livro
+           *  no mesmo frame dos dois vídeos (os dois renders estão em fase, frame a
+           *  frame) e tire a mediana ao longo do loop — a silhueta muda de tamanho
+           *  durante o giro, então um frame só engana.
+           *
+           *  Com fundo branco nos dois lados, reduzir não abre emenda: o que aparece
+           *  na borda é o branco do quadro contra o branco do render. */
+          scale: z.number().positive().max(2).optional(),
+          /** Opcional: desloca o verso dentro do loop, em fração do próprio loop
+           *  (0,5 = meia volta). Só o verso se move no tempo; a frente é a
+           *  referência.
+           *
+           *  Existe para o par cujo verso não é contracapa e sim segunda capa: ali o
+           *  fornecedor espelhou a cena para render, e o livro do verso gira para o
+           *  lado contrário ao da frente. Casados no mesmo instante do loop, virar a
+           *  capa inverte o sentido do giro e a peça parece ir e voltar em vez de
+           *  seguir girando.
+           *
+           *  Funciona porque a animação de capa é um balanço simétrico, não uma volta
+           *  completa: o livro sai de um extremo, alcança o outro na metade do loop e
+           *  retorna. Meia volta de defasagem devolve o mesmo ângulo andando para o
+           *  mesmo lado — medido pela altura da silhueta em cada borda do livro, que
+           *  dá o ângulo com sinal (ver a nota nos títulos que usam o campo). */
+          phase: z.number().min(-1).max(1).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
   /** Opcional: vídeo em faixa cheia (mudo, loop), entre a seção de exemplar e a do universo. */
   videoBannerSrc: z.string().optional(),
   /** Opcional: variante noturna de `videoBannerSrc` — quando presente, a faixa
@@ -157,7 +227,7 @@ export const bookSchema = z.object({
    * ilustração, com sombra leve, sem capa real —, cada uma com o título
    * embaixo, seguidas de um texto de destaque
    * sobre a tiragem/edição. Preencher só quando o livro for uma
-   * variante/edição especial de outro título já cadastrado em `books.ts`.
+   * variante/edição especial de outro título já cadastrado em `lib/data/books`.
    *
    * `basePageSrc`/`pageSrc` (opcionais, em `public/images/comparacao/`): a
    * mesma prancha do miolo nas duas edições, exibida sozinha em cada lado
@@ -192,14 +262,7 @@ export const bookSchema = z.object({
     })
     .optional(),
   /** Opcional: outras fotos do livro (miolo, verso, detalhes), exibidas como galeria abaixo da capa. */
-  gallery: z
-    .array(
-      z.object({
-        src: z.string().min(1),
-        alt: z.string().min(1),
-      }),
-    )
-    .optional(),
+  gallery: z.array(image).optional(),
   /** Opcional: camadas de imagem da seção de parallax entre o hero e "O Livro",
    * ordenadas de trás pra frente (fundo → primeiro plano). Cada camada reage
    * ao scroll de um jeito próprio: `shift`/`shiftX` são o deslocamento
@@ -244,11 +307,7 @@ export const bookSchema = z.object({
       publishedAt: z.iso.date(),
     })
     .optional(),
-  /** Em centavos, para não carregar float. Formatação só em lib/format.ts. */
-  price: z.object({
-    amount: z.number().int().nonnegative(),
-    currency: z.literal("BRL"),
-  }),
+  price: money,
   /** Opcional: link de compra chega junto da ficha técnica. */
   buyUrl: z.url().optional(),
   /** Opcional: ID do produto correspondente no Wix Stores (Catalog V3).
@@ -267,65 +326,24 @@ export const bookSchema = z.object({
    * campanha) seguem funcionando. Usado para títulos que só devem aparecer
    * dentro de uma campanha por enquanto. */
   catalogVisible: z.boolean().default(true),
-  /** Título exibido na prateleira de destaque da Home (ver `featured`). */
-  featured: z.boolean().default(false),
-  /** Obrigatório quando `featured`: still da capa usado no card da Home —
-   * arte própria para essa vitrine, distinta do preview em vídeo do
-   * catálogo (`coverVideoSrc`). */
-  featuredCardImage: z.object({ src: z.string().min(1), alt: z.string().min(1) }).optional(),
+  /** Opcional: still da capa usado no card da prateleira de destaque da
+   * Home — arte própria para essa vitrine, distinta do preview em vídeo do
+   * catálogo (`coverVideo`). Ter a imagem é o que põe o título em destaque. */
+  featuredCardImage: image.optional(),
   /** Opcional: item avulso (ex. exemplar autografado) vendido junto do livro. */
   upsell: z
     .object({
       title: z.string().min(1),
       description: z.string().min(1),
-      price: z.object({ amount: z.number().int().nonnegative(), currency: z.literal("BRL") }),
+      price: money,
       ctaLabel: z.string().min(1).default("Adicionar ao pedido"),
-    })
-    .optional(),
-  /** Opcional: sobrepõe o bloco "Sobre o Universo" com a ilustração real e o
-   * título originais deste título, em vez do bloco genérico derivado de
-   * `universe` (placeholder de cor + selo). Preencher só quando a editora
-   * já enviou a arte. */
-  universeShowcase: z
-    .object({
-      title: z.string().min(1),
-      image: z.object({ src: z.string().min(1), alt: z.string().min(1) }),
-    })
-    .optional(),
-  /** Opcional: composição decorativa "família do universo" — fundo
-   * ilustrado + capas dos livros do mesmo universo posicionadas como numa
-   * arte só, substituindo o grid genérico de `RelatedBooks` nesta página.
-   * Preencher só quando a editora enviar a arte composta (fundo + capas já
-   * recortadas). Toda capa leva `bookSlug` — inclusive a do livro atual, cujo
-   * link aponta para a própria página, mantendo o hover/zoom consistente com
-   * as demais; `position` é em % dentro do palco (razão 1920/1080 da arte
-   * original), extraída da bounding box real de cada capa. */
-  universeFamily: z
-    .object({
-      backgroundSrc: z.string().min(1),
-      covers: z
-        .array(
-          z.object({
-            bookSlug: slug.optional(),
-            caption: z.string().min(1),
-            image: z.object({
-              src: z.string().min(1),
-              alt: z.string().min(1),
-              width: z.number().int().positive(),
-              height: z.number().int().positive(),
-            }),
-            position: z.object({
-              top: z.number().min(0).max(100),
-              left: z.number().min(0).max(100),
-              width: z.number().min(0).max(100),
-            }),
-          }),
-        )
-        .min(1),
     })
     .optional(),
 });
 export type Book = z.infer<typeof bookSchema>;
+/** O registro como é escrito em `lib/data/books/<slug>.ts`, antes dos defaults. */
+export type BookInput = z.input<typeof bookSchema>;
+export type CoverVideo = NonNullable<Book["coverVideo"]>;
 export type Locale = Book["locale"];
 
 export const comboSchema = z.object({
@@ -334,7 +352,7 @@ export const comboSchema = z.object({
   description: z.string().min(1),
   /** Opcional: banner dedicado (arte da editora). Sem ele, o card cai no
    * fallback de capas dos livros do kit lado a lado. */
-  image: z.object({ src: z.string().min(1), alt: z.string().min(1) }).optional(),
+  image: image.optional(),
   /** Slugs dos livros que compõem o kit — a ordem é a das capas no banner. */
   bookSlugs: z.array(slug).min(2),
   /** Páginas de livro em que o combo aparece. É lista própria, não derivada de
@@ -343,15 +361,13 @@ export const comboSchema = z.object({
    * em inglês, que não faz parte dele — ver `lib/data/combos.ts`). */
   showOnBookSlugs: z.array(slug).min(1),
   /** Preço promocional final do combo, em centavos. */
-  price: z.object({ amount: z.number().int().nonnegative(), currency: z.literal("BRL") }),
+  price: money,
   /** Preço "de" (riscado), em centavos, como a editora informou na planilha.
    * Não dá pra somar o preço dos livros do kit: a Caixa de Relíquias já traz o
    * Contos do Planta 2 dentro, então o volume aparece no banner sem ser cobrado
    * à parte. Ausente quando o combo não tem desconto sobre o avulso (COMBO 3) —
    * aí o banner não mostra preço riscado. */
-  originalPrice: z
-    .object({ amount: z.number().int().nonnegative(), currency: z.literal("BRL") })
-    .optional(),
+  originalPrice: money.optional(),
   /** Frete grátis incluso na oferta — vira uma linha abaixo do preço. */
   freeShipping: z.boolean().default(false),
   ctaLabel: z.string().min(1).default("Comprar combo"),
@@ -363,12 +379,6 @@ export const comboSchema = z.object({
   wixProductId: z.string().min(1).optional(),
 });
 export type Combo = z.infer<typeof comboSchema>;
-
-/** Valor monetário em centavos, para não carregar float (ver `Book.price`). */
-const money = z.object({
-  amount: z.number().int().nonnegative(),
-  currency: z.literal("BRL"),
-});
 
 export const campaignSchema = z.object({
   slug,
@@ -389,18 +399,16 @@ export const campaignSchema = z.object({
   /**
    * O primeiro slug é o título principal da campanha: dele saem a ficha
    * técnica estimada, o criador e a galeria de páginas internas da página de
-   * detalhe, sem duplicar dado que já vive em `books.ts`.
+   * detalhe, sem duplicar dado que já vive em `lib/data/books`.
    */
   relatedBookSlugs: z.array(slug).default([]),
   /** Opcional: banner de abertura da página da campanha. Sem ele, a faixa cai
    * no gradiente do `tone`. */
-  banner: z.object({ src: z.string().min(1), alt: z.string().min(1) }).optional(),
+  banner: image.optional(),
   /** Opcional: vídeo de abertura da campanha, mesmo padrão mudo/loop/autoplay
    * do `videoBannerSrc` do livro. Tem prioridade sobre `banner` quando os
    * dois existem. */
-  bannerVideo: z
-    .object({ src: z.string().min(1), alt: z.string().min(1) })
-    .optional(),
+  bannerVideo: image.optional(),
   /**
    * Opcional: números do financiamento coletivo. Sem eles a página de detalhe
    * omite a barra de progresso e mostra só o CTA — campanha de evento ou
@@ -443,16 +451,14 @@ export const campaignSchema = z.object({
    * `recommendedFor` — o que o leitor leva da obra. */
   recommendedOutro: z.string().min(1).optional(),
   /** Opcional: parágrafo da campanha que fecha "Sobre o Autor", depois da bio
-   * vinda de `books.ts` — a linhagem literária por trás da obra (influências,
+   * vinda de `lib/data/books` — a linhagem literária por trás da obra (influências,
    * referências assumidas). Fica na campanha, e não no `author.bio`, porque é
    * texto sobre este título: a bio é compartilhada por todos os livros do
    * mesmo autor. */
   authorNote: z.string().min(1).optional(),
   /** Opcional: amostras do miolo ("Visualização das páginas internas"). Sem
    * elas, a seção cai na galeria do título principal. */
-  gallery: z
-    .array(z.object({ src: z.string().min(1), alt: z.string().min(1) }))
-    .optional(),
+  gallery: z.array(image).optional(),
   /** Opcional: parágrafos que abrem a seção da galeria, entre o título e a
    * fileira de páginas — o contexto que prepara o olhar antes de ver o miolo.
    * É array, e não texto corrido, para a seção poder empilhar um parágrafo por
@@ -463,7 +469,7 @@ export const campaignSchema = z.object({
   /** Opcional: edição especial do título da campanha (ex. variante de capa em
    * tiragem limitada), destacada numa seção própria no fim da página.
    *
-   * `bookSlug` aponta para um título já cadastrado em `books.ts` — é dele que
+   * `bookSlug` aponta para um título já cadastrado em `lib/data/books` — é dele que
    * saem capa em vídeo, alt e preço, como no resto da página. Fica fora de
    * `relatedBookSlugs` de propósito: aquele array alimenta "Também nesta
    * campanha", e a edição especial merece vitrine própria, não uma miniatura
@@ -492,6 +498,10 @@ export const homeBannerSchema = z.object({
    * peso. Só é usado onde o navegador decodifica HEVC (`canPlayType`) —
    * nos demais, e no mobile, fica o `videoSrc` H.264 de sempre. */
   videoSrcHevc: z.string().min(1).optional(),
+  /** Opcional: livro que o banner divulga, quando não é o do próprio `slug`
+   * (dois banners do mesmo título). O banner herda o título e a visibilidade
+   * desse livro — ver `lib/data/home-banners.ts`. */
+  bookSlug: slug.optional(),
   /** Para onde o banner leva ao ser clicado (página do livro ou `/campanhas`). */
   href: z.string().min(1),
   /** Rótulo acessível do link no hero ("Ver <label>") — o título do livro,

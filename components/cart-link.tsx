@@ -5,6 +5,11 @@ import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
 
 import { useCart } from "@/lib/cart/cart-context";
+import { animateUnlessReducedMotion } from "@/lib/motion";
+
+const BADGE_PULSE_MS = 360;
+/** Acima disso o selo mostra "9+" — dois dígitos não cabem nele. */
+const BADGE_MAX_COUNT = 9;
 
 export function CartLink({ className }: { className?: string }) {
   const { itemCount } = useCart();
@@ -13,21 +18,16 @@ export function CartLink({ className }: { className?: string }) {
   const previousCount = useRef(itemCount);
 
   useEffect(() => {
-    const increased = itemCount > previousCount.current;
+    const hasIncreased = itemCount > previousCount.current;
     previousCount.current = itemCount;
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!increased || motionPreference.matches || !badgeRef.current?.animate) return;
+    if (!hasIncreased || !badgeRef.current) return;
 
-    const animation = badgeRef.current.animate(
+    const animation = animateUnlessReducedMotion(
+      badgeRef.current,
       [{ transform: "scale(1)" }, { transform: "scale(1.2)" }, { transform: "scale(1)" }],
-      { duration: 360, easing: "ease-out" },
+      { duration: BADGE_PULSE_MS, easing: "ease-out" },
     );
-    const stopMotion = () => { if (motionPreference.matches) animation.cancel(); };
-    motionPreference.addEventListener("change", stopMotion);
-    return () => {
-      animation.cancel();
-      motionPreference.removeEventListener("change", stopMotion);
-    };
+    return () => animation?.cancel();
   }, [itemCount]);
 
   return (
@@ -39,7 +39,7 @@ export function CartLink({ className }: { className?: string }) {
           aria-hidden="true"
           className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground"
         >
-          {itemCount > 9 ? "9+" : itemCount}
+          {itemCount > BADGE_MAX_COUNT ? `${BADGE_MAX_COUNT}+` : itemCount}
         </span>
       ) : null}
     </Link>

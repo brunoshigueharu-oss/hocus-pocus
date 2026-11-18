@@ -50,17 +50,17 @@ const LABELS: Record<
  * Bloco de destaque do universo, na casca clara, equivalente ao
  * "UniverseSection" do Figma.
  *
- * Só renderiza quando o livro traz `universeShowcase` (ilustração real +
- * título originais do material da editora) — ver `um-bipede-entre-plantas` em
- * `lib/data/books.ts`. Sem essa arte a seção some: o antigo placeholder
+ * Só renderiza quando o universo traz `showcase` (ilustração real + título
+ * originais do material da editora) — ver `lib/data/universes.ts`. Sem essa
+ * arte a seção some: o antigo placeholder
  * genérico ("Sobre o Universo X" com painel de `coverTone` e selo) foi
  * removido, porque em títulos como Robô de Madeira ele repetia a descrição do
  * universo sem acrescentar nada visualmente.
  */
 export function UniverseSection({ universe, book }: UniverseSectionProps) {
-  const { universeShowcase } = book;
+  const { showcase } = universe;
 
-  if (universeShowcase) {
+  if (showcase) {
     const labels = LABELS[book.locale];
     const description =
       book.locale === "en" ? (universe.descriptionEn ?? universe.description) : universe.description;
@@ -72,14 +72,14 @@ export function UniverseSection({ universe, book }: UniverseSectionProps) {
       <section className="relative overflow-hidden bg-background text-foreground border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-12 px-4 py-20 sm:px-6 lg:flex-row lg:py-28">
           <UniverseShowcaseImage
-            src={universeShowcase.image.src}
-            alt={universeShowcase.image.alt}
+            src={showcase.image.src}
+            alt={showcase.image.alt}
           />
 
           <div className="flex flex-col items-start gap-6 text-left">
             <div className="flex flex-col gap-3">
               <h2 className="font-display text-2xl leading-tight text-foreground sm:text-3xl">
-                {universeShowcase.title}
+                {showcase.title}
               </h2>
               <div className="h-px w-full max-w-xl bg-border" />
             </div>

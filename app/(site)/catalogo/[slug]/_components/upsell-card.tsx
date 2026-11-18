@@ -1,7 +1,7 @@
 import { LanguageFlag } from "@/components/language-flag";
 import { buttonVariants } from "@/components/ui/button";
 import type { Book, Locale } from "@/lib/data/schemas";
-import { formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
 
 import { PaperTiltEffect } from "./paper-tilt-effect";

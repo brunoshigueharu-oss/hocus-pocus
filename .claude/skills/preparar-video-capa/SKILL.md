@@ -5,7 +5,7 @@ description: >
   alpha, nomeado tipo `necro_0001-0200-2.mov`) em vídeo de capa pronto pro
   site — fundo exato (#ffffff, o branco do site), color range correto
   (sem "seam"/mancha nas bordas) e arquivo leve. Use quando o
-  usuário mandar um `.mov` novo pra virar `coverVideoSrc`,
+  usuário mandar um `.mov` novo pra virar `coverVideo.src`,
   pedir pra "preparar"/"otimizar"/"consertar o fundo" de um vídeo de livro, ou
   mencionar reenvio de vídeo depois de trocar o export do Premiere.
 ---
@@ -25,7 +25,7 @@ sem Homebrew nesta máquina — se sumirem do PATH, é isso que quebrou).
 Pergunte o que não estiver claro pela conversa (não invente):
 
 - **Caminho do `.mov`** de origem (geralmente `~/Downloads/<algo>_0001-0200*.mov`)
-- **`slug`** do livro em `lib/data/books.ts` (define o nome do arquivo de saída)
+- **`slug`** do livro em `lib/data/books/<slug>.ts` (define o nome do arquivo de saída)
 
 O site não tem modo escuro: não gere variante `-dark` mesmo que o fornecedor
 mande uma versão de fundo preto.
@@ -133,20 +133,24 @@ ficar tecnicamente correto no canto e errado no meio do frame.
 
 ## 4. Ligar no catálogo
 
-Em `lib/data/books.ts`, no título do `slug`:
+Em `lib/data/books/<slug>.ts`:
 
 ```ts
-coverVideoSrc: "/videos/livros/<slug>.mp4",
+coverVideo: {
+  src: "/videos/livros/<slug>.mp4",
+  // verso, quando houver:
+  // back: { src: "/videos/livros/verso/<slug>.mp4" },
+},
 ```
 
 Se o enquadramento do render ficar "menor"/"maior" que os vizinhos do
-catálogo, ajuste `coverVideoScale` (ver comentário do campo em
-`components/book-cover.tsx`) — não reexporte o vídeo só por causa de escala.
+catálogo, ajuste `coverVideo.scale` (ver comentário do campo em
+`lib/data/schemas.ts`) — não reexporte o vídeo só por causa de escala.
 
 Num par frente/verso, confira também se o livro sai na **mesma altura** nos
-dois vídeos — nem sempre sai, e com `coverVideoScale` alto a diferença vira
+dois vídeos — nem sempre sai, e com `coverVideo.scale` alto a diferença vira
 contracapa cortada no pé. Compare a borda do livro em alguns frames dos dois
-arquivos e, se houver desencontro, corrija por `backVideoOffsetY` (também em
+arquivos e, se houver desencontro, corrija por `coverVideo.back.offsetY` (também em
 `lib/data/schemas.ts`), não reexportando.
 
 Depois, `npm run dev` e confira a página do livro antes de considerar pronto.

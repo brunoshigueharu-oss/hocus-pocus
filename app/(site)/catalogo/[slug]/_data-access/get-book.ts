@@ -1,6 +1,6 @@
 import { BOOKS_BY_SLUG, BOOKS_BY_UNIVERSE, PUBLISHED_BOOKS } from "@/lib/data/books";
 import { COMBOS } from "@/lib/data/combos";
-import type { Book, Combo, Universe } from "@/lib/data/schemas";
+import type { Book, Combo, Universe, UniverseFamilyCover } from "@/lib/data/schemas";
 import { UNIVERSES_BY_SLUG } from "@/lib/data/universes";
 
 export type BookDetail = {
@@ -22,7 +22,7 @@ export async function getBookBySlug(slug: string): Promise<BookDetail | undefine
 
   const universe = UNIVERSES_BY_SLUG.get(book.universeSlug);
   if (!universe) {
-    // Inalcançável: o `.refine()` em lib/data/books.ts já garante a integridade
+    // Inalcançável: o `.refine()` em lib/data/books já garante a integridade
     // no boot. O guard existe para satisfazer o tipo sem recorrer a `!`.
     return undefined;
   }
@@ -30,12 +30,45 @@ export async function getBookBySlug(slug: string): Promise<BookDetail | undefine
   return { book, universe };
 }
 
-/** Outros livros do mesmo universo, excluindo o atual. */
-export async function getRelatedBooks(book: Book): Promise<readonly Book[]> {
+/** Slug do título de que `book` é uma edição — o dele mesmo, se for o original. */
+function getTitleSlug(book: Book): string {
+  return book.editionOf ?? book.slug;
+}
+
+/**
+ * Outros títulos do mesmo universo. Fica vazio quando o universo tem a
+ * composição `family` (ela já é a vitrine dos demais livros — ver
+ * `getUniverseFamilyCovers`), e nunca inclui outra edição do próprio título:
+ * "outros livros deste universo" mostrando o mesmo livro em outra edição não
+ * acrescenta nada.
+ */
+export async function getRelatedBooks(book: Book, universe: Universe): Promise<readonly Book[]> {
+  if (universe.family) return [];
+
   const sameUniverse = BOOKS_BY_UNIVERSE.get(book.universeSlug) ?? [];
   return sameUniverse.filter(
     (candidate) =>
-      candidate.slug !== book.slug && candidate.published && candidate.catalogVisible,
+      getTitleSlug(candidate) !== getTitleSlug(book) &&
+      candidate.published &&
+      candidate.catalogVisible,
+  );
+}
+
+/**
+ * Capas da composição `family` do universo, como devem aparecer na página de
+ * `book`. A capa do título desta página aponta para a própria página: numa
+ * outra edição do título (`editionOf`), a capa cadastrada no universo —
+ * que é a da edição original — passa a levar o slug e o título desta edição.
+ */
+export async function getUniverseFamilyCovers(
+  book: Book,
+  universe: Universe,
+): Promise<readonly UniverseFamilyCover[]> {
+  const covers = universe.family?.covers ?? [];
+  return covers.map((cover) =>
+    cover.bookSlug === book.editionOf
+      ? { ...cover, bookSlug: book.slug, caption: book.title }
+      : cover,
   );
 }
 
@@ -71,8 +104,8 @@ export async function getCombosForBook(book: Book): Promise<readonly ResolvedCom
     (combo) => ({
       combo,
       books: combo.bookSlugs
-        .map((slug) => BOOKS_BY_SLUG.get(slug))
-        .filter((candidate): candidate is Book => candidate !== undefined),
+        // `COMBOS` já validou no boot que todo slug do kit existe.
+        .flatMap((slug) => BOOKS_BY_SLUG.get(slug) ?? []),
     }),
   );
 }

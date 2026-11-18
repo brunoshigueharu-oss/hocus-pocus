@@ -56,7 +56,7 @@ export function AboutBookSection({ book }: { book: Book }) {
             </h2>
             {book.author.bio ? (
               /* `whitespace-pre-line`: parte das bios vem em mais de um
-                 parágrafo, separados por quebra dupla em `books.ts`. */
+                 parágrafo, separados por quebra dupla em `lib/data/books`. */
               <p className="mt-6 whitespace-pre-line font-serif leading-relaxed text-muted-foreground">
                 {book.author.bio}
               </p>

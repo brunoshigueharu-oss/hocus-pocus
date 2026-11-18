@@ -12,13 +12,13 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from "@/components/ui/carousel";
-import type { Book } from "@/lib/data/schemas";
+import type { FeaturedBook } from "../_data-access/get-featured-books";
 import { cn } from "@/lib/utils";
 import { CarouselDots } from "@/components/carousel-dots";
 import { FeaturedBookCard } from "./featured-book-card";
 
 type FeaturedBooksShelfScrollerProps = {
-  books: readonly Book[];
+  books: readonly FeaturedBook[];
 };
 
 /** As setas correm por cima da arte dos cards, que é escura: por isso o disco

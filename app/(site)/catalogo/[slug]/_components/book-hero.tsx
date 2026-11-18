@@ -7,7 +7,7 @@ import { BookSynopsis } from "@/components/book-synopsis";
 import { LanguageFlag } from "@/components/language-flag";
 import { isInStock, isPurchasable as isBookPurchasable } from "@/lib/data/book-availability";
 import type { Book, Locale, Universe } from "@/lib/data/schemas";
-import { formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format-price";
 
 import { BookGallery } from "./book-gallery";
 

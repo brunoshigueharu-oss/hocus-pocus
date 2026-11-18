@@ -6,7 +6,7 @@ import { ParallaxSection } from "@/components/parallax-section";
 import { Badge } from "@/components/ui/badge";
 import { isPurchasable as isBookPurchasable } from "@/lib/data/book-availability";
 import type { Book, Campaign } from "@/lib/data/schemas";
-import { formatPrice } from "@/lib/format";
+import { formatPrice } from "@/lib/format-price";
 import { CampaignPagesGallery } from "./campaign-pages-gallery";
 
 /**
@@ -17,7 +17,7 @@ import { CampaignPagesGallery } from "./campaign-pages-gallery";
  * de ver a contracapa no canto do quadro — e, à direita, a ficha de leitura na
  * mesma ordem: kicker no lugar do breadcrumb, título, subtítulo, autoria,
  * sinopse com "Leia mais", preço + selo e CTA. O botão de virar só aparece
- * quando o título tem `backVideoSrc` em `books.ts`; sem o asset, a campanha
+ * quando o título tem `coverVideo.back` em `lib/data/books`; sem o asset, a campanha
  * mostra a capa de sempre.
  *
  * Antes o cabeçalho (kicker + título + autoria) vivia numa seção própria
@@ -55,7 +55,7 @@ import { CampaignPagesGallery } from "./campaign-pages-gallery";
  * em dois parágrafos no schema para não voltar a sobrar texto sem lugar.
  *
  * A ficha sai do título principal da campanha, não de campos próprios:
- * `books.ts` já é a fonte de verdade de páginas, formato e ISBN, e duplicar
+ * `lib/data/books` já é a fonte de verdade de páginas, formato e ISBN, e duplicar
  * isso no registro da campanha só criaria divergência. Por isso o rótulo do
  * Figma — "Ficha Técnica Estimada" — só vale enquanto a campanha está aberta;
  * com o livro já publicado, cai no título padrão do `BookSpecs`.
@@ -72,7 +72,7 @@ export function CampaignAbout({
   // capa, ou logo abaixo do cabeçalho quando a campanha não tem livro.
   const [, ...restParagraphs] = campaign.about ?? [campaign.description];
   // A vitrine abre pela premissa — a sinopse do título principal, lida direto
-  // de `books.ts` em vez de copiada para o registro da campanha — e emenda o
+  // de `lib/data/books` em vez de copiada para o registro da campanha — e emenda o
   // parágrafo seguinte da campanha, que amplia o mundo sem repetir a trama.
   // Sem sinopse no título, a descrição curta da campanha faz as vezes dela.
   // Os dois vão juntos numa string só com quebra dupla porque `BookSynopsis` é
@@ -224,7 +224,7 @@ export function CampaignAbout({
                 </p>
                 {primaryBook.author.bio ? (
                   /* `whitespace-pre-line`: a bio vem em parágrafos separados por
-                     quebra dupla em `books.ts`. */
+                     quebra dupla em `lib/data/books`. */
                   <p className="mt-6 whitespace-pre-line font-serif leading-relaxed text-muted-foreground">
                     {primaryBook.author.bio}
                   </p>

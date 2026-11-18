@@ -4,7 +4,22 @@ import { useEffect, useRef, useState } from "react";
 import { Maximize, Minimize, Moon, Pause, Play, Sun } from "lucide-react";
 
 import { LazyVideo } from "@/components/lazy-video";
+import { MediaControlButton } from "@/components/media-control-button";
 import { cn } from "@/lib/utils";
+
+type VideoBannerLayout = "default" | "hero" | "fullscreen";
+
+const SECTION_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
+  default: "border-t border-border bg-background",
+  hero: "aspect-[16/9] border-t border-border bg-background sm:aspect-[1440/540]",
+  fullscreen: "h-screen w-screen bg-black",
+};
+
+const VIDEO_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
+  default: "h-56 w-full object-cover sm:h-72 md:h-80 lg:h-96",
+  hero: "absolute inset-0 size-full object-cover",
+  fullscreen: "absolute inset-0 size-full object-contain",
+};
 
 /**
  * Faixa de vídeo em largura cheia. No tamanho `"default"` a altura separa
@@ -80,26 +95,21 @@ export function VideoBanner({
     }
   }
 
-  const dimensionClassName =
-    isFullscreen || size === "hero"
-      ? "absolute inset-0 size-full"
-      : "h-56 w-full sm:h-72 md:h-80 lg:h-96";
+  // A faixa tem três formatos e cada um define, de uma vez, a caixa da seção
+  // e o encaixe do vídeo dentro dela.
+  const layout = isFullscreen ? "fullscreen" : size;
+  const videoClassName = cn(VIDEO_LAYOUT_CLASS[layout], "transition-opacity duration-500");
 
   return (
     <section
       ref={containerRef}
-      className={cn(
-        "group/video relative border-t border-border bg-background",
-        isFullscreen && "!h-screen !w-screen !aspect-auto border-0 !bg-black",
-        size === "hero" && "aspect-[16/9] sm:aspect-[1440/540]",
-      )}
+      className={cn("group/video relative", SECTION_LAYOUT_CLASS[layout])}
     >
       {/* Faixa fica no meio da página: só baixa quando o usuário chega nela. */}
       <LazyVideo
         ref={dayRef}
         aria-hidden="true"
-        className={cn(dimensionClassName, isFullscreen ? "object-contain" : "object-cover transition-opacity duration-500")}
-        style={nightSrc ? { opacity: isNight ? 0 : 1 } : undefined}
+        className={cn(videoClassName, isNight && "opacity-0")}
         src={src}
         autoPlay
         loop
@@ -112,12 +122,7 @@ export function VideoBanner({
         <LazyVideo
           ref={nightRef}
           aria-hidden="true"
-          className={cn(
-            "absolute inset-0",
-            isFullscreen || size === "hero" ? "size-full" : "h-56 w-full sm:h-72 md:h-80 lg:h-96",
-            isFullscreen ? "object-contain" : "object-cover transition-opacity duration-500",
-          )}
-          style={{ opacity: isNight ? 1 : 0 }}
+          className={cn("absolute inset-0", videoClassName, !isNight && "opacity-0")}
           src={nightSrc}
           autoPlay
           loop
@@ -126,39 +131,36 @@ export function VideoBanner({
         />
       ) : null}
       <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
-        <button
-          type="button"
+        <MediaControlButton
           onClick={handleTogglePlay}
           aria-label={isPlaying ? "Pausar vídeo" : "Reproduzir vídeo"}
-          className="flex size-8 items-center justify-center rounded-full border border-white/25 bg-black/20 text-white opacity-50 backdrop-blur-[2px] transition-all duration-200 hover:opacity-100 hover:bg-black/30 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 group-hover/video:opacity-80"
+          className="group-hover/video:opacity-80"
         >
           {isPlaying ? (
             <Pause className="size-3.5 fill-current" />
           ) : (
             <Play className="size-3.5 fill-current" />
           )}
-        </button>
-        <button
-          type="button"
+        </MediaControlButton>
+        <MediaControlButton
           onClick={handleToggleFullscreen}
           aria-label={isFullscreen ? "Sair da tela cheia" : "Ampliar vídeo em tela cheia"}
-          className="flex size-8 items-center justify-center rounded-full border border-white/25 bg-black/20 text-white opacity-50 backdrop-blur-[2px] transition-all duration-200 hover:opacity-100 hover:bg-black/30 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 group-hover/video:opacity-80"
+          className="group-hover/video:opacity-80"
         >
           {isFullscreen ? <Minimize className="size-3.5" /> : <Maximize className="size-3.5" />}
-        </button>
+        </MediaControlButton>
         {nightSrc ? (
-          <button
-            type="button"
+          <MediaControlButton
             onClick={() => setIsNight((prev) => !prev)}
             aria-label={isNight ? "Ver versão diurna" : "Ver versão noturna"}
-            className="flex size-8 items-center justify-center rounded-full border border-white/25 bg-black/20 text-white opacity-50 backdrop-blur-[2px] transition-all duration-200 hover:opacity-100 hover:bg-black/30 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 group-hover/video:opacity-80"
+            className="group-hover/video:opacity-80"
           >
             {isNight ? (
               <Moon className="size-3.5 fill-current" />
             ) : (
               <Sun className="size-3.5 fill-current" />
             )}
-          </button>
+          </MediaControlButton>
         ) : null}
       </div>
       {fullscreenError ? (

@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 const getPlacedOrder = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/wix/ecom", () => ({ getPlacedOrder }));
 
+import { buildCartCatalog } from "@/lib/cart/cart-catalog";
 import { CartProvider } from "@/lib/cart/cart-context";
 import { savePendingCheckout } from "@/lib/cart/pending-checkout";
 import { BOOKS_BY_SLUG } from "@/lib/data/books";
@@ -25,7 +26,7 @@ async function mount(orderId?: string) {
   root = createRoot(container);
   await act(async () =>
     root.render(
-      <CartProvider>
+      <CartProvider catalog={buildCartCatalog()}>
         <ConfirmationContent orderId={orderId} />
       </CartProvider>,
     ),

@@ -6,12 +6,12 @@ description: >
   parallax, status de venda e as seções de universo. Use quando o pedido for
   "atualize a página do <livro>", "cadastra o <livro> com esse documento",
   "coloca esse vídeo/parallax no <livro>" ou qualquer variação de preencher
-  um título de `lib/data/books.ts` com conteúdo real.
+  um título de `lib/data/books/` com conteúdo real.
 ---
 
 # Atualizar página de livro
 
-Preenche um título de `lib/data/books.ts` com o material real da editora e
+Preenche um título de `lib/data/books/<slug>.ts` (um arquivo por livro, listado em `lib/data/books/index.ts`) com o material real da editora e
 liga as seções da rota `app/catalogo/[slug]/`.
 
 Referência viva: `um-bipede-entre-plantas` e `os-contos-do-planta-1` já estão
@@ -51,7 +51,7 @@ usuário decidir.
 
 ## 3. Mapear o conteúdo
 
-| Seção do documento | Campo em `books.ts` |
+| Seção do documento | Campo em `lib/data/books/<slug>.ts` |
 |---|---|
 | "Sobre a História" | `synopsis` (hero) |
 | "O Livro" | `excerpt` (bloco "O Livro") |
@@ -79,15 +79,20 @@ padrão de `book-hero.tsx` — CTA na forma final ("Comprar"/"Reservar") com
 botão da ordem de tabulação e some com a informação). Com `buyUrl`, vira `<a>`
 com `target="_blank"`.
 
-**Seção do universo.** Preencher `universeShowcase` troca o placeholder de cor
-com selo pela versão com ilustração. Para livros do universo O Planta,
-reutilize as constantes `PLANTA_UNIVERSE_SHOWCASE` e `PLANTA_UNIVERSE_FAMILY`
-já definidas no topo de `books.ts` — a arte é do universo, não do título; não
-duplique. Outros universos: só preencha quando a editora enviar a arte; sem
-ela, a seção genérica continua correta.
+**Seção do universo.** A arte é do universo, não do título: fica em
+`showcase`, no registro do universo em `lib/data/universes.ts`, e vale para
+toda página de livro dele — nada a preencher no livro. O Planta já tem
+(`PLANTA_UNIVERSE_SHOWCASE`). Outros universos: só preencha quando a editora
+enviar a arte; sem ela, a seção não aparece.
 
-**Família do universo.** `universeFamily` substitui o grid `RelatedBooks` pela
-composição (fundo + capas posicionadas em %). Só com arte composta pronta.
+**Família do universo.** `family`, também no universo, substitui o grid
+`RelatedBooks` pela composição (fundo + capas posicionadas em %). Só com arte
+composta pronta. Livro novo num universo que já tem `family` precisa da capa
+dele acrescentada em `family.covers`.
+
+**Outra edição do mesmo título** (tradução, edição de arte): declare
+`editionOf: "<slug do original>"` e reaproveite os campos iguais importando o
+registro do original (`synopsis: original.synopsis`), em vez de copiar texto.
 
 **Vídeo.** Copie para `public/videos/faixas/<slug>.mp4` e aponte
 `videoBannerSrc`.

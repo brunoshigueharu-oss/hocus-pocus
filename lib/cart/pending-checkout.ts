@@ -1,4 +1,5 @@
-import { isCartLine, removePurchasedLines, type CartLine } from "./cart-context";
+import { removePurchasedLines } from "./cart-context";
+import { isCartLine, type CartLine } from "./cart-line";
 
 const STORAGE_KEY = "hocus-pocus:pending-checkout";
 

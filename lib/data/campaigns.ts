@@ -54,7 +54,7 @@ const RAW_CAMPAIGN = {
    * galeria (`galleryIntro`).
    *
    * Nada aqui repete o que a própria página já mostra em bloco próprio: a
-   * premissa sai da sinopse do título principal (`books.ts`) e a bio de
+   * premissa sai da sinopse do título principal (`lib/data/books`) e a bio de
    * Alcatena e Mazzitelli sai de "Sobre o Autor" (`author.bio`). Ao trazer
    * texto novo da editora, cortar antes o que duplicar alguma dessas fontes.
    */
@@ -77,7 +77,7 @@ const RAW_CAMPAIGN = {
   // ATENÇÃO: como as datas e os números acima, o texto da tiragem limitada é
   // placeholder — a editora ainda não confirmou o tamanho da tiragem nem o
   // preço da Edição Noite (ver a nota de preço em `yanayag-noite` no
-  // `books.ts`). Por isso a seção sai sem preço e sem número de exemplares.
+  // `lib/data/books`). Por isso a seção sai sem preço e sem número de exemplares.
   specialEdition: {
     bookSlug: "yanayag-noite",
     kicker: "Edição Noite",
@@ -121,7 +121,7 @@ export const CAMPAIGN: Campaign = campaignSchema
   .refine(
     (campaign) =>
       campaign.relatedBookSlugs.every((slug) => BOOKS_BY_SLUG.has(slug)),
-    { message: "Campanha aponta para um livro que não existe em books.ts" },
+    { message: "Campanha aponta para um livro que não existe em lib/data/books" },
   )
   .refine(
     (campaign) =>
@@ -129,7 +129,7 @@ export const CAMPAIGN: Campaign = campaignSchema
       BOOKS_BY_SLUG.has(campaign.specialEdition.bookSlug),
     {
       message:
-        "Edição especial da campanha aponta para um livro que não existe em books.ts",
+        "Edição especial da campanha aponta para um livro que não existe em lib/data/books",
     },
   )
   .parse(RAW_CAMPAIGN);

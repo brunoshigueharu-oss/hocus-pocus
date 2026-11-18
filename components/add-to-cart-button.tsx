@@ -5,8 +5,12 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { useCart, type CartItemType } from "@/lib/cart/cart-context";
+import { useCart } from "@/lib/cart/cart-context";
+import type { CartItemType } from "@/lib/cart/cart-line";
 import { cn } from "@/lib/utils";
+
+/** Por quanto tempo o botão mostra `addedLabel` depois do clique. */
+const ADDED_LABEL_MS = 2000;
 
 type AddToCartButtonProps = {
   type: CartItemType;
@@ -48,7 +52,7 @@ export function AddToCartButton({
     setJustAdded(true);
     setHasAdded(true);
     if (resetTimer.current) clearTimeout(resetTimer.current);
-    resetTimer.current = setTimeout(() => setJustAdded(false), 2000);
+    resetTimer.current = setTimeout(() => setJustAdded(false), ADDED_LABEL_MS);
   }
 
   return (

@@ -40,9 +40,7 @@ export function BookCard({ book }: BookCardProps) {
         ref={coverRef}
         title={book.title}
         alt={book.coverAlt}
-        videoSrc={book.coverVideoSrc}
-        videoScale={book.coverVideoScale}
-        videoFit={book.coverVideoFit}
+        video={book.coverVideo}
       />
 
       <div className="mt-4 flex flex-1 flex-col items-center text-center">

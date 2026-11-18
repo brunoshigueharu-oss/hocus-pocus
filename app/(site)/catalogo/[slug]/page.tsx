@@ -7,6 +7,7 @@ import {
   getCombosForBook,
   getCompareEditionBaseBook,
   getRelatedBooks,
+  getUniverseFamilyCovers,
 } from "./_data-access/get-book";
 import { BookHero } from "./_components/book-hero";
 import { SetHtmlLang } from "./_components/set-html-lang";
@@ -29,7 +30,7 @@ import { CombosSection } from "./_components/combos-section";
  *
  * Esta rota é o template de todas as páginas de livro: `[slug]` é dinâmico,
  * então um único arquivo serve o catálogo inteiro. Para publicar um título
- * novo basta acrescentar o registro em `lib/data/books.ts` — nada aqui muda.
+ * novo basta acrescentar o arquivo em `lib/data/books/` — nada aqui muda.
  *
  * Estrutura, seguindo o "Book Detail" do Figma (node 173:893):
  *
@@ -45,15 +46,15 @@ import { CombosSection } from "./_components/combos-section";
  *                                   elas, só quando book.compareEdition existe
  *   _components/upsell-card        item avulso opcional (book.upsell)
  *   _components/video-banner       faixa de vídeo opcional (book.videoBannerSrc)
- *   _components/universe-section   destaque do universo, só quando o livro
- *                                   tem `universeShowcase`
+ *   _components/universe-section   destaque do universo, só quando ele
+ *                                   tem `showcase`
  *   _components/collections-guide  texto institucional das coleções, só no
  *                                   universo de Planta
  *   _components/universe-family    composição decorativa (fundo + capas) do
- *                                   universo, quando `book.universeFamily`
- *                                   existe; senão cai no `related-books`
+ *                                   universo, quando ele tem `family`
  *   _components/related-books      grid genérico de outros títulos do
- *                                   mesmo universo (fallback)
+ *                                   mesmo universo, quando ele não tem
+ *                                   `family` (ver `getRelatedBooks`)
  *   _components/combos-section     banners rotativos de combos do catálogo
  *                                   que incluem este livro (getCombosForBook)
  *
@@ -106,9 +107,12 @@ export default async function BookPage(props: PageProps<"/catalogo/[slug]">) {
   }
 
   const { book, universe } = detail;
-  const relatedBooks = await getRelatedBooks(book);
-  const combos = await getCombosForBook(book);
-  const compareEditionBaseBook = await getCompareEditionBaseBook(book);
+  const [relatedBooks, familyCovers, combos, compareEditionBaseBook] = await Promise.all([
+    getRelatedBooks(book, universe),
+    getUniverseFamilyCovers(book, universe),
+    getCombosForBook(book),
+    getCompareEditionBaseBook(book),
+  ]);
 
   return (
     <>
@@ -125,13 +129,8 @@ export default async function BookPage(props: PageProps<"/catalogo/[slug]">) {
       <VideoBannerSection book={book} />
       <UniverseSection universe={universe} book={book} />
       <CollectionsGuideSection universe={universe} locale={book.locale} />
-      {book.universeFamily ? (
-        <UniverseFamilySection book={book} universe={universe} />
-      ) : book.universeSlug !== "robo-de-madeira" ? (
-        // robo-de-madeira só tem as duas edições entre si — "outros livros
-        // deste universo" ficaria mostrando a outra edição do mesmo título.
-        <RelatedBooks books={relatedBooks} universe={universe} />
-      ) : null}
+      <UniverseFamilySection book={book} universe={universe} covers={familyCovers} />
+      <RelatedBooks books={relatedBooks} universe={universe} />
       <CombosSection combos={combos} />
     </>
   );

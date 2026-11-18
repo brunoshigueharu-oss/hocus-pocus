@@ -1,12 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import type { Book } from "@/lib/data/schemas";
+import type { FeaturedBook } from "../_data-access/get-featured-books";
 import { TONE_BACKGROUND } from "@/lib/tone";
 import { cn } from "@/lib/utils";
 
 type FeaturedBookCardProps = {
-  book: Book;
+  book: FeaturedBook;
   className?: string;
 };
 
@@ -15,8 +15,6 @@ type FeaturedBookCardProps = {
  * `featuredCardImage`), não o preview em vídeo usado no Catálogo.
  */
 export function FeaturedBookCard({ book, className }: FeaturedBookCardProps) {
-  if (!book.featuredCardImage) return null;
-
   return (
     <Link
       href={`/catalogo/${book.slug}`}

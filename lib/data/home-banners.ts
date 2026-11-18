@@ -52,7 +52,7 @@ const RAW_HOME_BANNERS = [
   },
   {
     // Edição em inglês: ocupa o lugar de destaque no catálogo (a edição em
-    // português, `um-bipede-entre-plantas`, está esgotada — ver nota em books.ts).
+    // português, `um-bipede-entre-plantas`, está esgotada — ver nota em lib/data/books).
     slug: "mr-plant-a-biped-among-plants",
     videoSrc: "/videos/home/mr-plant-a-biped-among-plants-v2.mp4",
     videoSrcHevc: "/videos/home/mr-plant-a-biped-among-plants-v2.hevc.mp4",
@@ -92,20 +92,24 @@ const RAW_HOME_BANNERS = [
     href: "/catalogo/yanayag",
     bookSlug: "yanayag",
   },
-] as const;
+];
+
+/** Como o banner é cadastrado acima: o de livro não escreve `label` — herda
+ * o título do livro. */
+const homeBannerInputSchema = homeBannerSchema.partial({ label: true });
 
 export const HOME_BANNERS: readonly HomeBanner[] = RAW_HOME_BANNERS.flatMap((raw) => {
-  if ("label" in raw) return [homeBannerSchema.parse(raw)];
+  const input = homeBannerInputSchema.parse(raw);
+  if (input.label !== undefined) return [{ ...input, label: input.label }];
 
-  const bookSlug = "bookSlug" in raw ? raw.bookSlug : raw.slug;
+  const bookSlug = input.bookSlug ?? input.slug;
   const book = BOOKS_BY_SLUG.get(bookSlug);
   if (!book) {
-    throw new Error(`Banner da Home aponta para um livro que não existe em books.ts: ${bookSlug}`);
+    throw new Error(`Banner da Home aponta para um livro que não existe em lib/data/books: ${bookSlug}`);
   }
 
-  const banner = homeBannerSchema.parse({ ...raw, label: book.title });
   // Livro despublicado ou fora da vitrine geral do catálogo (`catalogVisible`
   // false — ex. título só de campanha por enquanto): some do carrossel sem
   // precisar remover o banner daqui.
-  return book.published && book.catalogVisible ? [banner] : [];
+  return book.published && book.catalogVisible ? [{ ...input, label: book.title }] : [];
 });

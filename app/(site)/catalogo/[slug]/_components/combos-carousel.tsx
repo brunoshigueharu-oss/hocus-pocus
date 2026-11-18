@@ -455,10 +455,8 @@ function ComboBookRow({ book }: { book: Book }) {
       <BookCover
         title={book.title}
         alt={book.coverAlt}
-        videoSrc={book.coverVideoSrc}
-        videoScale={book.coverVideoScale}
-        videoFit={book.coverVideoFit}
-        still
+        video={book.coverVideo}
+        mode="still"
         className="w-12 shrink-0 sm:w-14"
       />
       <div className="min-w-0">

@@ -2,30 +2,25 @@
 
 import { createContext, useContext, useMemo, useSyncExternalStore } from "react";
 
-import { isPurchasable, resolveCartAvailability, type CartAvailability } from "@/lib/data/book-availability";
-import { BOOKS_BY_SLUG } from "@/lib/data/books";
-import { COMBOS } from "@/lib/data/combos";
-
-export type CartItemType = "book" | "combo";
-
-export type CartLine = {
-  type: CartItemType;
-  slug: string;
-  quantity: number;
-};
-
-/** `wixProductId` só é `string` (sem `| undefined`) quando `available` é
- * `true` — ver `resolveCartAvailability` em `lib/data/book-availability.ts`,
- * fonte única dessa política pra book e combo. */
-export type ResolvedCartLine = CartLine & {
-  title: string;
-  unitPriceCents: number;
-} & CartAvailability;
+// Este módulo é client e não importa `lib/data`: o catálogo chega por prop
+// (ver `lib/cart/cart-catalog.ts`).
+import {
+  cartLineKey,
+  isCartLine,
+  isSameLine,
+  type CartCatalog,
+  type CartItemType,
+  type CartLine,
+  type ResolvedCartLine,
+} from "./cart-line";
 
 type CartContextValue = {
   resolvedLines: readonly ResolvedCartLine[];
   itemCount: number;
   subtotalCents: number;
+  /** Algum item não pode seguir para o checkout (esgotado ou sem produto
+   * Wix) — o pedido só anda depois de removê-lo. */
+  hasUnavailableLine: boolean;
   addItem: (type: CartItemType, slug: string, quantity?: number) => void;
   removeItem: (type: CartItemType, slug: string) => void;
   setQuantity: (type: CartItemType, slug: string, quantity: number) => void;
@@ -37,17 +32,6 @@ const STORAGE_KEY = "hocus-pocus:cart";
 const EMPTY_LINES: readonly CartLine[] = [];
 const CART_EVENT = "hocus-pocus:cart-change";
 const cartEmitter = typeof window !== "undefined" ? new EventTarget() : null;
-
-export function isCartLine(value: unknown): value is CartLine {
-  if (typeof value !== "object" || value === null) return false;
-  const line = value as Record<string, unknown>;
-  return (
-    (line.type === "book" || line.type === "combo") &&
-    typeof line.slug === "string" &&
-    typeof line.quantity === "number" &&
-    line.quantity > 0
-  );
-}
 
 function parseLines(raw: string | null): CartLine[] {
   try {
@@ -78,12 +62,40 @@ function writeLines(lines: CartLine[]) {
 export function removePurchasedLines(purchased: readonly CartLine[]) {
   writeLines(
     readLines().flatMap((line) => {
-      const bought = purchased.find(
-        (candidate) => candidate.type === line.type && candidate.slug === line.slug,
-      );
+      const bought = purchased.find((candidate) => isSameLine(candidate, line.type, line.slug));
       const quantity = line.quantity - (bought?.quantity ?? 0);
       return quantity > 0 ? [{ ...line, quantity }] : [];
     }),
+  );
+}
+
+// As mutações são funções de módulo: escrevem direto no localStorage, que é
+// a fonte de verdade — nenhuma depende de estado do React. Cada uma lê,
+// altera e grava de forma síncrona, então não há estado intermediário.
+
+/** Soma `quantity` à linha existente (inclusive a criada em outra aba) ou cria uma. */
+function addItem(type: CartItemType, slug: string, quantity = 1) {
+  const current = readLines();
+  writeLines(
+    current.some((line) => isSameLine(line, type, slug))
+      ? current.map((line) =>
+          isSameLine(line, type, slug) ? { ...line, quantity: line.quantity + quantity } : line,
+        )
+      : [...current, { type, slug, quantity }],
+  );
+}
+
+function removeItem(type: CartItemType, slug: string) {
+  writeLines(readLines().filter((line) => !isSameLine(line, type, slug)));
+}
+
+function setQuantity(type: CartItemType, slug: string, quantity: number) {
+  if (quantity <= 0) {
+    removeItem(type, slug);
+    return;
+  }
+  writeLines(
+    readLines().map((line) => (isSameLine(line, type, slug) ? { ...line, quantity } : line)),
   );
 }
 
@@ -119,89 +131,43 @@ function subscribe(callback: () => void) {
 
 /**
  * Carrinho 100% client-side (localStorage) — só vira `orders` no checkout.
- * Preço/título são resolvidos ao vivo contra o catálogo estático (`lib/data`),
- * nunca persistidos aqui, para nunca divergir do preço real do produto.
+ * Preço/título são resolvidos ao vivo contra `catalog` (derivado do catálogo
+ * estático no servidor — ver `buildCartCatalog`), nunca persistidos aqui,
+ * para nunca divergir do preço real do produto. Linha cujo item saiu do
+ * catálogo some da lista.
  *
  * `useSyncExternalStore` em vez de `useState` + `useEffect`: localStorage é
  * uma fonte de estado externa ao React — sincronizar via esse hook evita
  * setState síncrono dentro de efeito (cascading render) e mantém uma única
  * fonte de verdade entre as mutações e a leitura.
  */
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({
+  catalog,
+  children,
+}: {
+  catalog: CartCatalog;
+  children: React.ReactNode;
+}) {
   const lines = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  function addItem(type: CartItemType, slug: string, quantity = 1) {
-    const current = readLines();
-    const existing = current.find((line) => line.type === type && line.slug === slug);
-    const next = existing
-      ? current.map((line) =>
-          line.type === type && line.slug === slug
-            ? { ...line, quantity: line.quantity + quantity }
-            : line,
-        )
-      : [...current, { type, slug, quantity }];
-    writeLines(next);
-  }
-
-  function removeItem(type: CartItemType, slug: string) {
-    writeLines(readLines().filter((line) => !(line.type === type && line.slug === slug)));
-  }
-
-  function setQuantity(type: CartItemType, slug: string, quantity: number) {
-    if (quantity <= 0) {
-      removeItem(type, slug);
-      return;
-    }
-    writeLines(
-      readLines().map((line) =>
-        line.type === type && line.slug === slug ? { ...line, quantity } : line,
+  const value = useMemo<CartContextValue>(() => {
+    const resolvedLines = lines.flatMap((line): ResolvedCartLine[] => {
+      const entry = catalog[cartLineKey(line.type, line.slug)];
+      return entry ? [{ ...line, ...entry }] : [];
+    });
+    return {
+      resolvedLines,
+      itemCount: resolvedLines.reduce((sum, line) => sum + line.quantity, 0),
+      subtotalCents: resolvedLines.reduce(
+        (sum, line) => sum + line.unitPriceCents * line.quantity,
+        0,
       ),
-    );
-  }
-
-  const resolvedLines = useMemo<ResolvedCartLine[]>(
-    () =>
-      lines.flatMap((line): ResolvedCartLine[] => {
-        if (line.type === "book") {
-          const book = BOOKS_BY_SLUG.get(line.slug);
-          if (!book) return [];
-          return [
-            {
-              ...line,
-              title: book.title,
-              unitPriceCents: book.price.amount,
-              ...resolveCartAvailability(book.wixProductId, isPurchasable(book.status)),
-            },
-          ];
-        }
-        const combo = COMBOS.find((candidate) => candidate.slug === line.slug);
-        if (!combo) return [];
-        return [
-          {
-            ...line,
-            title: combo.title,
-            unitPriceCents: combo.price.amount,
-            ...resolveCartAvailability(combo.wixProductId),
-          },
-        ];
-      }),
-    [lines],
-  );
-
-  const itemCount = resolvedLines.reduce((sum, line) => sum + line.quantity, 0);
-  const subtotalCents = resolvedLines.reduce(
-    (sum, line) => sum + line.unitPriceCents * line.quantity,
-    0,
-  );
-
-  const value: CartContextValue = {
-    resolvedLines,
-    itemCount,
-    subtotalCents,
-    addItem,
-    removeItem,
-    setQuantity,
-  };
+      hasUnavailableLine: resolvedLines.some((line) => !line.available),
+      addItem,
+      removeItem,
+      setQuantity,
+    };
+  }, [lines, catalog]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

@@ -36,7 +36,7 @@ import { CampaignSpecialEdition } from "./_components/campaign-special-edition";
  * Decisões que valem manter ao evoluir a página:
  *
  * 1. Nada de dado duplicado. Ficha técnica, autor e galeria saem do título
- *    principal (`relatedBookSlugs[0]`) em `books.ts`; a campanha só acrescenta
+ *    principal (`relatedBookSlugs[0]`) em `lib/data/books`; a campanha só acrescenta
  *    o que é dela — meta, arrecadação, apoiadores e o texto do projeto. Pelo
  *    mesmo motivo a antiga seção "O criador" saiu (2026-09): a bio do autor
  *    agora vive em "Sobre o Autor", dentro do `campaign-about`, no mesmo

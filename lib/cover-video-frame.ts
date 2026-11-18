@@ -1,7 +1,7 @@
 /** Enquadramento do vídeo de contracapa dentro do quadro da capa.
  *
  *  Mora fora do componente porque é a regra que o bug do verso cortado
- *  quebrou (ver `backVideoOffsetY` em lib/data/schemas.ts) e aqui ela fica
+ *  quebrou (ver `coverVideo.back.offsetY` em lib/data/schemas.ts) e aqui ela fica
  *  testável sem montar o BookCover.
  */
 
@@ -12,7 +12,7 @@ type BackVideoStyle = {
 
 /**
  * Style do `<video>` do verso: a opacidade que faz a troca com a frente e,
- * quando o título declara `backVideoOffsetY`/`backVideoScale`, o
+ * quando o título declara `coverVideo.back.offsetY`/`coverVideo.back.scale`, o
  * deslocamento e o redimensionamento que realinham o render do verso ao da
  * frente.
  *
@@ -67,7 +67,7 @@ export function getLoopDistance(a: number, b: number, duration: number): number 
  * livro gira para o lado contrário e casar os dois no mesmo instante faz a
  * troca inverter o sentido do giro, como um vai e vem. Como a animação é uma
  * oscilação simétrica, meia volta de loop (`phase: 0.5`) devolve o mesmo
- * ângulo andando para o mesmo lado (ver `backVideoPhase` em
+ * ângulo andando para o mesmo lado (ver `coverVideo.back.phase` em
  * lib/data/schemas.ts).
  *
  * `toBack` inverte o sinal na volta, para a frente voltar de onde saiu.

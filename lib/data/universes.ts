@@ -1,5 +1,91 @@
 import { universeSchema, type Universe } from "./schemas";
 
+/**
+ * Arte do universo O Planta: ilustração do bloco "Sobre o Universo" e
+ * composição decorativa "família" (fundo + capas).
+ *
+ * O material é do universo, não de um título — por isso vive aqui, compartilhado
+ * por toda página de livro de O Planta. Universo sem essa arte não mostra o
+ * bloco "Sobre o Universo" e cai no grid de `RelatedBooks`.
+ */
+const PLANTA_UNIVERSE_SHOWCASE = {
+  title: "Sobre o Universo do Planta",
+  image: {
+    src: "/images/universo/o-planta.png",
+    alt: "Ilustração do universo de Planta, com objetos do dia a dia de Planta espalhados sobre uma folha",
+  },
+};
+
+/**
+ * Cada capa aqui é um print do vídeo de capa (`coverVideo.src`) do próprio livro, no frame em
+ * que o giro passa pelo zero (a pose de frente: topo e base da silhueta
+ * horizontais, por volta de n=47–53 nos renders atuais), com o fundo branco
+ * recortado para alfa — por isso o PNG é só o livro, sem sombra embutida: a
+ * sombra é do CSS, em `universe-family-section.tsx`, e pode ser ajustada sem
+ * refazer arte. Trocar a capa aqui é reextrair o print do vídeo novo, nunca
+ * pedir arte nova.
+ *
+ * `position` está em % do palco (não da arte: abaixo do `sm` o palco fica
+ * mais alto que os 1920×1080 do fundo). Ao trocar o recorte de uma capa,
+ * pense na *altura* do livro e recalcule `width` pela proporção do PNG novo:
+ * é a altura que dá a sensação de tamanho na composição — a largura muda
+ * sozinha conforme o ângulo da pose.
+ *
+ * A composição está no limite vertical: a legenda de duas linhas da capa de
+ * cima passa a ~1,2% do topo da fileira de baixo. Crescer as capas ou subir
+ * a fileira de baixo faz o texto entrar embaixo da capa do Vol. 1 — conferir
+ * as duas fileiras juntas depois de mexer em `top`/`width`.
+ */
+const PLANTA_UNIVERSE_FAMILY = {
+  backgroundSrc: "/images/universo/familia/o-planta/fundo.svg",
+  covers: [
+    {
+      bookSlug: "um-bipede-entre-plantas",
+      caption: "O Planta: Um Bípede Entre Plantas",
+      image: {
+        src: "/images/universo/familia/o-planta/um-bipede-entre-plantas.png",
+        alt: "Capa de O Planta: Um Bípede Entre Plantas",
+        width: 538,
+        height: 760,
+      },
+      position: { top: 0.2, left: 46.9, width: 17.6 },
+    },
+    {
+      bookSlug: "necroplanta",
+      caption: "Necroplanta",
+      image: {
+        src: "/images/universo/familia/o-planta/necroplanta.png",
+        alt: "Capa de Necroplanta",
+        width: 536,
+        height: 760,
+      },
+      position: { top: 50.2, left: 30.0, width: 17.0 },
+    },
+    {
+      bookSlug: "os-contos-do-planta-1",
+      caption: "Os Contos do Planta, Vol. 1",
+      image: {
+        src: "/images/universo/familia/o-planta/os-contos-do-planta-1.png",
+        alt: "Capa de Os Contos do Planta, Vol. 1",
+        width: 538,
+        height: 760,
+      },
+      position: { top: 50.2, left: 60.9, width: 17.1 },
+    },
+    {
+      bookSlug: "os-contos-do-planta-2",
+      caption: "Os Contos do Planta, Vol. 2",
+      image: {
+        src: "/images/universo/familia/o-planta/os-contos-do-planta-2.png",
+        alt: "Capa de Os Contos do Planta, Vol. 2",
+        width: 538,
+        height: 760,
+      },
+      position: { top: 50.2, left: 80.4, width: 17.1 },
+    },
+  ],
+};
+
 const RAW_UNIVERSES = [
   {
     slug: "necroplanta",
@@ -13,6 +99,8 @@ const RAW_UNIVERSES = [
     descriptionEn:
       "Plant is a vegetable who didn't want to be just a plant. He wanted to explore the world, live adventures, and discover what existed beyond the fence that bound his small universe. The protagonist believed the world ended right there, until he heard stories from the birds about how vast, mysterious, and extraordinary everything truly was. With no hope of changing his fate, his life is transformed when he meets Dr. Mantis, a scientist with the appearance of a praying mantis who, sensing in Plant an uncommon intelligence and will, builds him a body so he could finally express himself and explore the world. And this is only the beginning: a grand fantasy saga recognized by the country's leading awards and praised by major names in the comics industry.",
     tone: "garnet",
+    showcase: PLANTA_UNIVERSE_SHOWCASE,
+    family: PLANTA_UNIVERSE_FAMILY,
   },
   {
     slug: "robo-de-madeira",

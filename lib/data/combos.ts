@@ -1,3 +1,4 @@
+import { BOOKS_BY_SLUG } from "./books";
 import { comboSchema, type Combo } from "./schemas";
 
 /**
@@ -12,7 +13,7 @@ import { comboSchema, type Combo } from "./schemas";
  *    Relíquias, enquanto Contos 1 e 2 divulgam o COMBO 1.
  * 2. `originalPrice` — vem da planilha, não da soma dos livros do kit. A Caixa
  *    de Relíquias já traz o Contos do Planta 2 dentro (ver `boxContents` em
- *    lib/data/books.ts), então ele aparece entre as capas do banner sem entrar
+ *    lib/data/books), então ele aparece entre as capas do banner sem entrar
  *    na conta: 480 = 360 (caixa) + 120 (Contos 1).
  *
  * O estoque por combo (50 unidades na planilha) não é modelado no site — o
@@ -69,4 +70,16 @@ const RAW_COMBOS = [
   },
 ] as const satisfies readonly unknown[];
 
-export const COMBOS: readonly Combo[] = comboSchema.array().parse(RAW_COMBOS);
+export const COMBOS: readonly Combo[] = comboSchema
+  .array()
+  // Integridade referencial, como em livros e campanhas: um slug digitado
+  // errado derruba o boot em vez de sumir com uma capa do banner ou com o
+  // combo inteiro de uma página.
+  .refine(
+    (combos) =>
+      combos.every((combo) =>
+        [...combo.bookSlugs, ...combo.showOnBookSlugs].every((slug) => BOOKS_BY_SLUG.has(slug)),
+      ),
+    { message: "Combo aponta para um livro que não existe em lib/data/books" },
+  )
+  .parse(RAW_COMBOS);

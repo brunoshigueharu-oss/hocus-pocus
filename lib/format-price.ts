@@ -1,7 +1,7 @@
 /**
- * Formatação de preço isomórfica (server e client) — extraída para não
- * duplicar a construção do `Intl.NumberFormat` entre `lib/format.ts`
- * (`server-only`) e `lib/cart/format-price.ts` (client, carrinho/checkout).
+ * Formatação de preço isomórfica (server e client): moeda em pt-BR não
+ * depende de fuso nem do locale do navegador, então — ao contrário das datas
+ * de `lib/format.ts`, que é `server-only` — pode rodar em Client Component.
  */
 
 const priceFormatter = new Intl.NumberFormat("pt-BR", {

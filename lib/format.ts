@@ -1,7 +1,5 @@
 import "server-only";
 
-export { formatPrice } from "@/lib/format-price";
-
 /**
  * Formatação localizada.
  *

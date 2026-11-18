@@ -2,8 +2,9 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import type { Campaign } from "@/lib/data/schemas";
-import { formatDate, formatDateRange, formatPrice } from "@/lib/format";
-import { getFundingProgress } from "@/lib/funding";
+import { formatDate, formatDateRange } from "@/lib/format";
+import { formatPrice } from "@/lib/format-price";
+import { getFundingProgress } from "../_lib/funding";
 import { cn } from "@/lib/utils";
 import { CampaignCountdown } from "./campaign-countdown";
 
