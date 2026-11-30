@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { isPurchasable } from "@/lib/data/book-availability";
 import type { Book } from "@/lib/data/schemas";
+import { cn } from "@/lib/utils";
 
 type BookPurchaseActionProps = {
   book: Book;
@@ -12,6 +13,7 @@ type BookPurchaseActionProps = {
   soldOutLabel?: string;
   /** Ação secundária ao lado do botão — ou da pílula de esgotado. */
   secondaryAction?: ReactNode;
+  className?: string;
 };
 
 /**
@@ -24,6 +26,7 @@ export function BookPurchaseAction({
   addedLabel = "Adicionado!",
   soldOutLabel = "Tiragem esgotada",
   secondaryAction,
+  className,
 }: BookPurchaseActionProps) {
   if (isPurchasable(book.status)) {
     return (
@@ -33,13 +36,17 @@ export function BookPurchaseAction({
         label={label}
         addedLabel={addedLabel}
         secondaryAction={secondaryAction}
+        className={className}
       />
     );
   }
 
   return (
     <>
-      <span className="rounded-full border border-border px-7 py-3 text-sm font-medium text-muted-foreground">
+      <span className={cn(
+          "rounded-full border border-border px-7 py-3 text-sm font-medium text-muted-foreground",
+          className,
+        )}>
         {soldOutLabel}
       </span>
       {secondaryAction}

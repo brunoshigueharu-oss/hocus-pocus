@@ -1,4 +1,4 @@
-import { isPurchasable, resolveCartAvailability } from "@/lib/data/book-availability";
+import { resolveCartAvailability } from "@/lib/data/book-availability";
 import { BOOKS } from "@/lib/data/books";
 import { COMBOS } from "@/lib/data/combos";
 
@@ -18,7 +18,7 @@ export function buildCartCatalog(): CartCatalog {
       {
         title: book.title,
         unitPriceCents: book.price.amount,
-        ...resolveCartAvailability(book.wixProductId, isPurchasable(book.status)),
+        ...resolveCartAvailability(book.wixProductId, book.status),
       },
     ]),
     ...COMBOS.map((combo) => [

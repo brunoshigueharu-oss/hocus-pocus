@@ -10,7 +10,6 @@ import {
   getUniverseFamilyCovers,
 } from "./_data-access/get-book";
 import { BookHero } from "./_components/book-hero";
-import { SetHtmlLang } from "./_components/set-html-lang";
 import { ParallaxSection } from "@/components/parallax-section";
 import { AboutBookSection } from "./_components/about-book-section";
 import { BoxContentsSection } from "./_components/box-contents-section";
@@ -116,7 +115,6 @@ export default async function BookPage(props: PageProps<"/catalogo/[slug]">) {
 
   return (
     <>
-      <SetHtmlLang locale={book.locale} />
       <BookHero book={book} universe={universe} />
       <ParallaxSection
         layers={book.parallax ?? []}
@@ -128,7 +126,7 @@ export default async function BookPage(props: PageProps<"/catalogo/[slug]">) {
       <UpsellCard book={book} />
       <VideoBannerSection book={book} />
       <UniverseSection universe={universe} book={book} />
-      <CollectionsGuideSection universe={universe} locale={book.locale} />
+      <CollectionsGuideSection universe={universe} />
       <UniverseFamilySection book={book} universe={universe} covers={familyCovers} />
       <RelatedBooks books={relatedBooks} universe={universe} />
       <CombosSection combos={combos} />

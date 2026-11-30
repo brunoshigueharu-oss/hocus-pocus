@@ -1,18 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import type { Book, Locale, Universe, UniverseFamilyCover } from "@/lib/data/schemas";
+import type { Book, Universe, UniverseFamilyCover } from "@/lib/data/schemas";
 
 type UniverseFamilySectionProps = {
   book: Book;
   universe: Universe;
   /** Capas já resolvidas para esta página — ver `getUniverseFamilyCovers`. */
   covers: readonly UniverseFamilyCover[];
-};
-
-const universeHeading: Record<Locale, (name: string) => string> = {
-  pt: (name) => `Universo ${name}`,
-  en: (name) => `${name} Universe`,
 };
 
 /**
@@ -58,7 +53,7 @@ export function UniverseFamilySection({ book, universe, covers }: UniverseFamily
 
           <div className="absolute left-[5%] top-[38%] flex w-1/5 flex-col gap-2">
             <h2 className="font-display text-[5.6cqw] leading-tight text-foreground sm:text-[3.4cqw]">
-              {universeHeading[book.locale](universe.name)}
+              Universo {universe.name}
             </h2>
             <p className="font-serif text-[2.8cqw] italic text-foreground/60 sm:text-[1.6cqw]">
               {book.author.name}

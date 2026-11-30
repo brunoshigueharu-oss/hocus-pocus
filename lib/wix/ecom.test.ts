@@ -28,7 +28,7 @@ function jsonResponse(body: unknown, status = 200) {
 describe("lib/wix/ecom", () => {
   beforeEach(() => {
     // Sessão de membro já válida — evita que wixApiRequest precise mintar token.
-    setSessionTokens({ accessToken: "member-token", refreshToken: "r", expiresIn: 3600 });
+    setSessionTokens({ accessToken: "member-token", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
   });
 
   afterEach(() => {

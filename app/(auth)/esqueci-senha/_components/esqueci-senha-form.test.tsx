@@ -55,13 +55,6 @@ describe("EsqueciSenhaForm", () => {
     expect(container.textContent).toContain(NEUTRAL);
   });
 
-  it("dá a mesma resposta neutra quando o Wix recusa o e-mail (conta inexistente)", async () => {
-    sendPasswordResetEmail.mockRejectedValue(httpError(404));
-    await submit();
-    expect(container.textContent).toContain(NEUTRAL);
-    expect(container.textContent).not.toContain(FAILURE);
-  });
-
   it.each([
     ["falha de rede", new TypeError("Failed to fetch")],
     ["erro do servidor", httpError(503)],

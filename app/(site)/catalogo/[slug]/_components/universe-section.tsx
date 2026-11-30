@@ -4,8 +4,8 @@ import { Bell } from "lucide-react";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { isPreOrder as isBookPreOrder, isSoldOut as isBookSoldOut } from "@/lib/data/book-availability";
-import type { Book, Locale, Universe } from "@/lib/data/schemas";
+import { getPurchaseLabel, isPurchasable } from "@/lib/data/book-availability";
+import type { Book, BookStatus, Universe } from "@/lib/data/schemas";
 
 import { UniverseShowcaseImage } from "./universe-showcase-image";
 
@@ -14,36 +14,11 @@ type UniverseSectionProps = {
   book: Book;
 };
 
-const LABELS: Record<
-  Locale,
-  {
-    reserve: string;
-    buy: string;
-    added: string;
-    soldOutEdition: string;
-    preOrderEdition: string;
-    availableEdition: string;
-    notifyMe: string;
-  }
-> = {
-  pt: {
-    reserve: "Reservar",
-    buy: "Comprar",
-    added: "Adicionado!",
-    soldOutEdition: "Esgotado nesta edição",
-    preOrderEdition: "Em pré-venda",
-    availableEdition: "Disponível nesta edição",
-    notifyMe: "Avise-me quando estiver disponível",
-  },
-  en: {
-    reserve: "Reserve",
-    buy: "Buy",
-    added: "Added!",
-    soldOutEdition: "Sold out in this edition",
-    preOrderEdition: "Pre-order",
-    availableEdition: "Available in this edition",
-    notifyMe: "Notify me when available",
-  },
+/** Situação do título nesta edição, acima do botão. */
+const STATUS_NOTE: Record<BookStatus, string> = {
+  disponivel: "Disponível nesta edição",
+  "pre-venda": "Em pré-venda",
+  esgotado: "Esgotado nesta edição",
 };
 
 /**
@@ -61,13 +36,6 @@ export function UniverseSection({ universe, book }: UniverseSectionProps) {
   const { showcase } = universe;
 
   if (showcase) {
-    const labels = LABELS[book.locale];
-    const description =
-      book.locale === "en" ? (universe.descriptionEn ?? universe.description) : universe.description;
-    const isSoldOut = isBookSoldOut(book.status);
-    const isPreOrder = isBookPreOrder(book.status);
-    const ctaLabel = isPreOrder ? labels.reserve : labels.buy;
-
     return (
       <section className="relative overflow-hidden bg-background text-foreground border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-12 px-4 py-20 sm:px-6 lg:flex-row lg:py-28">
@@ -85,19 +53,15 @@ export function UniverseSection({ universe, book }: UniverseSectionProps) {
             </div>
 
             <p className="max-w-xl whitespace-pre-line font-serif leading-relaxed text-foreground/70">
-              {description}
+              {universe.description}
             </p>
 
             <div className="flex flex-col items-start gap-3">
               <span className="text-xs font-medium uppercase tracking-[0.15em] text-muted-foreground">
-                {isSoldOut
-                  ? labels.soldOutEdition
-                  : isPreOrder
-                    ? labels.preOrderEdition
-                    : labels.availableEdition}
+                {STATUS_NOTE[book.status]}
               </span>
 
-              {isSoldOut ? (
+              {!isPurchasable(book.status) ? (
                 <Link
                   href="/contato"
                   className={cn(
@@ -106,14 +70,14 @@ export function UniverseSection({ universe, book }: UniverseSectionProps) {
                   )}
                 >
                   <Bell className="size-4" aria-hidden="true" />
-                  {labels.notifyMe}
+                  Avise-me quando estiver disponível
                 </Link>
               ) : (
                 <AddToCartButton
                   type="book"
                   slug={book.slug}
-                  label={ctaLabel}
-                  addedLabel={labels.added}
+                  label={getPurchaseLabel(book.status)}
+                  addedLabel="Adicionado!"
                 />
               )}
             </div>

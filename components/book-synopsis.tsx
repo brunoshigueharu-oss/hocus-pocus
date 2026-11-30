@@ -2,7 +2,6 @@
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
-import type { Locale } from "@/lib/data/schemas";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 
 /** Quantas linhas da sinopse ficam à mostra antes do "Leia mais". */
@@ -12,16 +11,9 @@ const TOGGLE_DURATION_MS = 180;
 
 type BookSynopsisProps = {
   text: string;
-  locale?: Locale;
 };
 
-const LABELS: Record<Locale, { readMore: string; readLess: string }> = {
-  pt: { readMore: "Leia mais", readLess: "Leia menos" },
-  en: { readMore: "Read more", readLess: "Read less" },
-};
-
-export function BookSynopsis({ text, locale = "pt" }: BookSynopsisProps) {
-  const labels = LABELS[locale];
+export function BookSynopsis({ text }: BookSynopsisProps) {
   const contentId = useId();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isTruncated, setIsTruncated] = useState(false);
@@ -110,7 +102,7 @@ export function BookSynopsis({ text, locale = "pt" }: BookSynopsisProps) {
           aria-expanded={isExpanded}
           aria-controls={contentId}
         >
-          {isExpanded ? labels.readLess : labels.readMore}
+          {isExpanded ? "Leia menos" : "Leia mais"}
         </button>
       ) : null}
     </div>

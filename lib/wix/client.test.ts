@@ -1,8 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSession, getAccessToken, isMember, setSessionTokens } from "./client";
+import { clearSession, isMember, setSessionTokens, wixApiRequest } from "./client";
 import { WIX_API_BASE } from "./config";
 
 const OAUTH_TOKEN_URL = `${WIX_API_BASE}/oauth2/token`;
+
+type FetchMock = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+/** Entrega ao mock só os pedidos de token; qualquer outra chamada responde com
+ * o `Authorization` que recebeu — é como se observa, pela API pública, qual
+ * token o cliente usou. */
+function stubTokenEndpoint(tokenEndpoint: FetchMock) {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) === OAUTH_TOKEN_URL) return tokenEndpoint(input, init);
+    return new Response(JSON.stringify(new Headers(init?.headers).get("Authorization")));
+  });
+}
+
+/** Faz um pedido qualquer e devolve o token com que ele saiu. */
+function requestWithToken(): Promise<unknown> {
+  return wixApiRequest("/qualquer-recurso", { method: "GET" });
+}
 
 describe("lib/wix/client", () => {
   beforeEach(() => {
@@ -15,7 +32,7 @@ describe("lib/wix/client", () => {
   });
 
   it("isMember() retorna false depois de clearSession()", () => {
-    setSessionTokens({ accessToken: "a", refreshToken: "r", expiresIn: 3600 });
+    setSessionTokens({ accessToken: "a", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
     expect(isMember()).toBe(true);
 
     clearSession();
@@ -23,9 +40,9 @@ describe("lib/wix/client", () => {
     expect(isMember()).toBe(false);
   });
 
-  it("getAccessToken() cai pra token de visitante (sem lançar) quando o refresh falha", async () => {
-    // Sessão de membro já expirada — expiresIn negativo força expiresAt no passado.
-    setSessionTokens({ accessToken: "expired-access", refreshToken: "expired-refresh", expiresIn: -1000 });
+  it("wixApiRequest() cai pra token de visitante (sem lançar) quando o refresh falha", async () => {
+    // Sessão de membro já expirada.
+    setSessionTokens({ accessToken: "expired-access", refreshToken: "expired-refresh", expiresAt: Date.now() - 1_000_000 });
     expect(isMember()).toBe(true);
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -52,17 +69,16 @@ describe("lib/wix/client", () => {
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
     });
-    vi.stubGlobal("fetch", fetchMock);
+    stubTokenEndpoint(fetchMock);
 
-    const token = await getAccessToken();
+    const token = await requestWithToken();
 
     expect(token).toBe("visitor-access-token");
     expect(isMember()).toBe(false);
   });
 
   function expireMemberSession() {
-    // expiresIn negativo força expiresAt no passado.
-    setSessionTokens({ accessToken: "expired-access", refreshToken: "expired-refresh", expiresIn: -1000 });
+    setSessionTokens({ accessToken: "expired-access", refreshToken: "expired-refresh", expiresAt: Date.now() - 1_000_000 });
   }
 
   function tokenResponse(accessToken: string) {
@@ -72,37 +88,37 @@ describe("lib/wix/client", () => {
     );
   }
 
-  it("getAccessToken() mantém o membro logado quando o refresh falha por rede", async () => {
+  it("wixApiRequest() mantém o membro logado quando o refresh falha por rede", async () => {
     expireMemberSession();
-    vi.stubGlobal("fetch", vi.fn(async () => {
+    stubTokenEndpoint(vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     }));
 
-    await expect(getAccessToken()).rejects.toThrow("Failed to fetch");
+    await expect(requestWithToken()).rejects.toThrow("Failed to fetch");
     expect(isMember()).toBe(true);
   });
 
-  it("getAccessToken() mantém o membro logado quando o endpoint de token responde 5xx", async () => {
+  it("wixApiRequest() mantém o membro logado quando o endpoint de token responde 5xx", async () => {
     expireMemberSession();
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("oops", { status: 503 })));
+    stubTokenEndpoint(vi.fn(async () => new Response("oops", { status: 503 })));
 
-    await expect(getAccessToken()).rejects.toThrow();
+    await expect(requestWithToken()).rejects.toThrow();
     expect(isMember()).toBe(true);
   });
 
-  it("getAccessToken() faz uma única renovação para chamadas concorrentes", async () => {
+  it("wixApiRequest() faz uma única renovação para chamadas concorrentes", async () => {
     expireMemberSession();
     const fetchMock = vi.fn(async () => tokenResponse("renewed-access"));
-    vi.stubGlobal("fetch", fetchMock);
+    stubTokenEndpoint(fetchMock);
 
-    const tokens = await Promise.all([getAccessToken(), getAccessToken(), getAccessToken()]);
+    const tokens = await Promise.all([requestWithToken(), requestWithToken(), requestWithToken()]);
 
     expect(tokens).toEqual(["renewed-access", "renewed-access", "renewed-access"]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(isMember()).toBe(true);
   });
 
-  it("getAccessToken() recomeça como visitante quando o refresh devolve algo que não é um token", async () => {
+  it("wixApiRequest() recomeça como visitante quando o refresh devolve algo que não é um token", async () => {
     expireMemberSession();
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(init?.body as string);
@@ -110,9 +126,9 @@ describe("lib/wix/client", () => {
         ? new Response(JSON.stringify({ unexpected: true }), { status: 200 })
         : tokenResponse("visitor-access-token");
     });
-    vi.stubGlobal("fetch", fetchMock);
+    stubTokenEndpoint(fetchMock);
 
-    await expect(getAccessToken()).resolves.toBe("visitor-access-token");
+    await expect(requestWithToken()).resolves.toBe("visitor-access-token");
     expect(isMember()).toBe(false);
   });
 });

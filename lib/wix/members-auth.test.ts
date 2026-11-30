@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
-import { WixApiError } from "./client";
-import { mapAuthError, MemberAuthError } from "./members-auth";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearSession, setSessionTokens, WixApiError } from "./client";
+import { mapAuthError, MemberAuthError, sendPasswordResetEmail } from "./members-auth";
 
 describe("mapAuthError", () => {
   it("maps a 409 conflict to emailAlreadyExists", () => {
@@ -48,5 +48,39 @@ describe("mapAuthError", () => {
     expect(mapAuthError(original)).toBe(original);
     expect(spy).toHaveBeenCalledWith(expect.stringContaining("status 400"), "SITE_NOT_PUBLISHED_EXCEPTION");
     spy.mockRestore();
+  });
+});
+
+describe("sendPasswordResetEmail", () => {
+  const REDIRECT = "https://example.com/atualizar-senha";
+  const send = () => sendPasswordResetEmail("ana@exemplo.com", REDIRECT);
+
+  beforeEach(() => {
+    setSessionTokens({ accessToken: "token", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    clearSession();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  // Repassar a recusa revelaria se o e-mail tem cadastro.
+  it.each([400, 404, 409])("trata a recusa %i como pedido aceito", async (status) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status })));
+    await expect(send()).resolves.toBeUndefined();
+  });
+
+  it.each([429, 503])("propaga a falha transitória %i", async (status) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status })));
+    await expect(send()).rejects.toBeInstanceOf(WixApiError);
+  });
+
+  it("propaga falha de rede", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }));
+    await expect(send()).rejects.toThrow("Failed to fetch");
   });
 });

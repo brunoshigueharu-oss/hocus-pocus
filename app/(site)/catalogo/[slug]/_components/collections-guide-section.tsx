@@ -1,9 +1,8 @@
-import type { Locale, Universe } from "@/lib/data/schemas";
+import type { Universe } from "@/lib/data/schemas";
 import { LazyVideo } from "@/components/lazy-video";
 
 type CollectionsGuideSectionProps = {
   universe: Universe;
-  locale: Locale;
 };
 
 /**
@@ -13,25 +12,20 @@ type CollectionsGuideSectionProps = {
  * hoje só o de Planta tem, explicando as coleções Graphic Novel e Contos do
  * Planta. Nos demais a seção some (retorna `null`).
  */
-export function CollectionsGuideSection({
-  universe,
-  locale,
-}: CollectionsGuideSectionProps) {
+export function CollectionsGuideSection({ universe }: CollectionsGuideSectionProps) {
   const guide = universe.collectionsGuide;
   if (!guide) {
     return null;
   }
-
-  const labels = guide[locale] ?? guide.pt;
 
   return (
     <section className="border-t border-border">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-16 px-4 py-20 sm:px-6 lg:flex-row">
         <div className="flex flex-1 flex-col gap-6">
           <h2 className="font-display text-2xl text-foreground sm:text-3xl">
-            {labels.heading}
+            {guide.heading}
           </h2>
-          {labels.paragraphs.map((paragraph) => (
+          {guide.paragraphs.map((paragraph) => (
             <p
               key={paragraph}
               className="max-w-lg font-serif leading-relaxed text-muted-foreground"
@@ -41,10 +35,10 @@ export function CollectionsGuideSection({
           ))}
           <div className="flex flex-col gap-2">
             <p className="max-w-lg font-serif font-semibold leading-relaxed text-foreground">
-              {labels.whereToStart}
+              {guide.whereToStart}
             </p>
             <p className="max-w-lg font-serif leading-relaxed text-muted-foreground">
-              {labels.whereToStartBody}
+              {guide.whereToStartBody}
             </p>
           </div>
         </div>

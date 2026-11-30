@@ -6,8 +6,8 @@ import { BreadcrumbTrail } from "@/components/breadcrumb-trail";
 import { BookStatusBadge } from "@/components/book-status-badge";
 import { BookSynopsis } from "@/components/book-synopsis";
 import { LanguageFlag } from "@/components/language-flag";
-import { isInStock } from "@/lib/data/book-availability";
-import type { Book, Locale, Universe } from "@/lib/data/schemas";
+import { getPurchaseLabel } from "@/lib/data/book-availability";
+import type { Book, Universe } from "@/lib/data/schemas";
 import { formatPrice } from "@/lib/format-price";
 
 import { BookGallery } from "./book-gallery";
@@ -17,46 +17,10 @@ type BookHeroProps = {
   universe: Universe;
 };
 
-const LABELS: Record<
-  Locale,
-  {
-    breadcrumbNav: string;
-    catalog: string;
-    byAuthor: (name: string) => string;
-    buy: string;
-    reserve: string;
-    added: string;
-    soldOut: string;
-    seeUniverse: (name: string) => string;
-  }
-> = {
-  pt: {
-    breadcrumbNav: "Trilha de navegação",
-    catalog: "Catálogo",
-    byAuthor: (name) => `Por ${name}`,
-    buy: "Comprar",
-    reserve: "Reservar",
-    added: "Adicionado!",
-    soldOut: "Tiragem esgotada",
-    seeUniverse: (name) => `Ver o universo ${name}`,
-  },
-  en: {
-    breadcrumbNav: "Breadcrumb",
-    catalog: "Catalog",
-    byAuthor: (name) => `By ${name}`,
-    buy: "Buy",
-    reserve: "Reserve",
-    added: "Added!",
-    soldOut: "Sold out",
-    seeUniverse: (name) => `See the ${name} universe`,
-  },
-};
-
 /**
  * Abertura da página de livro, na casca clara (fundo branco).
  */
 export function BookHero({ book, universe }: BookHeroProps) {
-  const labels = LABELS[book.locale];
   const universeHref = `/catalogo?universo=${universe.slug}`;
 
   return (
@@ -72,10 +36,10 @@ export function BookHero({ book, universe }: BookHeroProps) {
       >
         <div>
           <BreadcrumbTrail
-            label={labels.breadcrumbNav}
+            label="Trilha de navegação"
             items={[
               { href: "/", label: "Home" },
-              { href: "/catalogo", label: labels.catalog },
+              { href: "/catalogo", label: "Catálogo" },
               { href: universeHref, label: universe.name },
             ]}
           />
@@ -83,7 +47,7 @@ export function BookHero({ book, universe }: BookHeroProps) {
           <h1 className="mt-4 text-balance font-display text-4xl leading-[1.1] sm:text-5xl">
             {book.title}
             {book.languageFlag ? (
-              <LanguageFlag flag={book.languageFlag} locale={book.locale} />
+              <LanguageFlag flag={book.languageFlag} />
             ) : null}
           </h1>
           {book.subtitle ? (
@@ -93,30 +57,28 @@ export function BookHero({ book, universe }: BookHeroProps) {
           ) : null}
 
           <p className="mt-1 font-serif text-base italic text-primary">
-            {labels.byAuthor(book.author.name)}
+            Por {book.author.name}
           </p>
 
-          {book.synopsis ? <BookSynopsis text={book.synopsis} locale={book.locale} /> : null}
+          {book.synopsis ? <BookSynopsis text={book.synopsis} /> : null}
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <span className="font-mono text-2xl font-bold text-foreground tabular-nums">
               {formatPrice(book.price.amount)}
             </span>
-            <BookStatusBadge status={book.status} locale={book.locale} />
+            <BookStatusBadge status={book.status} />
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-5">
             <BookPurchaseAction
               book={book}
-              label={isInStock(book.status) ? labels.buy : labels.reserve}
-              addedLabel={labels.added}
-              soldOutLabel={labels.soldOut}
+              label={getPurchaseLabel(book.status)}
               secondaryAction={
                 <Link
                   href={universeHref}
                   className="text-sm font-medium text-foreground/70 underline-offset-4 hover:text-foreground hover:underline"
                 >
-                  {labels.seeUniverse(universe.name)}
+                  Ver o universo {universe.name}
                 </Link>
               }
             />
