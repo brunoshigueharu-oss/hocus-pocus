@@ -13,6 +13,8 @@ type BookPurchaseActionProps = {
   soldOutLabel?: string;
   /** Ação secundária ao lado do botão — ou da pílula de esgotado. */
   secondaryAction?: ReactNode;
+  /** Ocupa a largura da coluna (ver `AddToCartButton`). */
+  isFullWidth?: boolean;
   className?: string;
 };
 
@@ -26,6 +28,7 @@ export function BookPurchaseAction({
   addedLabel = "Adicionado!",
   soldOutLabel = "Tiragem esgotada",
   secondaryAction,
+  isFullWidth = false,
   className,
 }: BookPurchaseActionProps) {
   if (isPurchasable(book.status)) {
@@ -36,6 +39,7 @@ export function BookPurchaseAction({
         label={label}
         addedLabel={addedLabel}
         secondaryAction={secondaryAction}
+        isFullWidth={isFullWidth}
         className={className}
       />
     );
@@ -45,6 +49,7 @@ export function BookPurchaseAction({
     <>
       <span className={cn(
           "rounded-full border border-border px-7 py-3 text-sm font-medium text-muted-foreground",
+          isFullWidth && "block w-full text-center text-base",
           className,
         )}>
         {soldOutLabel}

@@ -1,84 +1,57 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/page-header";
 import { Seal } from "@/components/seal";
-import { UniverseCard } from "@/components/universe-card";
-import { PRINCIPLES } from "@/lib/data/about";
-import { getUniverses } from "../_data-access/get-universes";
+import { ABOUT } from "@/lib/data/about";
 
 export const metadata: Metadata = {
   title: "Sobre",
-  description:
-    "A Hocus Pocus publica ficção sombria ilustrada em tiragens curtas, com cada universo tratado como um objeto próprio.",
+  description: ABOUT.description,
 };
 
-export default async function SobrePage() {
-  const universes = await getUniverses();
-
+/**
+ * Quem faz a editora: o texto da Hocus Pocus e os dois parceiros por trás dela,
+ * cada um com o logo (ver `lib/data/about.ts`).
+ *
+ * "Como trabalhamos" e "Os universos" saíram em 2026-11: eram texto provisório
+ * (princípios e universos inventados) e contradiziam o da editora.
+ */
+export default function SobrePage() {
   return (
     <>
-      <PageHeader
-        eyebrow="Sobre"
-        title="Uma editora pequena, deliberadamente."
-        intro="A Hocus Pocus existe para publicar ficção sombria ilustrada do jeito que ela pede: devagar, em pouca quantidade e com o objeto importando tanto quanto o texto."
-      />
+      <PageHeader eyebrow="Sobre" title={ABOUT.title} />
 
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <div className="max-w-prose">
-          <p className="font-serif text-xl leading-relaxed text-foreground/85 sm:text-2xl">
-            Começamos porque as histórias que queríamos ler não cabiam no formato
-            em que estavam sendo publicadas.
-          </p>
-          <p className="mt-6 font-serif text-lg leading-relaxed text-muted-foreground">
-            Horror botânico, autômatos de madeira, gabinetes de curiosidade:
-            temas que dependem de imagem tanto quanto de frase, e que num
-            paperback comum perdem metade do que têm. A saída foi tratar cada
-            livro como um objeto: papel escolhido título a título, capa
-            desenhada à mão, tiragem que cabe numa sala.
-          </p>
-          <p className="mt-6 font-serif text-lg leading-relaxed text-muted-foreground">
-            Isso limita quanto publicamos por ano. É o ponto.
-          </p>
-        </div>
-      </section>
-
-      <section className="border-y border-border bg-muted/40">
-        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 className="font-display text-2xl text-foreground sm:text-3xl">
-            Como trabalhamos
-          </h2>
-
-          <ol className="mt-10 grid gap-10 sm:grid-cols-3">
-            {PRINCIPLES.map((principle, index) => (
-              <li key={principle.title}>
-                <span className="font-mono text-xs tracking-[0.2em] text-primary tabular-nums">
-                  Nº {String(index + 1).padStart(2, "0")}
-                </span>
-                <h3 className="mt-3 font-display text-xl leading-tight text-foreground">
-                  {principle.title}
-                </h3>
-                <p className="mt-3 font-serif leading-relaxed text-muted-foreground">
-                  {principle.description}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <h2 className="font-display text-2xl text-foreground sm:text-3xl">
-          Os universos
-        </h2>
-        <p className="mt-3 max-w-xl font-serif text-muted-foreground">
-          Quatro linhas editoriais, cada uma com sua própria mitologia.
+      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+        <p className="max-w-3xl font-serif text-xl leading-relaxed text-foreground/85 sm:text-2xl">
+          {ABOUT.lead}
         </p>
 
-        <ul className="mt-10 grid grid-cols-2 gap-5 lg:grid-cols-4">
-          {universes.map((universe) => (
-            <li key={universe.slug}>
-              <UniverseCard universe={universe} />
+        <ul className="mt-16 grid gap-16 border-t border-border pt-16 lg:grid-cols-2">
+          {ABOUT.partners.map((partner) => (
+            <li key={partner.name}>
+              {/* A mesma altura para os dois logos: um é um símbolo quadrado, o
+                  outro um lockup horizontal, e é a altura que os alinha. */}
+              <Image
+                src={partner.logo.src}
+                alt={`Logo do ${partner.name}`}
+                width={partner.logo.width}
+                height={partner.logo.height}
+                sizes="288px"
+                className="h-24 w-auto"
+              />
+              <h2 className="mt-8 font-display text-2xl text-foreground sm:text-3xl">
+                {partner.name}
+              </h2>
+              {partner.paragraphs.map((paragraph) => (
+                <p
+                  key={paragraph}
+                  className="mt-6 font-serif leading-relaxed text-foreground/70"
+                >
+                  {paragraph}
+                </p>
+              ))}
             </li>
           ))}
         </ul>

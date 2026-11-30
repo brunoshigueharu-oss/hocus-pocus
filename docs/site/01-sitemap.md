@@ -11,7 +11,7 @@ versão anterior deste arquivo foram todas respondidas na implementação.
 | `/catalogo` | Dinâmica | Grade de universos + grade de livros, com filtro `?universo=` |
 | `/catalogo/[slug]` | SSG (uma por livro) | Página de livro — **template** a ser otimizado |
 | `/campanhas` | Estática | Pré-vendas, assinaturas e eventos |
-| `/sobre` | Estática | Manifesto, princípios editoriais, universos |
+| `/sobre` | Estática | Quem faz a editora: o texto e os dois parceiros |
 | `/contato` | Estática | Canais diretos + formulário com Server Action |
 | `/perfil` | Estática | Maquete de conta — estante e pedidos fictícios |
 

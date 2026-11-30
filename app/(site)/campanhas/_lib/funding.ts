@@ -8,7 +8,8 @@ export type FundingProgress = {
   /** Em centavos, como no schema — formatar só em `lib/format-price.ts`. */
   raised: number;
   goal: number;
-  backers: number;
+  /** `undefined` = a editora ainda não informou quantas pessoas apoiaram. */
+  backers: number | undefined;
 };
 
 /**

@@ -1,5 +1,5 @@
 import type { Book } from "@/lib/data/schemas";
-import { formatDate } from "@/lib/format";
+import { formatMonthYear } from "@/lib/format";
 
 /**
  * Ficha técnica do livro — usada na página de livro (`AboutBookSection`) e na
@@ -26,10 +26,13 @@ export function BookSpecs({ book, heading }: { book: Book; heading?: string }) {
     { label: "Dimensões", value: book.specs.dimensions },
     // Peso só chega em parte das fichas — a linha some quando não veio.
     ...(book.specs.weight ? [{ label: "Peso", value: book.specs.weight }] : []),
+    ...(book.specs.illustrations
+      ? [{ label: "Ilustrações", value: book.specs.illustrations }]
+      : []),
     { label: "Idioma", value: book.specs.language },
     { label: "Encadernação", value: book.specs.format },
     { label: "Edição", value: book.specs.edition },
-    { label: "Lançamento", value: formatDate(book.specs.publishedAt) },
+    { label: "Lançamento", value: formatMonthYear(book.specs.publishedAt) },
   ];
 
   return (

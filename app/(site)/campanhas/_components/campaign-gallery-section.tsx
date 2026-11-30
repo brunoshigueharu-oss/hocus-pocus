@@ -2,6 +2,7 @@ import type { Book, Campaign } from "@/lib/data/schemas";
 
 import { CampaignCta } from "./campaign-cta";
 import { CampaignPagesGallery } from "./campaign-pages-gallery";
+import { StoryBlocks } from "./story-blocks";
 
 type CampaignGallerySectionProps = {
   campaign: Campaign;
@@ -15,7 +16,7 @@ type CampaignGallerySectionProps = {
 
 /**
  * "Visualização das páginas internas": o texto que prepara o olhar
- * (`galleryIntro` — a construção de mundo da obra), a fileira de páginas do
+ * (`campaign.pages` — a construção de mundo da obra), a fileira de páginas do
  * miolo e, fechando, o CTA de compra.
  */
 export function CampaignGallerySection({ campaign, book, gallery, canBuyBook }: CampaignGallerySectionProps) {
@@ -40,19 +41,25 @@ export function CampaignGallerySection({ campaign, book, gallery, canBuyBook }: 
             O texto em si fica alinhado à esquerda, não centralizado: são
             parágrafos de leitura, e oito linhas com as duas margens soltas
             custam caro para ler. Quem centraliza é a coluna. */}
-        <h2 className="text-balance text-center font-display text-2xl text-foreground sm:text-3xl">
-          Visualização das páginas internas
-        </h2>
-
-        {campaign.galleryIntro?.length ? (
-          <div className="mx-auto mt-6 max-w-3xl font-serif leading-relaxed text-foreground/70">
-            {campaign.galleryIntro.map((paragraph) => (
-              <p key={paragraph} className="mt-6 first:mt-0">
-                {paragraph}
-              </p>
-            ))}
+        {campaign.pages ? (
+          <div className="mx-auto max-w-3xl">
+            <p className="text-center text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
+              Páginas internas
+            </p>
+            <h2 className="mt-3 text-balance text-center font-display text-2xl text-foreground sm:text-3xl">
+              {campaign.pages.heading}
+            </h2>
+            <StoryBlocks
+              blocks={campaign.pages.body}
+              highlightAlign="center"
+              className="mt-8"
+            />
           </div>
-        ) : null}
+        ) : (
+          <h2 className="text-balance text-center font-display text-2xl text-foreground sm:text-3xl">
+            Visualização das páginas internas
+          </h2>
+        )}
 
         {/* Sem `mt` aqui: o trilho do carrossel já reserva o próprio
             respiro vertical para a página subir no hover. */}
@@ -63,10 +70,9 @@ export function CampaignGallerySection({ campaign, book, gallery, canBuyBook }: 
             de compra acontece — sem isso a única maneira de reservar era
             voltar ao topo da página. Mesmo rótulo (`ctaLabel`) e mesmo
             botão da vitrine, então os dois botões somam no
-            mesmo item do carrinho. Quando o título não pode ir ao carrinho
-            (campanha encerrada, esgotado ou ainda sem produto na Wix) não
-            aparece nada: o aviso já está na vitrine e repeti-lo aqui só
-            encerraria a seção com uma negativa. */}
+            mesmo item do carrinho. Com a campanha encerrada ou o título
+            esgotado não aparece nada: o aviso já está na vitrine e
+            repeti-lo aqui só encerraria a seção com uma negativa. */}
         {canBuyBook ? (
           <div className="mt-4 flex justify-center">
             <CampaignCta book={book} label={campaign.ctaLabel} isClosed={false} />

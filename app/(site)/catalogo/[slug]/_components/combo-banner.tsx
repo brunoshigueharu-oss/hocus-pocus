@@ -135,7 +135,7 @@ function ComboOffer({ combo, books }: Pick<ComboBannerProps, "combo" | "books">)
           label={combo.ctaLabel}
           addedLabel="Adicionado!"
           variant="brand"
-          className="h-12 w-full text-base"
+          isFullWidth
         />
       </div>
     </div>

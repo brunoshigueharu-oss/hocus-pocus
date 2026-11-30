@@ -1,9 +1,12 @@
-import type { Book, Campaign } from "@/lib/data/schemas";
+import type { Campaign } from "@/lib/data/schemas";
 import { formatDate, formatDateRange } from "@/lib/format";
 import { formatPrice } from "@/lib/format-price";
+
+import type { CampaignOffer } from "../_data-access/get-campaign";
 import { getFundingProgress } from "../_lib/funding";
 import { CampaignCountdown } from "./campaign-countdown";
-import { CampaignCta } from "./campaign-cta";
+import { CampaignOffers } from "./campaign-offers";
+import { StoryBlocks } from "./story-blocks";
 
 /**
  * Barra de arrecadação + CTA (node 211:1411 do Figma, diagramação revisada
@@ -33,27 +36,22 @@ import { CampaignCta } from "./campaign-cta";
  * abaixo da barra) deixava o layout visualmente pesado pro lado direito.
  * Sem `funding`, o lado esquerdo da linha mostra o intervalo de datas.
  *
- * O CTA é a pílula larga do site (`h-12 w-full text-base`, o mesmo formato do
- * banner de combo) e é o mesmo `CampaignCta` da vitrine de
- * `campaign-showcase`: mesma ação (adicionar o título principal ao carrinho)
- * em todos os pontos da página.
+ * Os CTAs são as pílulas largas do site, uma por edição (`CampaignOffers`).
  *
- * Fecha a seção o parágrafo de abertura da campanha (`intro`): é o convite do
- * projeto, e lido logo abaixo do CTA funciona como argumento da reserva, não
- * como introdução de uma seção que vem depois. Ele é o único elemento
- * alinhado à esquerda da coluna — texto corrido de várias linhas centralizado
- * fica ruim de ler; a largura acompanha a do botão para o bloco não parecer
- * solto.
+ * Fecha a seção a chamada de abertura da campanha (`opening`): é o convite do
+ * projeto, e lido logo abaixo dos botões funciona como argumento da reserva,
+ * não como introdução de uma seção que vem depois. O corpo é alinhado à
+ * esquerda — texto corrido de várias linhas centralizado fica ruim de ler; a
+ * largura acompanha a dos botões para o bloco não parecer solto. A frase de
+ * abertura é um `<p>`, não um heading: ela vem antes do H1 (na vitrine).
  */
 export function CampaignProgress({
   campaign,
-  book,
-  intro,
+  offers,
   isClosed,
 }: {
   campaign: Campaign;
-  book: Book;
-  intro: string;
+  offers: readonly CampaignOffer[];
   isClosed: boolean;
 }) {
   const progress = getFundingProgress(campaign);
@@ -72,11 +70,17 @@ export function CampaignProgress({
                   {formatPrice(progress.raised)}
                 </p>
                 <p className="mt-2 text-base text-foreground/60">
-                  Apoiados por{" "}
-                  <strong className="font-bold text-foreground tabular-nums">
-                    {progress.backers}
-                  </strong>{" "}
-                  pessoas extraordinárias!
+                  {progress.backers === undefined ? (
+                    "arrecadados até agora"
+                  ) : (
+                    <>
+                      Apoiados por{" "}
+                      <strong className="font-bold text-foreground tabular-nums">
+                        {progress.backers}
+                      </strong>{" "}
+                      pessoas extraordinárias!
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -120,16 +124,20 @@ export function CampaignProgress({
             </p>
           </div>
 
-          <CampaignCta
-            book={book}
-            label={campaign.ctaLabel}
-            isClosed={isClosed}
-            className="h-12 w-full text-base"
-          />
+          <CampaignOffers offers={offers} isClosed={isClosed} />
 
-          <p className="w-full text-left font-serif leading-relaxed text-foreground/70">
-            {intro}
-          </p>
+          {campaign.opening ? (
+            <div className="w-full pt-8">
+              <p className="text-balance font-display text-2xl text-foreground sm:text-3xl">
+                {campaign.opening.heading}
+              </p>
+              <StoryBlocks blocks={campaign.opening.body} className="mt-8 text-left" />
+            </div>
+          ) : (
+            <p className="w-full text-left font-serif leading-relaxed text-foreground/70">
+              {campaign.description}
+            </p>
+          )}
         </div>
       </div>
     </section>

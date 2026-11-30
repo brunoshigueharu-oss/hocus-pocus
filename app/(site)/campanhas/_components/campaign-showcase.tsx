@@ -1,5 +1,5 @@
 import { BookShowcase } from "@/components/book-showcase";
-import { BookSynopsis } from "@/components/book-synopsis";
+import { EmphasizedText } from "@/components/emphasized-text";
 import { Badge } from "@/components/ui/badge";
 import type { Book, Campaign } from "@/lib/data/schemas";
 import { formatPrice } from "@/lib/format-price";
@@ -10,8 +10,6 @@ type CampaignShowcaseProps = {
   campaign: Campaign;
   /** Título principal da campanha. */
   book: Book;
-  /** Ver `storyParagraphs` em `get-campaign.ts`. */
-  storyParagraphs: readonly string[];
   isClosed: boolean;
 };
 
@@ -20,17 +18,16 @@ type CampaignShowcaseProps = {
  * referência visual do usuário): a abertura do livro da campanha é a mesma
  * vitrine do topo das páginas de livro (`BookShowcase`) — a capa com o botão
  * de ver a contracapa à esquerda e, à direita, a ficha de leitura na mesma
- * ordem: kicker no lugar do breadcrumb, título, subtítulo, autoria, sinopse
- * com "Leia mais", preço + selo e CTA. A campanha lê igual a qualquer outra
- * página de livro do site.
+ * ordem: kicker no lugar do breadcrumb, título, subtítulo, autoria, premissa,
+ * preço + selo e CTA. A campanha lê igual a qualquer outra página de livro do
+ * site.
  *
- * Ao lado da capa vai a premissa da história seguida do parágrafo de
- * ambientação da campanha, emendados num bloco só atrás do mesmo "Leia mais":
- * `BookSynopsis` é um `<p>` com `whitespace-pre-line`, então os dois vão
- * juntos numa string com quebra dupla e o "Leia mais" recolhe os dois de uma
- * vez.
+ * A premissa é a sinopse do título (ou a `description`, se ele ainda não tiver
+ * uma), sob a chamada da campanha (`synopsisHeading`). Ao contrário da página
+ * de livro, aqui ela aparece inteira, sem "Leia mais": é o gancho da campanha,
+ * e recolhida esconderia justamente as frases que a editora enfatiza.
  */
-export function CampaignShowcase({ campaign, book, storyParagraphs, isClosed }: CampaignShowcaseProps) {
+export function CampaignShowcase({ campaign, book, isClosed }: CampaignShowcaseProps) {
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
       <BookShowcase book={book} className="lg:gap-16">
@@ -49,13 +46,21 @@ export function CampaignShowcase({ campaign, book, storyParagraphs, isClosed }: 
 
           <p className="mt-1 font-serif text-base italic text-primary">Por {book.author.name}</p>
 
-          <BookSynopsis text={storyParagraphs.join("\n\n")} />
+          {campaign.synopsisHeading ? (
+            <h2 className="mt-6 max-w-xl text-balance font-display text-lg leading-snug text-foreground sm:text-xl">
+              {campaign.synopsisHeading}
+            </h2>
+          ) : null}
+          <p className="mt-4 max-w-xl whitespace-pre-line font-serif leading-relaxed text-foreground/70">
+            <EmphasizedText text={book.synopsis ?? campaign.description} />
+          </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <span className="font-mono text-2xl font-bold text-foreground tabular-nums">
               {formatPrice(book.price.amount)}
             </span>
             {campaign.kind === "lancamento" ? <Badge>Lançamento</Badge> : null}
+            {campaign.editionName ? <Badge variant="secondary">{campaign.editionName}</Badge> : null}
           </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-5">

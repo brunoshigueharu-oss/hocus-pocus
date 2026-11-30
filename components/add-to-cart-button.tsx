@@ -21,6 +21,10 @@ type AddToCartButtonProps = {
    *  compra do site; `default` (marrom) serve para fundos em que o amarelo
    *  some. */
   variant?: "default" | "brand";
+  /** CTA que ocupa a largura da coluna (oferta de campanha, banner de combo):
+   *  a pílula cresce. `w-full` em `className` não serve — o botão vive num
+   *  invólucro do tamanho do conteúdo, e 100% dele é o próprio botão. */
+  isFullWidth?: boolean;
   className?: string;
   secondaryAction?: ReactNode;
 };
@@ -31,6 +35,7 @@ export function AddToCartButton({
   label,
   addedLabel,
   variant = "brand",
+  isFullWidth = false,
   className,
   secondaryAction,
 }: AddToCartButtonProps) {
@@ -56,14 +61,20 @@ export function AddToCartButton({
   }
 
   return (
-    <div className="inline-flex min-w-0 max-w-full flex-col items-start">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+    <div
+      className={cn(
+        "min-w-0 max-w-full flex-col items-start",
+        isFullWidth ? "flex w-full" : "inline-flex",
+      )}
+    >
+      <div className={cn("flex flex-wrap items-center gap-x-5 gap-y-3", isFullWidth && "w-full")}>
         <button
           type="button"
           onClick={handleClick}
           className={cn(
             buttonVariants({ variant, size: "lg" }),
             "h-11 gap-2 rounded-full px-7",
+            isFullWidth && "h-12 w-full text-base",
             className,
           )}
         >

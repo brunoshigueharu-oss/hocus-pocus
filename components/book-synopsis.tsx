@@ -2,6 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 
+import { EmphasizedText } from "@/components/emphasized-text";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 
 /** Quantas linhas da sinopse ficam à mostra antes do "Leia mais". */
@@ -89,7 +90,7 @@ export function BookSynopsis({ text }: BookSynopsisProps) {
           ref={paragraphRef}
           className="whitespace-pre-line font-serif leading-relaxed text-foreground/70"
         >
-          {text}
+          <EmphasizedText text={text} />
         </p>
       </div>
 

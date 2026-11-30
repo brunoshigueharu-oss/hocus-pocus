@@ -11,6 +11,7 @@ import {
 } from "./_data-access/get-book";
 import { BookHero } from "./_components/book-hero";
 import { ParallaxSection } from "@/components/parallax-section";
+import { stripEmphasis } from "@/lib/emphasis";
 import { AboutBookSection } from "./_components/about-book-section";
 import { BoxContentsSection } from "./_components/box-contents-section";
 import { CompareEditionSection } from "./_components/compare-edition-section";
@@ -93,7 +94,7 @@ export async function generateMetadata(
 
   return {
     title: detail.book.title,
-    description: detail.book.synopsis?.slice(0, 155),
+    description: detail.book.synopsis && stripEmphasis(detail.book.synopsis).slice(0, 155),
   };
 }
 

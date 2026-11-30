@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { hasBalancedEmphasis } from "../emphasis";
+
 /**
  * Contrato de dados de todo o site.
  *
@@ -21,6 +23,30 @@ const money = z.object({
 });
 
 const image = z.object({ src: z.string().min(1), alt: z.string().min(1) });
+
+/** Texto em que os trechos entre `**` saem em destaque (ver `lib/emphasis.ts`). */
+const emphasizedText = z
+  .string()
+  .min(1)
+  .refine(hasBalancedEmphasis, "Ênfase aberta com ** e não fechada");
+
+/**
+ * Um bloco de texto da editora: parágrafo (string; `\n` quebra a linha dentro
+ * dele), frase solta em corpo maior (`highlight`) ou lista com marcadores.
+ */
+const storyBlock = z.union([
+  emphasizedText,
+  z.object({ highlight: z.string().min(1) }),
+  z.object({ list: z.array(z.string().min(1)).min(1) }),
+]);
+export type StoryBlock = z.infer<typeof storyBlock>;
+
+/** Trecho de texto com título próprio, como vem no documento da editora. */
+const storySection = z.object({
+  heading: z.string().min(1),
+  body: z.array(storyBlock).min(1),
+});
+export type StorySection = z.infer<typeof storySection>;
 
 /** Tonalidades dos universos. Vira classe literal no componente (ver nota abaixo). */
 export const toneSchema = z.enum(["garnet", "navy", "brown", "forest"]);
@@ -126,9 +152,16 @@ export const bookSchema = z.object({
     name: z.string().min(1),
     /** Opcional: nem todo autor cadastrado já tem bio recebida da editora. */
     bio: z.string().min(1).optional(),
+    /** Opcional: obra em dupla (ou mais) em que a editora mandou uma bio por
+     * pessoa, na ordem do crédito. Com ela, "Sobre o Autor" vira "Sobre os
+     * Autores" e `bio` não é usada. */
+    people: z
+      .array(z.object({ name: z.string().min(1), bio: z.string().min(1) }))
+      .min(2)
+      .optional(),
   }),
   /** Opcional: ficha de catálogo pode chegar antes da sinopse final. */
-  synopsis: z.string().min(1).optional(),
+  synopsis: emphasizedText.optional(),
   /** Trecho curto do livro, exibido em destaque na página de detalhe. */
   excerpt: z.string().optional(),
   /** Opcional: selo de premiação (ex. "Finalista Jabuti"), exibido junto de
@@ -271,6 +304,9 @@ export const bookSchema = z.object({
       dimensions: z.string().min(1),
       /** Opcional: peso do exemplar, como na ficha da editora (ex. "200 g"). */
       weight: z.string().min(1).optional(),
+      /** Opcional: quem ilustra, quando a ficha da editora credita à parte
+       * (obra em que roteiro e arte são de pessoas diferentes). */
+      illustrations: z.string().min(1).optional(),
       language: z.string().default("Português"),
       edition: z.string().min(1),
       publishedAt: z.iso.date(),
@@ -366,6 +402,9 @@ export const campaignSchema = z.object({
   tone: toneSchema,
   /** Rótulo dos botões de compra do título principal na página. */
   ctaLabel: z.string().min(1),
+  /** Opcional: como a edição do título principal é chamada quando há outra ao
+   * lado para escolher (ex. "Capa do Sol"). Sem ele, vale o título do livro. */
+  editionName: z.string().min(1).optional(),
   /** Título principal da campanha: dele saem a vitrine, a ficha técnica, o
    * autor, o parallax e (sem `gallery` própria) as páginas internas — sem
    * duplicar dado que já vive em `lib/data/books`. */
@@ -390,49 +429,39 @@ export const campaignSchema = z.object({
   funding: z
     .object({
       goal: money,
+      /** Dado fixo, atualizado à mão: a página não soma as vendas da loja. */
       raised: money,
-      backers: z.number().int().nonnegative(),
+      /** Opcional: sem o número real da editora, a linha de apoiadores não
+       * aparece. */
+      backers: z.number().int().nonnegative().optional(),
     })
     .optional(),
-  /** Opcional: parágrafo de abertura do projeto, logo abaixo do CTA da barra
-   * de arrecadação (`campaign-progress`). Sem ele, vale a `description`. */
-  intro: z.string().min(1).optional(),
-  /** Opcional: parágrafo de ambientação que acompanha a capa na vitrine,
-   * emendado na sinopse do título principal (`campaign-showcase`). O resto do
-   * texto do projeto tem bloco próprio — `bookIntro`, `recommendedFor`,
-   * `authorNote`, `galleryIntro`. */
-  ambience: z.string().min(1).optional(),
-  /** Opcional: parágrafos que abrem o bloco "O Livro", antes da lista de
-   * `recommendedFor` — o que a obra é e de onde ela vem. É aqui que entra o
-   * dado da edição original (páginas, ano): o texto precisa nomear a edição
-   * de origem, porque a ficha técnica da edição brasileira fica na coluna ao
-   * lado e dois números de páginas soltos confundiriam quem está comprando. */
-  bookIntro: z.array(z.string().min(1)).min(1).optional(),
-  /** Opcional: frase que apresenta a lista de `recommendedFor`, depois de
-   * `bookIntro`. Sem ela, a lista aparece sozinha. */
-  recommendedIntro: z.string().min(1).optional(),
-  /** Opcional: lista curta ("indicada para quem gosta de..."), renderizada
-   * com marcadores logo abaixo de `recommendedIntro`, no bloco "O Livro". */
-  recommendedFor: z.array(z.string().min(1)).min(1).optional(),
-  /** Opcional: parágrafo que fecha o bloco "O Livro", depois da lista de
-   * `recommendedFor` — o que o leitor leva da obra. */
-  recommendedOutro: z.string().min(1).optional(),
-  /** Opcional: parágrafo da campanha que fecha "Sobre o Autor", depois da bio
-   * vinda de `lib/data/books` — a linhagem literária por trás da obra (influências,
-   * referências assumidas). Fica na campanha, e não no `author.bio`, porque é
-   * texto sobre este título: a bio é compartilhada por todos os livros do
-   * mesmo autor. */
-  authorNote: z.string().min(1).optional(),
+  /* Os textos do projeto, na ordem em que a página os mostra — cada um com o
+   * título e as ênfases do documento da editora. Todos opcionais: a seção sem
+   * texto some ou fica só com o que tira do título principal. */
+  /** Chamada que abre a leitura, logo abaixo dos botões da barra de
+   * arrecadação. Sem ela, vale a `description`. */
+  opening: storySection.optional(),
+  /** Título da premissa na vitrine "Sobre o projeto". A premissa em si é a
+   * sinopse do título principal, lida de `lib/data/books`. */
+  synopsisHeading: z.string().min(1).optional(),
+  /** Quem são os autores e o que a obra representa para eles, acima das bios
+   * (que vêm de `lib/data/books`). */
+  authors: storySection.optional(),
+  /** De onde vem a obra e que tipo de leitura ela é. */
+  world: storySection.optional(),
+  /** O que olhar no miolo: abre a fileira de páginas internas. */
+  pages: storySection.optional(),
+  /** A edição e para quem ela é, ao lado da ficha técnica. É aqui que entra o
+   * dado da edição original (páginas, ano): o texto precisa nomear a edição de
+   * origem, porque a ficha da brasileira fica na coluna ao lado e dois números
+   * de páginas soltos confundiriam quem está comprando. */
+  edition: storySection.optional(),
+  /** Fecham a página, na ordem; o último termina nos botões de compra. */
+  closing: z.array(storySection).default([]),
   /** Opcional: amostras do miolo ("Visualização das páginas internas"). Sem
    * elas, a seção cai na galeria do título principal. */
   gallery: z.array(image).optional(),
-  /** Opcional: parágrafos que abrem a seção da galeria, entre o título e a
-   * fileira de páginas — o contexto que prepara o olhar antes de ver o miolo.
-   * É array, e não texto corrido, para a seção poder empilhar um parágrafo por
-   * vez na coluna de leitura, com o respiro certo entre eles, em vez de
-   * depender de quebra de linha no meio da string. Sem ele, o carrossel vem
-   * logo abaixo do título. */
-  galleryIntro: z.array(z.string().min(1)).min(1).optional(),
   /** Opcional: edição especial do título da campanha (ex. variante de capa em
    * tiragem limitada), destacada numa seção própria no fim da página.
    *
@@ -444,10 +473,27 @@ export const campaignSchema = z.object({
   specialEdition: z
     .object({
       bookSlug: slug,
+      /** Como a edição é chamada nos botões e na escolha (ex. "Capa da Lua"). */
+      name: z.string().min(1),
       kicker: z.string().min(1),
       headline: z.string().min(1),
-      description: z.string().min(1),
+      /** Selo ao lado do preço (ex. o tamanho da tiragem). */
+      badge: z.string().min(1),
+      body: z.array(storyBlock).min(1),
       ctaLabel: z.string().min(1).default("Reservar exemplar"),
+      /** Textos que aprofundam a edição, lado a lado abaixo da vitrine dela. */
+      chapters: z.array(storySection).default([]),
+      /** Opcional: a escolha entre a edição regular e esta, com as duas capas,
+       * os dois preços e os dois botões lado a lado. */
+      choice: storySection
+        .extend({
+          /** Linha de apoio sob o nome de cada edição. */
+          regularNote: z.string().min(1),
+          specialNote: z.string().min(1),
+          /** Texto depois dos dois botões. */
+          outro: z.array(storyBlock).default([]),
+        })
+        .optional(),
     })
     .optional(),
 });

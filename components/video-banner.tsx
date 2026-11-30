@@ -32,7 +32,7 @@ const VIDEO_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
  *
  * `size="hero"` troca a altura fixa pelo mesmo `aspect-[16/9] sm:aspect-
  * [1440/540]` da faixa de abertura da campanha (`campaign-banner.tsx`): é o
- * usado por `campaign-special-edition.tsx`, onde a faixa da Edição Noite
+ * usado por `campaign-special-edition.tsx`, onde a faixa da edição especial
  * precisa ler como um segundo hero (a arte da variante), não como divisor.
  *
  * Com `nightSrc`, os dois vídeos ficam empilhados e sempre tocando (ambos

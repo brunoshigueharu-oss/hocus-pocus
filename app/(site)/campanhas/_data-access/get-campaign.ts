@@ -1,9 +1,19 @@
-import { resolveCartAvailability } from "@/lib/data/book-availability";
+import { isPurchasable } from "@/lib/data/book-availability";
 import { getBookBySlugOrThrow } from "@/lib/data/books";
 import { CAMPAIGN } from "@/lib/data/campaigns";
 import type { Book, Campaign } from "@/lib/data/schemas";
 
 type SpecialEdition = NonNullable<Campaign["specialEdition"]>;
+
+/** Uma edição à venda na campanha, pronta para virar botão. */
+export type CampaignOffer = {
+  book: Book;
+  /** Como a edição é chamada na página ("Capa do Sol"). */
+  name: string;
+  /** Linha de apoio sob o nome, na escolha entre as edições. */
+  note: string | undefined;
+  ctaLabel: string;
+};
 
 export type CampaignDetail = {
   campaign: Campaign;
@@ -16,13 +26,9 @@ export type CampaignDetail = {
   /** Edição especial com o título já resolvido; `undefined` quando a
    * campanha não tem uma — a seção do fim da página some. */
   specialEdition: (SpecialEdition & { book: Book }) | undefined;
-  /** Parágrafo lido logo abaixo do CTA de `campaign-progress`. */
-  intro: string;
-  /** Texto da vitrine "Sobre o projeto": abre pela premissa — a sinopse do
-   * título principal, lida de `lib/data/books` em vez de copiada (ou a
-   * `description`, se ele ainda não tiver sinopse) — e emenda a ambientação
-   * da campanha. */
-  storyParagraphs: readonly string[];
+  /** As edições à venda, na ordem da página: a do título principal e, quando
+   * houver, a especial. */
+  offers: readonly CampaignOffer[];
   /** Amostras do miolo: as da campanha ou, sem elas, a galeria do título. */
   gallery: NonNullable<Campaign["gallery"]>;
   /** A ficha técnica ainda é estimativa: só enquanto o exemplar não foi
@@ -30,33 +36,46 @@ export type CampaignDetail = {
   isSpecsEstimated: boolean;
   /** `status` "encerrada": os CTAs de compra dão lugar ao aviso. */
   isClosed: boolean;
-  /** O título principal pode ir ao carrinho agora (campanha aberta, título
-   * não esgotado e com produto Wix). Sem isso, a seção da galeria fecha sem
-   * CTA — o aviso de "esgotado"/"em breve" já está na vitrine. */
+  /** O título principal está à venda (campanha aberta e título não esgotado).
+   * Sem isso, a seção da galeria fecha sem CTA — o aviso já está na vitrine. */
   canBuyBook: boolean;
 };
 
 export async function getCampaign(): Promise<CampaignDetail> {
   const book = getBookBySlugOrThrow(CAMPAIGN.bookSlug);
   const isClosed = CAMPAIGN.status === "encerrada";
+  const specialEdition = CAMPAIGN.specialEdition && {
+    ...CAMPAIGN.specialEdition,
+    book: getBookBySlugOrThrow(CAMPAIGN.specialEdition.bookSlug),
+  };
+
+  const offers: CampaignOffer[] = [
+    {
+      book,
+      name: CAMPAIGN.editionName ?? book.title,
+      note: specialEdition?.choice?.regularNote,
+      ctaLabel: CAMPAIGN.ctaLabel,
+    },
+  ];
+  if (specialEdition) {
+    offers.push({
+      book: specialEdition.book,
+      name: specialEdition.name,
+      note: specialEdition.choice?.specialNote,
+      ctaLabel: specialEdition.ctaLabel,
+    });
+  }
 
   return {
     campaign: CAMPAIGN,
     book,
     otherBooks: CAMPAIGN.otherBookSlugs.map(getBookBySlugOrThrow),
-    specialEdition: CAMPAIGN.specialEdition && {
-      ...CAMPAIGN.specialEdition,
-      book: getBookBySlugOrThrow(CAMPAIGN.specialEdition.bookSlug),
-    },
-    intro: CAMPAIGN.intro ?? CAMPAIGN.description,
-    storyParagraphs: [
-      book.synopsis ?? CAMPAIGN.description,
-      ...(CAMPAIGN.ambience ? [CAMPAIGN.ambience] : []),
-    ],
+    specialEdition,
+    offers,
     gallery: CAMPAIGN.gallery ?? book.gallery ?? [],
     isSpecsEstimated:
       !isClosed && (CAMPAIGN.kind === "pre-venda" || CAMPAIGN.kind === "lancamento"),
     isClosed,
-    canBuyBook: !isClosed && resolveCartAvailability(book.wixProductId, book.status).available,
+    canBuyBook: !isClosed && isPurchasable(book.status),
   };
 }

@@ -2,20 +2,21 @@ import type { BookInput } from "../schemas";
 import { ALCATENA_E_MAZZITELLI } from "./shared";
 
 export const yanayagNoite = {
-  // Variante de capa do Yanayag — mesma obra, tiragem limitada com a lua em
-  // vermelho no lugar do dourado. Existe como título próprio só para ter
-  // item de carrinho (o catálogo do carrinho inclui títulos `hidden`); a
-  // vitrine dela é a seção "Edição Noite" de `/campanhas`, e por isso
-  // `hidden` — sem página em `/catalogo/yanayag-noite` enquanto a editora
-  // não fechar a edição.
+  // A Capa da Lua ("Especial dos Editores"): variante de capa do Yanayag, a
+  // mesma obra numa tiragem de 400 exemplares numerados, com a lua no lugar do
+  // sol. O nome antigo, "Edição Noite", ficou no slug e nos nomes de arquivo —
+  // o slug é a identidade do item no carrinho de quem já o adicionou. Existe
+  // como título próprio só para ter item de carrinho (o catálogo do carrinho
+  // inclui títulos `hidden`); a vitrine dela é a seção da edição especial de
+  // `/campanhas`, e por isso `hidden` — sem página em `/catalogo/yanayag-noite`.
   slug: "yanayag-noite",
-  title: "Yanayag: Edição Noite",
-  subtitle: "Edição limitada",
+  title: "Yanayag: Capa da Lua",
+  subtitle: "Especial dos Editores",
   visibility: "hidden",
   universeSlug: "yanayag",
   author: ALCATENA_E_MAZZITELLI,
   coverAlt:
-    "Capa da Edição Noite de Yanayag: o bruxo sentado no cubo de símbolos diante de uma lua vermelha",
+    "Capa da Lua de Yanayag: o bruxo sentado no cubo de símbolos diante de uma lua vermelha",
   coverTone: "forest",
   coverVideo: {
     src: "/videos/livros/yanayag-noite.mp4",
@@ -28,10 +29,8 @@ export const yanayagNoite = {
     //
     // O fornecedor arquiva ao contrário do que está aqui: a lua branca vem de
     // `Hocus Pocus Arquivos/Videos Render` (a pasta das frentes) e a vermelha
-    // de `BACK livros`. Quem decide a frente neste título é a campanha, que
-    // descreve a lua vermelha como a capa desta tiragem — inverter as duas
-    // obrigaria a reescrever `coverAlt` aqui e o texto de `specialEdition`
-    // em lib/data/campaigns.ts.
+    // de `BACK livros`. A frente deste título é a vermelha — trocar as duas
+    // obrigaria a reescrever o `coverAlt` acima.
     //
     // Mesma diferença de passada da edição padrão (ver a nota lá), só que
     // invertida em ambos os eixos — aqui é a frente que saiu da passada dos
@@ -49,11 +48,10 @@ export const yanayagNoite = {
   },
   // Mesmo arquivo que a edição padrão usa como variante noturna da faixa
   // dela (`videoBannerNightSrc`, acima): lá é o outro lado de um botão,
-  // aqui é a faixa própria desta edição, que a seção "Edição Noite" de
+  // aqui é a faixa própria desta edição, que a seção da edição especial de
   // `/campanhas` mostra antes do exemplar.
   videoBannerSrc: "/videos/faixas/yanayag-noite-v2.mp4",
-  // ATENÇÃO: espelha o preço da edição padrão enquanto a editora não
-  // confirma o valor da tiragem limitada. A seção da campanha não exibe
-  // preço justamente por isso — substituir antes de abrir a venda.
-  price: { amount: 11999, currency: "BRL" },
+  // O valor cobrado é o do produto na Wix: mudou aqui, mudar lá. É lá também
+  // que a tiragem de 400 vira limite de venda (estoque do produto).
+  price: { amount: 15990, currency: "BRL" },
 } satisfies BookInput;

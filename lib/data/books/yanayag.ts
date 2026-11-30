@@ -4,6 +4,7 @@ import { ALCATENA_E_MAZZITELLI } from "./shared";
 export const yanayag = {
   slug: "yanayag",
   title: "Yanayag",
+  subtitle: "No Reino dos Bruxos",
   // Por enquanto o título só deve aparecer na campanha de lançamento
   // (/campanhas) — a página do livro segue no ar para links diretos, mas
   // some do grid geral do catálogo até a campanha decidir o contrário.
@@ -11,10 +12,11 @@ export const yanayag = {
   universeSlug: "yanayag",
   author: ALCATENA_E_MAZZITELLI,
   synopsis:
-    "Em um mundo dominado por castas de feiticeiros renegados e ordens secretas, uma vingança ritualística altera para sempre o destino de um jovem: ao ser rejeitado por uma princesa, um influente bruxo lança 19 maldições mortais sobre seu filho, Yanayag. Para sobreviver, ele é forçado a cruzar territórios hostis e enfrentar, um a um, os 19 mestres das artes sombrias que sustentam seu suplício.",
+    "Em um mundo dominado por castas de feiticeiros renegados e ordens secretas, uma vingança ritualística altera para sempre o destino de um jovem: ao ser rejeitado por uma princesa, um influente bruxo lança **19 maldições mortais** sobre seu filho, o jovem **Yanayag**. Para sobreviver e romper esse fardo terrível, Yanayag é forçado a cruzar territórios hostis e enfrentar, um a um, os 19 mestres das artes sombrias que sustentam seu suplício.",
   excerpt:
     "Yanayag não é uma fantasia medieval convencional: não espere apenas castelos, cavaleiros e dragões. Aqui, a imaginação pode assumir qualquer forma: bruxos e confrarias misteriosas, seres de aparência impossível, criaturas grotescas, entidades sobrenaturais e povos estranhos habitam um mundo influenciado pelo universo fantástico de Lord Dunsany, com ecos de Clark Ashton Smith e do primeiro H. P. Lovecraft.\n\nÉ a primeira colaboração de Enrique Alcatena e Eduardo Mazzitelli publicada pela Hocus Pocus, e inaugura um universo autoral independente do restante do catálogo.",
-  coverAlt: "Capa do livro Yanayag, de Enrique Alcatena e Eduardo Mazzitelli",
+  coverAlt:
+    "Capa do Sol de Yanayag: o bruxo sentado no cubo de símbolos diante de um sol dourado",
   coverTone: "forest",
   coverVideo: {
     src: "/videos/livros/yanayag.mp4",
@@ -99,18 +101,21 @@ export const yanayag = {
       origin: "top",
     },
   ],
-  // ATENÇÃO: specs abaixo são placeholder — a editora só confirmou os
-  // dados da edição argentina original (Yanayag: En el Reino de los
-  // Brujos, 2016, 288 páginas). Substituir pelos dados reais da edição
-  // brasileira assim que a editora enviar a ficha técnica definitiva.
+  // Ficha da editora ("Yanayag dados tecnicos", 2026-11-29). O resto daquele
+  // documento é sobra do modelo de "Os Contos do Planta, Vol. 1" e não se
+  // aplica a este título. Sem peso: a ficha não informa.
   specs: {
-    pages: 132,
-    isbn: "978-0000000007",
-    format: "Capa dura",
-    dimensions: "23,5 cm • 16,5 cm • 1,4 cm",
+    pages: 276,
+    isbn: "978-6502472279",
+    format: "Flexibound, capa metalizada com acabamentos em verniz",
+    dimensions: "25 cm • 19,5 cm",
+    illustrations: "Enrique Alcatena",
     language: "Português (Brasil)",
-    edition: "1a. edição",
-    publishedAt: "2023-04-01",
+    edition: "1ª edição",
+    publishedAt: "2026-10-01",
   },
-  price: { amount: 11999, currency: "BRL" },
+  // Edição regular, a Capa do Sol. A Capa da Lua tem preço próprio, em
+  // `yanayag-noite.ts`. O valor cobrado é o do produto na Wix: mudou aqui,
+  // mudar lá.
+  price: { amount: 13590, currency: "BRL" },
 } satisfies BookInput;

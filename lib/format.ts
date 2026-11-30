@@ -14,6 +14,11 @@ const longDateFormatter = new Intl.DateTimeFormat("pt-BR", {
   year: "numeric",
 });
 
+const monthYearFormatter = new Intl.DateTimeFormat("pt-BR", {
+  month: "long",
+  year: "numeric",
+});
+
 const shortDateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
   month: "short",
@@ -28,6 +33,13 @@ function parseIsoDate(isoDate: string): Date {
 
 export function formatDate(isoDate: string): string {
   return longDateFormatter.format(parseIsoDate(isoDate));
+}
+
+/** "Outubro de 2026" — a precisão em que a editora informa o lançamento de um
+ * título; o dia da data ISO é só preenchimento e não deve aparecer. */
+export function formatMonthYear(isoDate: string): string {
+  const monthYear = monthYearFormatter.format(parseIsoDate(isoDate));
+  return monthYear.charAt(0).toUpperCase() + monthYear.slice(1);
 }
 
 export function formatDateRange(startsAt: string, endsAt: string | null): string {
