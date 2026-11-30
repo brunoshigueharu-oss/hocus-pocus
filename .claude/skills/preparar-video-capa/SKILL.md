@@ -147,10 +147,35 @@ Se o enquadramento do render ficar "menor"/"maior" que os vizinhos do
 catálogo, ajuste `coverVideo.scale` (ver comentário do campo em
 `lib/data/schemas.ts`) — não reexporte o vídeo só por causa de escala.
 
-Num par frente/verso, confira também se o livro sai na **mesma altura** nos
-dois vídeos — nem sempre sai, e com `coverVideo.scale` alto a diferença vira
-contracapa cortada no pé. Compare a borda do livro em alguns frames dos dois
-arquivos e, se houver desencontro, corrija por `coverVideo.back.offsetY` (também em
-`lib/data/schemas.ts`), não reexportando.
+### Calibrar o par frente/verso
+
+O verso sai do mesmo render de 200 frames que a frente e reaproveita o
+`scale`/`fit` dela. Mas nem todo par sai da mesma posição de câmera, e os três
+campos de `coverVideo.back` existem para devolver o verso ao enquadramento da
+frente — sempre corrigindo nos dados, nunca reexportando:
+
+- **`offsetY` (altura).** Em alguns títulos o livro aparece mais baixo no
+  render do verso (já houve ~11%). Com `coverVideo.scale` alto a diferença é
+  ampliada e a contracapa abre cortada no pé. Extraia frames dos dois vídeos,
+  compare a altura do livro no quadro e informe o desencontro em % da altura
+  do vídeo (negativo sobe, positivo desce).
+- **`scale` (tamanho).** Quando a passada do verso foi rendida com a câmera em
+  outra distância, o livro muda de tamanho no meio da troca. O valor é a razão
+  que devolve o verso ao tamanho da frente — o inverso do que se mede: livro
+  4,4% menor no verso (0,956) pede `1 / 0,956 = 1,045`. Compare a caixa do
+  livro no mesmo frame dos dois vídeos (os renders estão em fase, frame a
+  frame) e tire a **mediana ao longo do loop** — a silhueta muda de tamanho
+  durante o giro, então um frame só engana. Com fundo branco dos dois lados,
+  reduzir não abre emenda.
+- **`phase` (sentido do giro).** Para o par cujo verso é uma segunda capa, o
+  fornecedor espelha a cena, e o livro do verso gira para o lado contrário:
+  virar a capa parece um vai e vem. Como a animação é um balanço simétrico (vai
+  de um extremo ao outro na metade do loop e volta), meia volta de defasagem
+  (`0.5`) devolve o mesmo ângulo andando para o mesmo lado. Meça o ângulo com
+  sinal pela altura da silhueta em cada borda do livro, frame a frame, nos
+  dois vídeos.
+
+Deixe no arquivo do título uma nota com o que foi medido (veja `yanayag.ts` e
+`yanayag-noite.ts`).
 
 Depois, `npm run dev` e confira a página do livro antes de considerar pronto.

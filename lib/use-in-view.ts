@@ -1,6 +1,14 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 
-type InViewOptions = Pick<IntersectionObserverInit, "rootMargin" | "threshold">;
+type InViewOptions = Pick<IntersectionObserverInit, "rootMargin" | "threshold"> & {
+  /**
+   * Avisado a cada troca, ainda dentro do callback do observer — antes de o
+   * novo estado chegar a quem usa o hook. Serve para ler o DOM no instante
+   * da transição: a `LazyVideo` registra se o vídeo estava pausado antes de
+   * a saída da tela pausá-lo.
+   */
+  onChange?: (isInView: boolean) => void;
+};
 
 /**
  * Se `ref` está na tela agora (`isInView`) e se já esteve alguma vez
@@ -12,9 +20,10 @@ type InViewOptions = Pick<IntersectionObserverInit, "rootMargin" | "threshold">;
  */
 export function useInView(
   ref: RefObject<Element | null>,
-  { rootMargin, threshold }: InViewOptions = {},
+  { rootMargin, threshold, onChange }: InViewOptions = {},
 ): { isInView: boolean; hasBeenInView: boolean } {
   const [state, setState] = useState({ isInView: false, hasBeenInView: false });
+  const handleChange = useEffectEvent((isInView: boolean) => onChange?.(isInView));
 
   useEffect(() => {
     const node = ref.current;
@@ -22,16 +31,21 @@ export function useInView(
 
     if (typeof IntersectionObserver === "undefined") {
       // O `rAF` é só pra não chamar setState direto no corpo do efeito.
-      const frame = requestAnimationFrame(() => setState({ isInView: true, hasBeenInView: true }));
+      const frame = requestAnimationFrame(() => {
+        handleChange(true);
+        setState({ isInView: true, hasBeenInView: true });
+      });
       return () => cancelAnimationFrame(frame);
     }
 
     const observer = new IntersectionObserver(
-      ([entry]) =>
+      ([entry]) => {
+        handleChange(entry.isIntersecting);
         setState((previous) => ({
           isInView: entry.isIntersecting,
           hasBeenInView: previous.hasBeenInView || entry.isIntersecting,
-        })),
+        }));
+      },
       { rootMargin, threshold },
     );
     observer.observe(node);

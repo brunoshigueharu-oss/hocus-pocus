@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { BookCard } from "@/components/book-card";
 import { PageHeader } from "@/components/page-header";
-import { UNIVERSES_BY_SLUG } from "@/lib/data/universes";
 import { getCatalog } from "./_data-access/get-catalog";
 
 export const metadata: Metadata = {
@@ -12,15 +11,18 @@ export const metadata: Metadata = {
     "Todos os títulos da Hocus Pocus: tiragens curtas, sem reimpressão automática.",
 };
 
+/** "1 título", "3 títulos". */
+function formatCount(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
 export default async function CatalogoPage({ searchParams }: PageProps<"/catalogo">) {
-  const query = await searchParams;
-  const { universo, ...remainingParams } = query;
-  const universeSlug = typeof universo === "string" ? universo : undefined;
-  const universe = universeSlug ? UNIVERSES_BY_SLUG.get(universeSlug) : undefined;
-  const invalidUniverse = universo !== undefined && !universe;
+  const { universo, ...remainingParams } = await searchParams;
   const clearFilterHref = { pathname: "/catalogo", query: remainingParams };
 
-  const { books, totalBooks, totalUniverses } = await getCatalog(universe?.slug);
+  const { books, universe, isInvalidFilter: invalidUniverse, totalUniverses } =
+    await getCatalog(universo);
+  const totalBooks = books.length;
 
   return (
     <>
@@ -34,7 +36,8 @@ export default async function CatalogoPage({ searchParams }: PageProps<"/catalog
         }
       >
         <p className="mt-2 font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground tabular-nums">
-          {totalBooks} títulos · {totalUniverses} universos
+          {formatCount(totalBooks, "título", "títulos")} ·{" "}
+          {formatCount(totalUniverses, "universo", "universos")}
         </p>
       </PageHeader>
 
@@ -54,7 +57,7 @@ export default async function CatalogoPage({ searchParams }: PageProps<"/catalog
             </div>
           ) : null}
           <p role="status" className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground tabular-nums">
-            {totalBooks} {totalBooks === 1 ? "resultado" : "resultados"}
+            {formatCount(totalBooks, "resultado", "resultados")}
           </p>
         </div>
         {invalidUniverse ? (

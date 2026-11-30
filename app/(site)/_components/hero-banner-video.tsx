@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import type { HomeBanner } from "@/lib/data/schemas";
+import { usePlayback } from "@/lib/use-playback";
 import { cn } from "@/lib/utils";
 import { SLIDE_TRANSITION_CLASS, type SlideOffset } from "../_lib/slide-transition";
 
@@ -87,13 +88,7 @@ export function HeroBannerVideo({ banner, offset, isActive, onPlaying }: HeroBan
   // Quem está fora de cena fica parado: três vídeos decodificando ao mesmo
   // tempo por nada. O play é sempre pedido daqui, nunca pelo atributo
   // `autoplay` — o atributo tocaria também os vizinhos fora de cena.
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    if (isActive) video.play().catch(() => {});
-    else video.pause();
-  }, [isActive]);
+  usePlayback(videoRef, isActive);
 
   return (
     <video

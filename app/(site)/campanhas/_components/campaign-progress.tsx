@@ -1,12 +1,9 @@
-import Link from "next/link";
-
-import { buttonVariants } from "@/components/ui/button";
-import type { Campaign } from "@/lib/data/schemas";
+import type { Book, Campaign } from "@/lib/data/schemas";
 import { formatDate, formatDateRange } from "@/lib/format";
 import { formatPrice } from "@/lib/format-price";
 import { getFundingProgress } from "../_lib/funding";
-import { cn } from "@/lib/utils";
 import { CampaignCountdown } from "./campaign-countdown";
+import { CampaignCta } from "./campaign-cta";
 
 /**
  * Barra de arrecadação + CTA (node 211:1411 do Figma, diagramação revisada
@@ -34,22 +31,32 @@ import { CampaignCountdown } from "./campaign-countdown";
  * é `font-bold` e o prazo (dias restantes / data) é `font-medium` — sem
  * isso, os dois em bold com o prazo alinhado à direita (assim como o "%"
  * abaixo da barra) deixava o layout visualmente pesado pro lado direito.
+ * Sem `funding`, o lado esquerdo da linha mostra o intervalo de datas.
  *
  * O CTA é a pílula larga do site (`h-12 w-full text-base`, o mesmo formato do
- * banner de combo), não um retângulo com rótulo em caixa alta: era o único
- * botão do site com `font-display` maiúsculo, e a mesma ação aparece como
- * pílula amarela logo abaixo, na vitrine de `campaign-showcase`.
+ * banner de combo) e é o mesmo `CampaignCta` da vitrine de
+ * `campaign-showcase`: mesma ação (adicionar o título principal ao carrinho)
+ * em todos os pontos da página.
  *
- * Fecha a seção o parágrafo de abertura da campanha (`intro`), que antes
- * abria "Sobre o projeto": é o convite do projeto, e lido logo abaixo do CTA
- * funciona como argumento da reserva, não como introdução de uma seção que
- * vem depois. Ele é o único elemento alinhado à esquerda da coluna — texto
- * corrido de várias linhas centralizado fica ruim de ler; a largura acompanha
- * a do botão para o bloco não parecer solto.
+ * Fecha a seção o parágrafo de abertura da campanha (`intro`): é o convite do
+ * projeto, e lido logo abaixo do CTA funciona como argumento da reserva, não
+ * como introdução de uma seção que vem depois. Ele é o único elemento
+ * alinhado à esquerda da coluna — texto corrido de várias linhas centralizado
+ * fica ruim de ler; a largura acompanha a do botão para o bloco não parecer
+ * solto.
  */
-export function CampaignProgress({ campaign, intro }: { campaign: Campaign; intro: string }) {
+export function CampaignProgress({
+  campaign,
+  book,
+  intro,
+  isClosed,
+}: {
+  campaign: Campaign;
+  book: Book;
+  intro: string;
+  isClosed: boolean;
+}) {
   const progress = getFundingProgress(campaign);
-  const isClosed = campaign.status === "encerrada";
 
   return (
     <section
@@ -99,48 +106,30 @@ export function CampaignProgress({ campaign, intro }: { campaign: Campaign; intr
                   {progress.percent}%
                 </p>
               </div>
-
-              <div className="flex w-full flex-col gap-2 text-xs uppercase tracking-[0.15em] sm:flex-row sm:items-center sm:justify-between">
-                <p className="font-bold text-foreground tabular-nums">
-                  Meta: {formatPrice(progress.goal)}
-                </p>
-                <p className="font-medium text-foreground/60">
-                  <Deadline campaign={campaign} isClosed={isClosed} />
-                </p>
-              </div>
             </>
-          ) : (
-            <div className="flex w-full flex-col gap-2 text-xs uppercase tracking-[0.15em] sm:flex-row sm:items-center sm:justify-between">
-              <p className="font-bold text-foreground">
-                {formatDateRange(campaign.startsAt, campaign.endsAt)}
-              </p>
-              <p className="font-medium text-foreground/60">
-                <Deadline campaign={campaign} isClosed={isClosed} />
-              </p>
-            </div>
-          )}
-
-          {isClosed ? (
-            <p className="flex h-12 w-full items-center justify-center rounded-full border border-border px-7 text-base font-medium text-muted-foreground">
-              Campanha encerrada
-            </p>
-          ) : (
-            <Link
-              href={campaign.ctaHref}
-              className={cn(
-                buttonVariants({ variant: "brand", size: "lg" }),
-                "h-12 w-full rounded-full px-7 text-base",
-              )}
-            >
-              {campaign.ctaLabel}
-            </Link>
-          )}
-
-          {intro ? (
-            <p className="w-full text-left font-serif leading-relaxed text-foreground/70">
-              {intro}
-            </p>
           ) : null}
+
+          <div className="flex w-full flex-col gap-2 text-xs uppercase tracking-[0.15em] sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-bold text-foreground tabular-nums">
+              {progress
+                ? `Meta: ${formatPrice(progress.goal)}`
+                : formatDateRange(campaign.startsAt, campaign.endsAt)}
+            </p>
+            <p className="font-medium text-foreground/60">
+              <Deadline campaign={campaign} isClosed={isClosed} />
+            </p>
+          </div>
+
+          <CampaignCta
+            book={book}
+            label={campaign.ctaLabel}
+            isClosed={isClosed}
+            className="h-12 w-full text-base"
+          />
+
+          <p className="w-full text-left font-serif leading-relaxed text-foreground/70">
+            {intro}
+          </p>
         </div>
       </div>
     </section>

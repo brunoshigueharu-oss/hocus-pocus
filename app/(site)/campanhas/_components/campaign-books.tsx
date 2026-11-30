@@ -2,11 +2,10 @@ import { BookCard } from "@/components/book-card";
 import type { Book } from "@/lib/data/schemas";
 
 /**
- * Demais títulos citados pela campanha.
+ * Demais títulos citados pela campanha (`otherBookSlugs`), além do principal.
  *
- * Não está no Figma (node 211:1340, que cobre uma campanha de título único),
- * mas `relatedBookSlugs` aceita vários e a listagem já mostra todos — sem esta
- * seção a página de detalhe perderia informação que a de listagem tem.
+ * Não está no Figma (node 211:1340, que cobre uma campanha de título único):
+ * some quando a campanha não cita outros títulos.
  */
 export function CampaignBooks({ books }: { books: readonly Book[] }) {
   if (books.length === 0) {

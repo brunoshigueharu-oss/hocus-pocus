@@ -20,9 +20,9 @@ export function SignOutButton({
     try {
       await logout();
     } catch {
-      // logout() já volta o status pra anônimo e limpa a sessão local (finally)
-      // antes de chamar a API do Wix — não sobra estado inconsistente pro
-      // router herdar, então uma navegação client-side normal já basta.
+      // A Wix não devolveu a página de logout, mas `logout()` já pôs o status
+      // em anônimo e limpou a sessão local — não sobra estado inconsistente
+      // pro router herdar, então uma navegação client-side normal já basta.
       router.push("/");
     }
   }

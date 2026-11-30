@@ -7,9 +7,7 @@ import { Wordmark } from "./wordmark";
 
 // Só páginas que existem. Links de ajuda, políticas e redes sociais voltam
 // quando houver destino real para cada um, nunca como link vazio.
-const FOOTER_NAV_LINKS = NAV_LINKS.filter(
-  (link) => link.href !== "/" && link.href !== "/contato",
-);
+const FOOTER_NAV_LINKS = NAV_LINKS.filter((link) => link.inFooter);
 
 export function SiteFooter() {
   return (
@@ -49,14 +47,18 @@ export function SiteFooter() {
               Contato
             </h3>
             <div className="flex flex-col gap-3 text-muted-foreground">
-              <a
-                href={`mailto:${PRIMARY_CONTACT_EMAIL}`}
-                className="font-mono transition-colors hover:text-foreground"
-              >
-                {PRIMARY_CONTACT_EMAIL}
-              </a>
+              {/* Sem endereço publicado ainda (ver `lib/data/contact.ts`), o
+                  rodapé leva só à página de contato. */}
+              {PRIMARY_CONTACT_EMAIL ? (
+                <a
+                  href={`mailto:${PRIMARY_CONTACT_EMAIL}`}
+                  className="font-mono transition-colors hover:text-foreground"
+                >
+                  {PRIMARY_CONTACT_EMAIL}
+                </a>
+              ) : null}
               <Link href="/contato" className="transition-colors hover:text-foreground">
-                Ver todos os canais
+                {PRIMARY_CONTACT_EMAIL ? "Ver todos os canais" : "Fale com a editora"}
               </Link>
             </div>
           </div>

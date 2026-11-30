@@ -8,9 +8,5 @@ export const WIX_METASITE_ID = "14110309-77c6-4b74-b8af-893fe1f1e12c";
 // `catalogReference.appId` nas chamadas de carrinho/checkout (lib/wix/ecom.ts).
 export const WIX_STORES_APP_ID = "215238eb-22a5-4c36-9e7b-e7c08025e04e";
 
-// Host da API REST da Wix — aqui (e não em `client.ts`) porque os módulos
-// server-only (`admin.ts`, `resolve-member.ts`) também chamam a API e não
-// devem importar do transporte client, que é construído em torno de
-// `localStorage`.
+// Host da API REST da Wix.
 export const WIX_API_BASE = "https://www.wixapis.com";
-export const WIX_CURRENT_MEMBER_PATH = "/members/v1/members/my";

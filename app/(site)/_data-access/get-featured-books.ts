@@ -1,7 +1,7 @@
-import { PUBLISHED_BOOKS } from "@/lib/data/books";
+import { CATALOG_BOOKS } from "@/lib/data/books";
 import type { Book } from "@/lib/data/schemas";
 
-/** Título em destaque na Home: todo livro com a arte da prateleira. */
+/** Título em destaque na Home: todo livro da vitrine com a arte da prateleira. */
 export type FeaturedBook = Book & { featuredCardImage: NonNullable<Book["featuredCardImage"]> };
 
 function isFeatured(book: Book): book is FeaturedBook {
@@ -13,5 +13,5 @@ function isFeatured(book: Book): book is FeaturedBook {
  * CMS ou banco no futuro, sem precisar alterar nenhum call site.
  */
 export async function getFeaturedBooks(): Promise<readonly FeaturedBook[]> {
-  return PUBLISHED_BOOKS.filter(isFeatured);
+  return CATALOG_BOOKS.filter(isFeatured);
 }

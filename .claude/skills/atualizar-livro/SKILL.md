@@ -73,11 +73,14 @@ Detalhes que costumam morder:
 
 ## 4. Montar as seções
 
-**Botão de compra.** Disponível ou pré-venda sem `buyUrl` cadastrado: use o
-padrão de `book-hero.tsx` — CTA na forma final ("Comprar"/"Reservar") com
-`aria-disabled="true"` e motivo em `sr-only`, **nunca** `disabled` (que tira o
-botão da ordem de tabulação e some com a informação). Com `buyUrl`, vira `<a>`
-com `target="_blank"`.
+**Botão de compra.** A compra é pelo carrinho do site, com pagamento na Wix:
+o título só pode ser comprado com `wixProductId` (ID do produto no Wix
+Stores, Catalog V3 — o cadastro é no painel da Wix). Sem ele, o botão aparece
+como "Em breve" sozinho; esgotado vira a pílula "Tiragem esgotada"
+(`status: "esgotado"`). O rótulo ("Comprar"/"Reservar") sai do `status` — não
+há nada a montar à mão (ver `lib/data/book-availability.ts`). Para tirar o
+título da vitrine sem derrubar a página, use `visibility: "unlisted"`; para
+derrubar a página, `"hidden"`.
 
 **Seção do universo.** A arte é do universo, não do título: fica em
 `showcase`, no registro do universo em `lib/data/universes.ts`, e vale para

@@ -15,20 +15,20 @@ import { campaignSchema, type Campaign } from "./schemas";
  * Catarse. Substituir antes de publicar de verdade.
  */
 const RAW_CAMPAIGN = {
-  slug: "lancamento-yanayag",
   title: "Lançamento: Yanayag",
-  kicker: "Yanayag",
   description:
     "Um jovem amaldiçoado por um bruxo poderoso precisa enfrentar, um a um, os 19 mestres das artes sombrias que sustentam seu suplício.",
   kind: "lancamento",
-  startsAt: "2026-09-01",
-  endsAt: "2026-10-31",
+  // Datas fictícias (ver nota acima), empurradas para o futuro em 2026-11-18
+  // para a página não exibir prazo vencido ao lado de um CTA ativo.
+  startsAt: "2026-11-01",
+  endsAt: "2027-01-31",
   status: "ativa",
   tone: "forest",
   ctaLabel: "Reservar exemplar",
-  ctaHref: "/catalogo/yanayag",
-  relatedBookSlugs: ["yanayag"],
-  bannerVideo: {
+  bookSlug: "yanayag",
+  banner: {
+    kind: "video",
     src: "/videos/faixas/yanayag-v2.mp4",
     alt: "Faixa animada do universo de Yanayag",
   },
@@ -37,31 +37,19 @@ const RAW_CAMPAIGN = {
     raised: { amount: 1_150_000, currency: "BRL" },
     backers: 187,
   },
-  /**
-   * Abertura do projeto, um parágrafo por item, na ordem em que a página é
-   * lida:
-   *
-   *   [0] abre a página logo abaixo do CTA (`campaign-progress`) — o convite
-   *       que justifica a reserva;
-   *   [1] acompanha a capa na vitrine, logo depois da sinopse do título
-   *       principal, completando o que a premissa não diz.
-   *
-   * Só esses dois (2026-09): o resto do texto da editora foi para o bloco a
-   * que pertence, na ordem do documento "YANAYAG — CATARSE", em vez de
-   * escorrer numa seção de texto corrido depois do parallax. A linhagem
-   * literária fecha "Sobre o Autor" (`authorNote`), o que a obra é e a edição
-   * argentina abrem "O Livro" (`bookIntro`), e a construção de mundo abre a
-   * galeria (`galleryIntro`).
-   *
-   * Nada aqui repete o que a própria página já mostra em bloco próprio: a
-   * premissa sai da sinopse do título principal (`lib/data/books`) e a bio de
-   * Alcatena e Mazzitelli sai de "Sobre o Autor" (`author.bio`). Ao trazer
-   * texto novo da editora, cortar antes o que duplicar alguma dessas fontes.
-   */
-  about: [
+  // Abre a página logo abaixo do CTA da barra de arrecadação: o convite que
+  // justifica a reserva.
+  //
+  // Nada aqui repete o que a página já mostra em bloco próprio: a premissa
+  // sai da sinopse do título principal (`lib/data/books`) e a bio de Alcatena
+  // e Mazzitelli sai de "Sobre o Autor" (`author.bio`). Ao trazer texto novo
+  // da editora, cortar antes o que duplicar alguma dessas fontes.
+  intro:
     "Entre no Reino dos Bruxos. Atravesse os limites do mundo conhecido: existem histórias que nos levam para outros lugares, e existem histórias que criam mundos inteiros diante dos nossos olhos. YANAYAG, de Enrique Alcatena e Eduardo Mazzitelli, pertence à segunda categoria: prepare-se para atravessar terras desconhecidas, encontrar feiticeiros e criaturas extraordinárias, desvendar maldições, conhecer civilizações estranhas e mergulhar em uma fantasia tão exuberante quanto misteriosa.",
+  // Acompanha a capa na vitrine, logo depois da sinopse do título principal,
+  // completando o que a premissa não diz.
+  ambience:
     "Em volta dessa jornada há um universo onde a magia é uma força poderosa, os bruxos exercem influência sobre reinos inteiros e o fantástico se mistura ao estranho, ao grotesco e ao maravilhoso: demônios familiares, reis, criaturas impossíveis, povos misteriosos e histórias ancestrais, seres que parecem ter saído de um sonho, ou de um pesadelo, em territórios muito além das fronteiras da realidade que conhecemos. Mas Yanayag não é apenas uma aventura de fantasia: é uma viagem pelos \"mundos perdidos\" que sempre fascinaram Alcatena.",
-  ],
   // Abre "O Livro", antes da lista: o que a obra é e de onde ela vem. O
   // segundo parágrafo nomeia a edição argentina de propósito — as 288 páginas
   // são as dela, não as da "Ficha Técnica Estimada" da edição brasileira, que
@@ -120,16 +108,19 @@ const RAW_CAMPAIGN = {
 export const CAMPAIGN: Campaign = campaignSchema
   .refine(
     (campaign) =>
-      campaign.relatedBookSlugs.every((slug) => BOOKS_BY_SLUG.has(slug)),
+      [campaign.bookSlug, ...campaign.otherBookSlugs, campaign.specialEdition?.bookSlug]
+        .every((slug) => slug === undefined || BOOKS_BY_SLUG.has(slug)),
     { message: "Campanha aponta para um livro que não existe em lib/data/books" },
   )
-  .refine(
-    (campaign) =>
-      !campaign.specialEdition ||
-      BOOKS_BY_SLUG.has(campaign.specialEdition.bookSlug),
-    {
-      message:
-        "Edição especial da campanha aponta para um livro que não existe em lib/data/books",
-    },
-  )
   .parse(RAW_CAMPAIGN);
+
+// `status` é dado explícito (a página é estática; uma data calculada no
+// servidor congelaria no build), então nada além do build percebe uma
+// campanha "ativa" com o prazo já vencido — e a página mostraria "PRAZO
+// ENCERRADO" ao lado de um CTA ativo. Aviso, não erro: não trava deploy.
+const todayIso = new Date().toISOString().slice(0, 10);
+if (CAMPAIGN.status === "ativa" && CAMPAIGN.endsAt !== null && CAMPAIGN.endsAt < todayIso) {
+  console.warn(
+    `[campanha] "${CAMPAIGN.title}" está como "ativa", mas o prazo terminou em ${CAMPAIGN.endsAt}. Atualize endsAt ou status em lib/data/campaigns.ts.`,
+  );
+}

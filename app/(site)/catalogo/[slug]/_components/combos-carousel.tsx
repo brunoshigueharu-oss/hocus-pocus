@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { useCarouselSelectedIndex } from "@/components/snap-carousel";
 import {
@@ -14,46 +22,79 @@ import {
 
 export type CombosCarouselSlide = {
   key: string;
-  /** O banner tem faixas de vídeo — é ele quem pede o próximo slide. */
-  hasVideo: boolean;
   /** O banner já renderizado no servidor (`ComboBanner`). */
   content: ReactNode;
 };
 
-/** Quanto tempo um combo sem faixa fica em cena
+/** Quanto tempo um combo sem faixa (ou cuja faixa não toca) fica em cena
  *  antes de o carousel passar para o próximo. */
 const COMBO_STATIC_SLIDE_MS = 5000;
 
+type ComboSlideControls = {
+  /** O conteúdo do slide terminou. Só avança se este slide estiver em cena. */
+  onFinished: () => void;
+  /** O conteúdo assume o avanço (`true`) ou o devolve ao timer (`false`). */
+  setIsSelfAdvancing: (isSelfAdvancing: boolean) => void;
+};
+
+const ComboSlideContext = createContext<ComboSlideControls | null>(null);
+
 /**
- * Casca de cliente da seção de combos — só o embla
- * (`components/ui/carousel.tsx`), para as setas e o avanço automático. Os
+ * Para o conteúdo de um slide que sabe quando acabou — o rodízio de faixas
+ * do kit (`ComboVideoRotator`). Enquanto `isSelfAdvancing`, o carousel espera
+ * o `onFinished` devolvido aqui em vez do timer de slide parado; quando vira
+ * `false` (o vídeo não toca: autoplay bloqueado, arquivo com erro), o slide
+ * volta ao timer e o carousel não fica preso esperando um fim que não vem.
+ */
+export function useComboSlideAdvance(isSelfAdvancing: boolean): () => void {
+  const controls = use(ComboSlideContext);
+  if (!controls) {
+    throw new Error("useComboSlideAdvance precisa estar dentro de um slide do CombosCarousel");
+  }
+  const { onFinished, setIsSelfAdvancing } = controls;
+
+  useEffect(() => {
+    if (!isSelfAdvancing) return;
+    setIsSelfAdvancing(true);
+    return () => setIsSelfAdvancing(false);
+  }, [isSelfAdvancing, setIsSelfAdvancing]);
+
+  return onFinished;
+}
+
+/**
+ * Casca de cliente da seção de combos — o embla
+ * (`components/ui/carousel.tsx`) com as setas e o avanço automático. Os
  * banners chegam prontos do servidor.
  *
+ * As duas regras do avanço moram aqui:
+ * - slide parado (sem faixa, ou com faixa que não toca) passa depois de
+ *   `COMBO_STATIC_SLIDE_MS`;
+ * - slide com faixa passa quando ela avisa que acabou
+ *   (`useComboSlideAdvance`) — e só se for o slide em cena: um banner que
+ *   ainda terminasse uma faixa fora de vista não pode arrastar o atual.
+ *
  * Sem o plugin de autoplay do embla: com delay fixo ele trocava de combo no
- * meio de uma faixa. Quem pede o próximo slide é o próprio banner, quando a
- * última faixa do kit termina (ver `ComboVideoRotator`); aqui só se cuida do
- * banner que não tem faixa nenhuma.
+ * meio de uma faixa.
  */
 export function CombosCarousel({ slides }: { slides: readonly CombosCarouselSlide[] }) {
   const [api, setApi] = useState<CarouselApi>();
   const selectedIndex = useCarouselSelectedIndex(api);
   const hasMultipleSlides = slides.length > 1;
-
-  // Combo sem nenhuma faixa no kit não tem `ended` pra esperar: fica em cena
-  // o tempo de um slide comum.
-  const isStaticSlide = !slides[selectedIndex]?.hasVideo;
-  useEffect(() => {
-    if (!api || !isStaticSlide || !hasMultipleSlides) return;
-
-    const timer = setTimeout(() => api.scrollNext(), COMBO_STATIC_SLIDE_MS);
-    return () => clearTimeout(timer);
-  }, [api, selectedIndex, isStaticSlide, hasMultipleSlides]);
+  const advance = useCallback(() => api?.scrollNext(), [api]);
 
   return (
     <Carousel opts={{ loop: hasMultipleSlides }} setApi={setApi} className="w-full">
       <CarouselContent>
-        {slides.map((slide) => (
-          <CarouselItem key={slide.key}>{slide.content}</CarouselItem>
+        {slides.map((slide, index) => (
+          <CarouselItem key={slide.key}>
+            <ComboSlide
+              isSelected={index === selectedIndex}
+              onAdvance={hasMultipleSlides ? advance : undefined}
+            >
+              {slide.content}
+            </ComboSlide>
+          </CarouselItem>
         ))}
       </CarouselContent>
 
@@ -65,4 +106,37 @@ export function CombosCarousel({ slides }: { slides: readonly CombosCarouselSlid
       ) : null}
     </Carousel>
   );
+}
+
+/** Um slide: aplica as duas regras do avanço ao seu conteúdo. Sem
+ *  `onAdvance` (combo único), nada avança. */
+function ComboSlide({
+  isSelected,
+  onAdvance,
+  children,
+}: {
+  isSelected: boolean;
+  onAdvance?: () => void;
+  children: ReactNode;
+}) {
+  const [isSelfAdvancing, setIsSelfAdvancing] = useState(false);
+
+  useEffect(() => {
+    if (!isSelected || isSelfAdvancing || !onAdvance) return;
+
+    const timer = setTimeout(onAdvance, COMBO_STATIC_SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [isSelected, isSelfAdvancing, onAdvance]);
+
+  const controls = useMemo<ComboSlideControls>(
+    () => ({
+      onFinished: () => {
+        if (isSelected) onAdvance?.();
+      },
+      setIsSelfAdvancing,
+    }),
+    [isSelected, onAdvance],
+  );
+
+  return <ComboSlideContext value={controls}>{children}</ComboSlideContext>;
 }

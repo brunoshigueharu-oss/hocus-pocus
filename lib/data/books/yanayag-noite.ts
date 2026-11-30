@@ -4,15 +4,14 @@ import { ALCATENA_E_MAZZITELLI } from "./shared";
 export const yanayagNoite = {
   // Variante de capa do Yanayag — mesma obra, tiragem limitada com a lua em
   // vermelho no lugar do dourado. Existe como título próprio só para ter
-  // slug de carrinho (`AddToCartButton` resolve por `BOOKS_BY_SLUG`, que
-  // não filtra por `published`); a vitrine dela é a seção "Edição Noite" de
-  // `/campanhas`, e por isso `published: false` — sem página em
-  // `/catalogo/yanayag-noite` enquanto a editora não fechar a edição.
+  // item de carrinho (o catálogo do carrinho inclui títulos `hidden`); a
+  // vitrine dela é a seção "Edição Noite" de `/campanhas`, e por isso
+  // `hidden` — sem página em `/catalogo/yanayag-noite` enquanto a editora
+  // não fechar a edição.
   slug: "yanayag-noite",
   title: "Yanayag: Edição Noite",
   subtitle: "Edição limitada",
-  published: false,
-  catalogVisible: false,
+  visibility: "hidden",
   universeSlug: "yanayag",
   author: ALCATENA_E_MAZZITELLI,
   coverAlt:

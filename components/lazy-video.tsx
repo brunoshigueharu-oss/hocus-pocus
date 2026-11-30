@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type Ref } from "react";
+import { useRef, useState, type ComponentPropsWithoutRef, type Ref } from "react";
+
+import { useInView } from "@/lib/use-in-view";
+import { usePlayback } from "@/lib/use-playback";
 
 type LazyVideoProps = Omit<ComponentPropsWithoutRef<"video">, "src" | "preload"> & {
   src: string;
@@ -10,7 +13,7 @@ type LazyVideoProps = Omit<ComponentPropsWithoutRef<"video">, "src" | "preload">
    * ele, sem entrar na disputa de banda do carregamento inicial.
    */
   rootMargin?: string;
-  /** `video-banner.tsx` usa a ref pro botão de play/pause. */
+  /** `video-banner.tsx` usa a ref para o botão de pausar. */
   ref?: Ref<HTMLVideoElement>;
 };
 
@@ -21,9 +24,9 @@ type LazyVideoProps = Omit<ComponentPropsWithoutRef<"video">, "src" | "preload">
  * Existe porque uma página de livro referencia até 17 vídeos. Com `src` no
  * HTML e `autoPlay`, o navegador tentava baixar todos de uma vez — 175 MB
  * disputando a mesma banda, e a faixa do topo (a única visível) ficava
- * esperando a fila. Aqui o `src` só entra no DOM quando o
- * `IntersectionObserver` dispara, então a ordem de download passa a ser a
- * ordem em que o usuário realmente rola a página.
+ * esperando a fila. Aqui o `src` só entra no DOM quando o elemento chega
+ * perto da tela (`useInView`), então a ordem de download passa a ser a ordem
+ * em que o usuário realmente rola a página.
  *
  * O pause fora da tela é pelo mesmo motivo do lado da CPU: dezoito loops
  * decodificando ao mesmo tempo travam o scroll em máquina modesta.
@@ -31,7 +34,7 @@ type LazyVideoProps = Omit<ComponentPropsWithoutRef<"video">, "src" | "preload">
  * O `autoPlay` recebido NÃO é repassado ao elemento: se fosse, o navegador
  * dispararia o play sozinho assim que o `src` entrasse no DOM, por fora da
  * regra abaixo (a escolha de quem pausou). Quem manda no play aqui é o
- * componente.
+ * componente (`usePlayback`).
  *
  * `prefers-reduced-motion` NÃO segura o vídeo, de propósito: com o play
  * suspenso a faixa ficava em branco (`preload="none"`, sem poster) em toda
@@ -49,13 +52,29 @@ export function LazyVideo({
   ...props
 }: LazyVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [shouldLoad, setShouldLoad] = useState(false);
 
-  // Se o vídeo deve (voltar a) tocar quando aparecer na tela. Vira `false`
-  // quando ele sai da tela já pausado — que é como o botão de pausa de
-  // `video-banner.tsx` sobrevive a um scroll: sem isso, sair e voltar da
-  // tela dava play por cima da escolha de quem pausou.
-  const deveRetomar = useRef(true);
+  // Se o vídeo saiu da tela já pausado — pelo botão de pausa de
+  // `video-banner.tsx` —, voltar a ela não dá play por cima dessa escolha.
+  const [isPausedByViewer, setIsPausedByViewer] = useState(false);
+
+  const { isInView, hasBeenInView } = useInView(videoRef, {
+    rootMargin,
+    // A ordem importa: a escolha é lida aqui, no instante da saída, ANTES do
+    // pause que a própria saída provoca (`usePlayback` abaixo) — depois dele
+    // `paused` seria sempre true.
+    onChange: (isEntering) => {
+      const video = videoRef.current;
+      // `currentSrc` vazio = ainda não carregou, e aí `paused` é true por
+      // falta de arquivo, não por escolha de ninguém. Ler isso como pausa de
+      // quem assiste faria o vídeo nunca tocar.
+      if (isEntering || !video?.currentSrc) return;
+      setIsPausedByViewer(video.paused);
+    },
+  });
+
+  // `src` e play entram no mesmo render: quando o efeito de `usePlayback`
+  // pede o play da primeira aparição, o arquivo já está no elemento.
+  usePlayback(videoRef, autoPlay && isInView && !isPausedByViewer);
 
   // O observer precisa do nó aqui dentro e quem chama pode precisar dele
   // fora, então o `ref` do DOM é sempre o interno e o externo é preenchido
@@ -66,57 +85,13 @@ export function LazyVideo({
     else if (ref) ref.current = node;
   }
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    // Sem suporte a IntersectionObserver o comportamento certo é o antigo
-    // (carrega tudo), nunca um vídeo que não aparece. O `rAF` é só pra não
-    // chamar setState direto no corpo do efeito.
-    if (typeof IntersectionObserver === "undefined") {
-      const frame = requestAnimationFrame(() => setShouldLoad(true));
-      return () => cancelAnimationFrame(frame);
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShouldLoad(true);
-          // Na primeira aparição o `src` ainda não está no DOM e este play
-          // não tem o que tocar — quem cuida daquele caso é o efeito de
-          // baixo. Aqui é só a reentrada de um vídeo já carregado.
-          if (autoPlay && deveRetomar.current) video.play().catch(() => {});
-        } else {
-          // `currentSrc` vazio = ainda não carregou, e aí `paused` é true
-          // por falta de arquivo, não por escolha de ninguém. Ler isso como
-          // pausa do usuário faria o vídeo nunca tocar.
-          if (video.currentSrc) deveRetomar.current = !video.paused;
-          video.pause();
-        }
-      },
-      { rootMargin },
-    );
-
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, [rootMargin, autoPlay]);
-
-  // O play da primeira aparição: só dá pra pedir depois que o `src` chegou
-  // ao elemento, o que acontece no render disparado pelo `setShouldLoad`.
-  useEffect(() => {
-    if (!shouldLoad || !autoPlay || !deveRetomar.current) return;
-    // `play()` rejeita quando a aba está em background ou o autoplay foi
-    // bloqueado. Nada a fazer nesse caso — o vídeo é decorativo.
-    videoRef.current?.play().catch(() => {});
-  }, [shouldLoad, autoPlay]);
-
   return (
     <video
       ref={attachRef}
       // `preload="none"` vale enquanto não há `src`: impede que o navegador
       // gaste conexão com metadados de um vídeo que talvez nunca apareça.
       preload="none"
-      src={shouldLoad ? src : undefined}
+      src={hasBeenInView ? src : undefined}
       {...props}
     />
   );

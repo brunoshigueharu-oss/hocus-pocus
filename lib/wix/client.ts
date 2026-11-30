@@ -7,27 +7,35 @@ import { z } from "zod";
 import { WIX_API_BASE, WIX_CLIENT_ID } from "./config";
 
 const OAUTH_TOKEN_URL = `${WIX_API_BASE}/oauth2/token`;
+const REDIRECT_SESSION_PATH = "/_api/redirects-api/v1/redirect-session";
 
-type TokenRole = "visitor" | "member";
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_SERVER_ERROR = 500;
 
-type StoredToken = {
-  accessToken: string;
-  refreshToken: string;
-  expiresAt: number;
-  role: TokenRole;
-};
+/** Token como fica guardado no navegador. Validado na leitura: registro
+ * corrompido ou de uma versão antiga do site vale como "sem token", e o
+ * próximo pedido emite um de visitante. */
+const storedTokenSchema = z.object({
+  accessToken: z.string(),
+  refreshToken: z.string(),
+  expiresAt: z.number(),
+  role: z.enum(["visitor", "member"]),
+});
+type StoredToken = z.infer<typeof storedTokenSchema>;
+
+/** Tokens recém-emitidos pelo endpoint OAuth, com `expiresAt` já em epoch ms. */
+export type MintedToken = Omit<StoredToken, "role">;
 
 const TOKEN_STORAGE_KEY = `wix-visitor-token-${WIX_CLIENT_ID}`;
 let tokenCache: StoredToken | null = null;
 
 function loadToken(): StoredToken | null {
-  if (tokenCache) return tokenCache;
-  if (typeof window === "undefined") return null;
+  if (tokenCache || typeof window === "undefined") return tokenCache;
   try {
     const raw = window.localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (raw) tokenCache = JSON.parse(raw) as StoredToken;
+    if (raw) tokenCache = storedTokenSchema.safeParse(JSON.parse(raw)).data ?? null;
   } catch {
-    /* ignore disabled/full storage */
+    /* storage desabilitado ou JSON corrompido: fica sem token */
   }
   return tokenCache;
 }
@@ -48,17 +56,24 @@ const tokenResponseSchema = z.object({
   expires_in: z.number(),
 });
 
-/** Recorte de `redirectSession` que as Redirect Sessions (login, logout,
- * pagamento) devolvem — só a URL pra onde mandar o browser. */
-export const redirectSessionResponseSchema = z.object({
-  redirectSession: z.object({ fullUrl: z.string().optional() }).optional(),
-});
-
+/** Corpos aceitos pelo endpoint de token. ⚠️ Shapes exatos da Wix — mudar um
+ * campo (inclusive no `authorization_code`, que fecha o login direto de
+ * `members-auth.ts`) faz a Wix responder 400. `redirectUri` só vai na troca
+ * do código quando o pedido de autorização também levou um. */
 type MintBody =
   | { clientId: string; grantType: "anonymous" }
-  | { clientId: string; grantType: "refresh_token"; refreshToken: string };
+  | { clientId: string; grantType: "refresh_token"; refreshToken: string }
+  | {
+      clientId: string;
+      grantType: "authorization_code";
+      code: string;
+      codeVerifier: string;
+      redirectUri?: string;
+    };
 
-async function mintToken(body: MintBody): Promise<Omit<StoredToken, "role">> {
+/** Emite tokens no endpoint OAuth da Wix. Resposta não-2xx lança
+ * `WixApiError`; uma 2xx que não seja um token lança erro de validação. */
+export async function mintToken(body: MintBody): Promise<MintedToken> {
   const res = await fetch(OAUTH_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -73,22 +88,10 @@ async function mintToken(body: MintBody): Promise<Omit<StoredToken, "role">> {
   };
 }
 
-/** Grava tokens de membro no cliente compartilhado após login/cadastro bem-sucedido. */
-export function setSessionTokens({
-  accessToken,
-  refreshToken,
-  expiresIn,
-}: {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
-}) {
-  saveToken({
-    accessToken,
-    refreshToken,
-    expiresAt: Date.now() + expiresIn * 1000,
-    role: "member",
-  });
+/** Grava os tokens de membro recém-emitidos (login/cadastro bem-sucedido) no
+ * cliente compartilhado: a partir daqui, toda chamada vai como esse membro. */
+export function setSessionTokens(token: MintedToken) {
+  saveToken({ ...token, role: "member" });
 }
 
 /** Limpa a sessão local — chamar no logout. */
@@ -107,6 +110,20 @@ export function isMember(): boolean {
   return loadToken()?.role === "member";
 }
 
+/**
+ * Falha que não diz nada sobre o pedido em si: sem resposta (rede fora — o
+ * `fetch` lança `TypeError`), limite de requisições ou instabilidade da Wix.
+ * Tentar de novo mais tarde pode dar certo; qualquer outra recusa é a
+ * resposta da Wix ao pedido.
+ */
+export function isTransientWixFailure(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  return (
+    error instanceof WixApiError &&
+    (error.status === HTTP_TOO_MANY_REQUESTS || error.status >= HTTP_SERVER_ERROR)
+  );
+}
+
 /** Margem antes do vencimento em que o token já é tratado como vencido. */
 const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 
@@ -114,15 +131,13 @@ let pendingToken: Promise<string> | null = null;
 
 /**
  * Token de acesso bruto do cliente atual (visitante ou membro), renovado
- * quando preciso. Exportado porque `components/admin-gate.tsx` manda esse
- * token pro servidor num header `Authorization` — o servidor não tem acesso
- * ao `localStorage`.
+ * quando preciso.
  *
  * Requisições concorrentes compartilham a mesma renovação (`pendingToken`):
  * sem isso cada uma renovaria por conta própria e, se a Wix girar o refresh
  * token, a que perdesse a corrida rebaixaria a sessão pra visitante.
  */
-export function getAccessToken(): Promise<string> {
+function getAccessToken(): Promise<string> {
   const cached = loadToken();
   if (cached && cached.expiresAt > Date.now() + TOKEN_EXPIRY_MARGIN_MS) {
     return Promise.resolve(cached.accessToken);
@@ -141,23 +156,20 @@ async function renewToken(cached: StoredToken | null): Promise<string> {
         grantType: "refresh_token",
         refreshToken: cached.refreshToken,
       });
-      const withRole: StoredToken = { ...refreshed, role: cached.role || "visitor" };
-      saveToken(withRole);
-      return withRole.accessToken;
+      saveToken({ ...refreshed, role: cached.role });
+      return refreshed.accessToken;
     } catch (e) {
-      // Falha de rede (`TypeError` do fetch) ou 5xx não diz nada sobre a
-      // sessão: propaga, pra não deslogar um membro por causa de uma
-      // oscilação. Qualquer outra — o endpoint recusou o refresh token (4xx)
-      // ou respondeu algo que não é um token — significa que esta sessão
-      // não tem mais como ser renovada, e o cliente recomeça como visitante.
-      const isTransient = e instanceof TypeError || (e instanceof WixApiError && e.status >= 500);
-      if (isTransient) throw e;
+      // Falha transitória não diz nada sobre a sessão: propaga, pra não
+      // deslogar um membro por causa de uma oscilação. Qualquer outra — o
+      // endpoint recusou o refresh token (4xx) ou respondeu algo que não é um
+      // token — significa que esta sessão não tem mais como ser renovada, e o
+      // cliente recomeça como visitante.
+      if (isTransientWixFailure(e)) throw e;
     }
   }
   const fresh = await mintToken({ clientId: WIX_CLIENT_ID, grantType: "anonymous" });
-  const withRole: StoredToken = { ...fresh, role: "visitor" };
-  saveToken(withRole);
-  return withRole.accessToken;
+  saveToken({ ...fresh, role: "visitor" });
+  return fresh.accessToken;
 }
 
 /** Resposta não-2xx da Wix. `body` é o JSON de erro quando há um, senão o
@@ -222,4 +234,20 @@ export async function wixApiRequest(path: string, options: RequestOptions = {}):
   if (!res.ok) throw await WixApiError.fromResponse(res);
   if (res.status === 204) return undefined;
   return await res.json();
+}
+
+/** Recorte da resposta de uma Redirect Session: a URL para onde mandar o
+ * navegador. */
+const redirectSessionResponseSchema = z.object({
+  redirectSession: z.object({ fullUrl: z.string().min(1) }),
+});
+
+/**
+ * Cria uma Redirect Session da Wix — login, logout ou pagamento, conforme o
+ * `body` — e devolve a URL da página hospedada pela Wix. Resposta sem a URL
+ * lança.
+ */
+export async function requestRedirectUrl(body: Record<string, unknown>): Promise<string> {
+  const res = await wixApiRequest(REDIRECT_SESSION_PATH, { body });
+  return redirectSessionResponseSchema.parse(res).redirectSession.fullUrl;
 }

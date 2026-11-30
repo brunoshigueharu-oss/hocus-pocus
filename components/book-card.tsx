@@ -3,14 +3,24 @@
 import { useRef } from "react";
 import Link from "next/link";
 
-import type { Book } from "@/lib/data/schemas";
+import type { Book, BookStatus } from "@/lib/data/schemas";
 import { formatPrice } from "@/lib/format-price";
-import { BookCover, type BookCoverHandle } from "./book-cover";
+import { CoverFrame } from "./book-cover/cover-frame";
+import { HoverCoverVideo, type HoverCoverVideoHandle } from "./book-cover/hover-cover-video";
 import { BookStatusBadge } from "./book-status-badge";
 import { LanguageFlag } from "./language-flag";
 
 type BookCardProps = {
   book: Book;
+};
+
+/** Na grade, "disponível" é o estado normal e não ganha selo: o badge só
+ * aparece para o que foge dele. Tabela, e não comparação solta, para um
+ * status novo obrigar a decidir aqui também. */
+const SHOWS_STATUS_BADGE: Record<BookStatus, boolean> = {
+  disponivel: false,
+  "pre-venda": true,
+  esgotado: true,
 };
 
 /**
@@ -23,10 +33,10 @@ type BookCardProps = {
  * Esse mesmo link esticado fica por cima do vídeo da capa na pilha de
  * empilhamento, então o hover precisa ser detectado aqui no `<article>` (que
  * o recebe normalmente, por ser ancestral do link) e repassado ao vídeo via
- * ref — o próprio `BookCover` nunca veria o mouseenter/mouseleave.
+ * ref — o próprio `HoverCoverVideo` nunca veria o mouseenter/mouseleave.
  */
 export function BookCard({ book }: BookCardProps) {
-  const coverRef = useRef<BookCoverHandle>(null);
+  const coverRef = useRef<HoverCoverVideoHandle>(null);
 
   return (
     <article
@@ -36,12 +46,9 @@ export function BookCard({ book }: BookCardProps) {
       onFocus={() => coverRef.current?.play()}
       onBlur={() => coverRef.current?.pause()}
     >
-      <BookCover
-        ref={coverRef}
-        title={book.title}
-        alt={book.coverAlt}
-        video={book.coverVideo}
-      />
+      <CoverFrame title={book.title} alt={book.coverAlt} video={book.coverVideo}>
+        {(video) => <HoverCoverVideo ref={coverRef} video={video} />}
+      </CoverFrame>
 
       <div className="mt-4 flex flex-1 flex-col items-center text-center">
         <span className="font-serif text-xs italic uppercase tracking-[0.1em] text-muted-foreground">
@@ -55,7 +62,7 @@ export function BookCard({ book }: BookCardProps) {
           >
             {book.title}
             {book.languageFlag ? (
-              <LanguageFlag flag={book.languageFlag} locale={book.locale} className="h-[0.6em]" />
+              <LanguageFlag flag={book.languageFlag} className="h-[0.6em]" />
             ) : null}
           </Link>
         </h3>
@@ -70,9 +77,7 @@ export function BookCard({ book }: BookCardProps) {
           <span className="font-mono text-sm text-foreground tabular-nums">
             {formatPrice(book.price.amount)}
           </span>
-          {book.status !== "disponivel" ? (
-            <BookStatusBadge status={book.status} locale={book.locale} />
-          ) : null}
+          {SHOWS_STATUS_BADGE[book.status] ? <BookStatusBadge status={book.status} /> : null}
         </div>
       </div>
     </article>

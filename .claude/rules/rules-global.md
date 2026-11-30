@@ -28,4 +28,4 @@ app/<rota>/
 
 ## Testes
 
-- Jest + React Testing Library, um arquivo por vez: `npm run test -- NomeDoArquivo`.
+- Vitest + jsdom (render com `react-dom/client` + `act`), um arquivo por vez: `npm run test -- caminho/do/arquivo`.

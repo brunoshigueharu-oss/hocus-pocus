@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { Menu, X } from "lucide-react";
 
 import { useCart } from "@/lib/cart/cart-context";
-import { NAV_LINKS } from "@/lib/nav-links";
+import { getAccountHref, NAV_LINKS } from "@/lib/nav-links";
+import { useMember } from "@/lib/wix/member-context";
 import { SignOutButton } from "./sign-out-button";
 import { NavLink } from "./nav-link";
 
@@ -19,40 +20,41 @@ const PANEL_LINK_CLASS =
  * aberto por cima da página nova depois de uma navegação client-side. Aqui o
  * estado é fechado no clique do link, então a navegação sempre limpa o menu.
  */
-export function MobileNav({ isAuthenticated }: { isAuthenticated: boolean }) {
+export function MobileNav() {
   const [isOpen, setIsOpen] = useState(false);
 
   const { itemCount } = useCart();
+  const { status } = useMember();
+  const isMember = status.state === "member";
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
 
-  function handleClose() {
-    if (panelRef.current?.contains(document.activeElement)) {
+  /** Fecha o painel devolvendo o foco ao botão do menu: sempre (Esc), ou só
+   *  quando o foco estava dentro do painel — senão ele cairia num elemento
+   *  que acabou de ficar invisível. */
+  const close = useCallback((restoreFocus: "always" | "if-inside") => {
+    if (restoreFocus === "always" || panelRef.current?.contains(document.activeElement)) {
       triggerRef.current?.focus({ preventScroll: true });
     }
     setIsOpen(false);
-  }
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
 
     function dismissOutside(event: PointerEvent) {
+      // Devolve o foco antes de a ação padrão do ponteiro focar o alvo.
       if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
-        // Restore focus before the pointer's default action focuses its target.
-        if (panelRef.current?.contains(document.activeElement)) {
-          triggerRef.current?.focus({ preventScroll: true });
-        }
-        setIsOpen(false);
+        close("if-inside");
       }
     }
 
     function dismissOnEscape(event: globalThis.KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        triggerRef.current?.focus({ preventScroll: true });
-        setIsOpen(false);
+        close("always");
       }
     }
 
@@ -62,7 +64,7 @@ export function MobileNav({ isAuthenticated }: { isAuthenticated: boolean }) {
       document.removeEventListener("pointerdown", dismissOutside);
       document.removeEventListener("keydown", dismissOnEscape);
     };
-  }, [isOpen]);
+  }, [isOpen, close]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
@@ -116,7 +118,7 @@ export function MobileNav({ isAuthenticated }: { isAuthenticated: boolean }) {
         inert={!isOpen}
         aria-hidden={!isOpen}
         onClick={(event) => {
-          if ((event.target as HTMLElement).closest("a, button")) handleClose();
+          if (event.target instanceof Element && event.target.closest("a, button")) close("if-inside");
         }}
         aria-label="Navegação (menu)"
         className={`absolute right-0 top-12 flex w-48 origin-top-right flex-col gap-1 rounded-lg border border-border bg-card p-2 shadow-lg transition-[opacity,scale,visibility] duration-150 ease-out motion-reduce:transition-none ${isOpen ? "visible scale-100 opacity-100" : "pointer-events-none invisible scale-95 opacity-0"}`}
@@ -139,13 +141,13 @@ export function MobileNav({ isAuthenticated }: { isAuthenticated: boolean }) {
           Carrinho ({itemCount})
         </NavLink>
         <NavLink
-          href={isAuthenticated ? "/perfil" : "/login"}
+          href={getAccountHref(isMember)}
           className={PANEL_LINK_CLASS}
           activeClassName="bg-muted text-primary"
         >
           Minha conta
         </NavLink>
-        {isAuthenticated ? (
+        {isMember ? (
           <SignOutButton className={`w-full text-left ${PANEL_LINK_CLASS}`}>
             Sair
           </SignOutButton>

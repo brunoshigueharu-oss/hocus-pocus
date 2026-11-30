@@ -1,4 +1,4 @@
-import { BOOKS_BY_SLUG, BOOKS_BY_UNIVERSE, PUBLISHED_BOOKS } from "@/lib/data/books";
+import { BOOKS_BY_SLUG, CATALOG_BOOKS, PAGE_BOOKS, getBookBySlugOrThrow } from "@/lib/data/books";
 import { COMBOS } from "@/lib/data/combos";
 import type { Book, Combo, Universe, UniverseFamilyCover } from "@/lib/data/schemas";
 import { UNIVERSES_BY_SLUG } from "@/lib/data/universes";
@@ -16,7 +16,7 @@ export type BookDetail = {
  */
 export async function getBookBySlug(slug: string): Promise<BookDetail | undefined> {
   const book = BOOKS_BY_SLUG.get(slug);
-  if (!book || !book.published) {
+  if (!book || book.visibility === "hidden") {
     return undefined;
   }
 
@@ -45,12 +45,10 @@ function getTitleSlug(book: Book): string {
 export async function getRelatedBooks(book: Book, universe: Universe): Promise<readonly Book[]> {
   if (universe.family) return [];
 
-  const sameUniverse = BOOKS_BY_UNIVERSE.get(book.universeSlug) ?? [];
-  return sameUniverse.filter(
+  return CATALOG_BOOKS.filter(
     (candidate) =>
-      getTitleSlug(candidate) !== getTitleSlug(book) &&
-      candidate.published &&
-      candidate.catalogVisible,
+      candidate.universeSlug === book.universeSlug &&
+      getTitleSlug(candidate) !== getTitleSlug(book),
   );
 }
 
@@ -83,7 +81,7 @@ export async function getCompareEditionBaseBook(book: Book): Promise<Book | unde
 
 /** Alimenta `generateStaticParams` — todas as páginas de livro são estáticas. */
 export function getAllBookSlugs(): readonly string[] {
-  return PUBLISHED_BOOKS.map((book) => book.slug);
+  return PAGE_BOOKS.map((book) => book.slug);
 }
 
 export type ResolvedCombo = {
@@ -103,9 +101,8 @@ export async function getCombosForBook(book: Book): Promise<readonly ResolvedCom
   return COMBOS.filter((combo) => combo.showOnBookSlugs.includes(book.slug)).map(
     (combo) => ({
       combo,
-      books: combo.bookSlugs
-        // `COMBOS` já validou no boot que todo slug do kit existe.
-        .flatMap((slug) => BOOKS_BY_SLUG.get(slug) ?? []),
+      // `COMBOS` já validou no boot que todo slug do kit existe.
+      books: combo.bookSlugs.map(getBookBySlugOrThrow),
     }),
   );
 }

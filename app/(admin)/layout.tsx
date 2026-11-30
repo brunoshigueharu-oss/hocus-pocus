@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 
-import { AdminGate } from "@/components/admin-gate";
-
 export const metadata: Metadata = {
   title: { template: "%s | Admin", default: "Admin" },
   robots: { index: false, follow: false },
@@ -17,7 +15,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </header>
 
       <main id="main-content" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <AdminGate>{children}</AdminGate>
+        {children}
       </main>
     </div>
   );

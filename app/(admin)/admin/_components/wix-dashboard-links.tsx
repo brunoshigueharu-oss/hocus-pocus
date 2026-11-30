@@ -18,9 +18,8 @@ const WIX_DASHBOARD_LINKS = [
 
 /** Só links estáticos pro dashboard nativo da Wix — pedidos e métricas já são
  * gerenciados lá (com ações que este site não replica: marcar como enviado,
- * reembolsar, etc). Requer login de conta Wix; o `AdminGate` do site apenas
- * evita mostrar os links pra quem não é admin do site, não substitui o login
- * da Wix, que é quem de fato protege o painel deles. */
+ * reembolsar, etc). Os links não são segredo: quem protege o painel é o login
+ * de conta Wix que ele exige. */
 export function WixDashboardLinks() {
   return (
     <div className="flex flex-col gap-6">

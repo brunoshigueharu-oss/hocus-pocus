@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Star, Truck } from "lucide-react";
 
 import { AddToCartButton } from "@/components/add-to-cart-button";
-import { BookCover } from "@/components/book-cover";
+import { CoverFrame } from "@/components/book-cover/cover-frame";
+import { StillCoverVideo } from "@/components/book-cover/still-cover-video";
 import type { Book, Combo } from "@/lib/data/schemas";
 import { formatPrice } from "@/lib/format-price";
 
@@ -18,8 +19,6 @@ type ComboBannerProps = {
    *  (ver `combos-section.tsx`). O palco roda entre elas; vazio quando
    *  nenhum livro do kit tem faixa. */
   videoSrcs: readonly string[];
-  /** Posição deste banner no carousel de combos. */
-  slideIndex: number;
 };
 
 /**
@@ -27,14 +26,14 @@ type ComboBannerProps = {
  * esquerda e o painel branco da oferta (o que vem no kit, preço e CTA) à
  * direita — empilha no mobile, vídeo primeiro.
  */
-export function ComboBanner({ combo, books, videoSrcs, slideIndex }: ComboBannerProps) {
+export function ComboBanner({ combo, books, videoSrcs }: ComboBannerProps) {
   return (
     // Fundo da seção e painel da oferta são os dois brancos, então quem
     // recorta o banner é a `border-border` bege — o `ring-foreground/10` do
     // padrão de Card é escuro demais pra ficar rente ao vídeo e claro demais
     // pra segurar o painel, e some contra o branco da seção.
     <div className="grid overflow-hidden rounded-[28px] border border-border shadow-lg shadow-foreground/10 lg:grid-cols-[3fr_2fr]">
-      <ComboStage combo={combo} videoSrcs={videoSrcs} slideIndex={slideIndex} />
+      <ComboStage combo={combo} videoSrcs={videoSrcs} />
       <ComboOffer combo={combo} books={books} />
     </div>
   );
@@ -47,16 +46,18 @@ export function ComboBanner({ combo, books, videoSrcs, slideIndex }: ComboBanner
  * qualquer frame.
  *
  * Sem nenhuma faixa no kit, cai na arte dedicada do combo (`combo.image`) e,
- * sem ela, no marrom sólido — o título branco funciona nos três casos.
+ * sem ela, no marrom sólido — o título branco funciona nos três casos. Quem
+ * decide quanto tempo o banner fica em cena é o `CombosCarousel`: o rodízio
+ * de faixas avisa quando acabou; sem faixa, vale o tempo de slide parado.
  */
-function ComboStage({ combo, videoSrcs, slideIndex }: Omit<ComboBannerProps, "books">) {
+function ComboStage({ combo, videoSrcs }: Omit<ComboBannerProps, "books">) {
   return (
     // No mobile a altura é só dessa faixa (o painel vem embaixo), e o título
     // de combo mais longo ocupa três linhas — daí o piso mais alto que o
     // `min-h-64` que bastaria para o vídeo sozinho.
     <div className="relative min-h-72 overflow-hidden bg-primary sm:min-h-80 lg:min-h-[26rem]">
       {videoSrcs.length > 0 ? (
-        <ComboVideoRotator srcs={videoSrcs} slideIndex={slideIndex} />
+        <ComboVideoRotator srcs={videoSrcs} />
       ) : combo.image ? (
         <Image
           src={combo.image.src}
@@ -147,19 +148,21 @@ function ComboOffer({ combo, books }: Pick<ComboBannerProps, "combo" | "books">)
  *  fica clicável, mas com uma única parada de tabulação, e o leitor de tela
  *  anuncia o link pelo título, não pela descrição da capa.
  *
- *  A capa continua parada no frame frontal (`still`) — aqui ela é referência
- *  visual do item da lista, não o objeto em destaque —, mas o `group` liga o
- *  zoom de hover/foco do BookCover, que é o sinal de que dá pra clicar. */
+ *  A capa continua parada no frame frontal (`StillCoverVideo`) — aqui ela é
+ *  referência visual do item da lista, não o objeto em destaque —, mas o
+ *  `group` liga o zoom de hover/foco do `CoverFrame`, que é o sinal de que dá
+ *  pra clicar. */
 function ComboBookRow({ book }: { book: Book }) {
   return (
     <li className="group relative flex items-center gap-3">
-      <BookCover
+      <CoverFrame
         title={book.title}
         alt={book.coverAlt}
         video={book.coverVideo}
-        mode="still"
         className="w-12 shrink-0 sm:w-14"
-      />
+      >
+        {(video) => <StillCoverVideo video={video} />}
+      </CoverFrame>
       <div className="min-w-0">
         <p className="font-display text-sm leading-snug font-semibold text-foreground">
           <Link

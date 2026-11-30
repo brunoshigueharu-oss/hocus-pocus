@@ -13,23 +13,21 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormStatus, type FormResult } from "@/components/form-status";
-import { WixApiError } from "@/lib/wix/client";
 import { sendPasswordResetEmail } from "@/lib/wix/members-auth";
 import { esqueciSenhaSchema, type EsqueciSenhaInput } from "../_lib/esqueci-senha-schema";
 
-const HTTP_TOO_MANY_REQUESTS = 429;
-const HTTP_SERVER_ERROR = 500;
+/** A mesma resposta para pedido aceito e para conta inexistente: não revela se
+ * o e-mail tem cadastro (`sendPasswordResetEmail` já engole as recusas que
+ * dependem da conta). */
+const REQUEST_ACCEPTED: FormResult = {
+  ok: true,
+  message: "Se esse e-mail tiver cadastro, enviamos um link para redefinir a senha.",
+};
 
-/**
- * Falha que não depende de qual e-mail foi digitado — sem resposta do Wix
- * (rede fora, token não emitido), instabilidade do servidor ou limite de
- * requisições. Só essas podem aparecer como erro: as demais recusas (4xx)
- * podem variar conforme a conta existir ou não, e mostrá-las revelaria isso.
- */
-function isOperationalFailure(error: unknown): boolean {
-  if (!(error instanceof WixApiError)) return true;
-  return error.status === HTTP_TOO_MANY_REQUESTS || error.status >= HTTP_SERVER_ERROR;
-}
+const REQUEST_FAILED: FormResult = {
+  ok: false,
+  message: "Não foi possível concluir o pedido agora. Tente novamente em instantes.",
+};
 
 export function EsqueciSenhaForm() {
   const [result, setResult] = useState<FormResult | null>(null);
@@ -43,26 +41,17 @@ export function EsqueciSenhaForm() {
     defaultValues: { email: "" },
   });
 
-  async function onSubmit(values: EsqueciSenhaInput) {
+  async function onSubmit({ email }: EsqueciSenhaInput) {
     // Limpa o resultado anterior: uma confirmação antiga não pode ficar na
     // tela enquanto o novo pedido ainda não terminou.
     setResult(null);
-    const redirectUri = `${window.location.origin}/atualizar-senha`;
     try {
-      await sendPasswordResetEmail(values.email, redirectUri);
-    } catch (e) {
-      // Logado pra debug (allow-list de redirect, chave errada, etc.) sem vazar nada ao usuário.
-      console.error(e);
-      if (isOperationalFailure(e)) {
-        setResult({
-          ok: false,
-          message: "Não foi possível concluir o pedido agora. Tente novamente em instantes.",
-        });
-        return;
-      }
+      await sendPasswordResetEmail(email, `${window.location.origin}/atualizar-senha`);
+      setResult(REQUEST_ACCEPTED);
+    } catch (error) {
+      console.error(error);
+      setResult(REQUEST_FAILED);
     }
-    // Mesma mensagem para pedido aceito e para recusa do Wix — não revela se o e-mail existe.
-    setResult({ ok: true, message: "Se esse e-mail tiver cadastro, enviamos um link para redefinir a senha." });
   }
 
   return (

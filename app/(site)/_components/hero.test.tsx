@@ -5,12 +5,15 @@ import { createRoot } from "react-dom/client";
 import type { HomeBanner } from "@/lib/data/schemas";
 import { Hero } from "./hero";
 
-const BANNERS: HomeBanner[] = ["um", "dois", "tres"].map((slug) => ({
-  slug,
-  videoSrc: `/videos/${slug}.mp4`,
-  href: `/catalogo/${slug}`,
-  label: slug,
-}));
+function makeBanners(names: readonly string[]): HomeBanner[] {
+  return names.map((name) => ({
+    videoSrc: `/videos/${name}.mp4`,
+    href: `/catalogo/${name}`,
+    label: name,
+  }));
+}
+
+const BANNERS = makeBanners(["um", "dois", "tres"]);
 
 const AUTOPLAY_MS = 4000;
 /** Folga para os dois `requestAnimationFrame` que põem o banner novo em cena. */
@@ -34,9 +37,16 @@ async function tick(ms: number) {
   });
 }
 
-async function mount() {
+async function mount(banners: readonly HomeBanner[] = BANNERS) {
   root = createRoot(container);
-  await act(async () => root.render(<Hero banners={BANNERS} />));
+  await act(async () => root.render(<Hero banners={banners} />));
+}
+
+/** O primeiro vídeo começou a tocar — é a partir daí que os vizinhos montam. */
+async function startPlayback() {
+  await act(async () => {
+    container.querySelector("video")!.dispatchEvent(new Event("playing"));
+  });
 }
 
 beforeEach(() => {
@@ -138,5 +148,30 @@ describe("Hero", () => {
   it("não tem botão de pausa", async () => {
     await mount();
     expect(button("Pausar banners")).toBeNull();
+  });
+
+  it("com 4 banners ou mais deixa os dois vizinhos montados nas bordas", async () => {
+    await mount(makeBanners(["um", "dois", "tres", "quatro"]));
+    await startPlayback();
+    expect(container.querySelectorAll("video")).toHaveLength(3);
+  });
+
+  it("com 3 banners não monta vizinhos, e a troca ainda desliza para o próximo", async () => {
+    await mount();
+    await startPlayback();
+    expect(container.querySelectorAll("video")).toHaveLength(1);
+
+    await act(async () => button("Próximo slide").click());
+    await tick(0);
+    expect(activeBanner()).toBe("Ver dois");
+  });
+
+  it("com 2 banners, voltar também traz o outro banner", async () => {
+    await mount(makeBanners(["um", "dois"]));
+    await startPlayback();
+
+    await act(async () => button("Slide anterior").click());
+    await tick(0);
+    expect(activeBanner()).toBe("Ver dois");
   });
 });

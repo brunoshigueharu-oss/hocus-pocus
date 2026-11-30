@@ -1,14 +1,16 @@
-import { BookPurchaseAction } from "@/components/book-purchase-action";
-import { isPurchasable } from "@/lib/data/book-availability";
 import type { Book, Campaign } from "@/lib/data/schemas";
 
+import { CampaignCta } from "./campaign-cta";
 import { CampaignPagesGallery } from "./campaign-pages-gallery";
 
 type CampaignGallerySectionProps = {
   campaign: Campaign;
-  primaryBook: Book | undefined;
+  /** Título principal da campanha. */
+  book: Book;
   /** Ver `gallery` em `get-campaign.ts`. Vazia, a seção some. */
   gallery: NonNullable<Campaign["gallery"]>;
+  /** Ver `canBuyBook` em `get-campaign.ts`. */
+  canBuyBook: boolean;
 };
 
 /**
@@ -16,7 +18,7 @@ type CampaignGallerySectionProps = {
  * (`galleryIntro` — a construção de mundo da obra), a fileira de páginas do
  * miolo e, fechando, o CTA de compra.
  */
-export function CampaignGallerySection({ campaign, primaryBook, gallery }: CampaignGallerySectionProps) {
+export function CampaignGallerySection({ campaign, book, gallery, canBuyBook }: CampaignGallerySectionProps) {
   if (gallery.length === 0) {
     return null;
   }
@@ -61,12 +63,13 @@ export function CampaignGallerySection({ campaign, primaryBook, gallery }: Campa
             de compra acontece — sem isso a única maneira de reservar era
             voltar ao topo da página. Mesmo rótulo (`ctaLabel`) e mesmo
             botão da vitrine, então os dois botões somam no
-            mesmo item do carrinho. Fora da tiragem não aparece nada: o
-            aviso de esgotado já está na vitrine e repeti-lo aqui só
+            mesmo item do carrinho. Quando o título não pode ir ao carrinho
+            (campanha encerrada, esgotado ou ainda sem produto na Wix) não
+            aparece nada: o aviso já está na vitrine e repeti-lo aqui só
             encerraria a seção com uma negativa. */}
-        {primaryBook && isPurchasable(primaryBook.status) ? (
+        {canBuyBook ? (
           <div className="mt-4 flex justify-center">
-            <BookPurchaseAction book={primaryBook} label={campaign.ctaLabel} />
+            <CampaignCta book={book} label={campaign.ctaLabel} isClosed={false} />
           </div>
         ) : null}
       </div>

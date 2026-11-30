@@ -1,5 +1,3 @@
-import { PRIMARY_CONTACT_EMAIL } from "@/lib/data/contact";
-
 import type { ContactInput } from "./contact-schema";
 
 export type ContactMessage = Omit<ContactInput, "website">;
@@ -18,6 +16,3 @@ export type ContactDelivery = (message: ContactMessage) => Promise<void>;
  * implementar.
  */
 export const contactDelivery: ContactDelivery | null = null;
-
-/** Canal real para onde encaminhar quem não conseguiu usar o formulário. */
-export const CONTACT_FALLBACK_EMAIL = PRIMARY_CONTACT_EMAIL;

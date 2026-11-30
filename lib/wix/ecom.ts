@@ -5,7 +5,7 @@
 // partir de Server Action/Route Handler.
 import { z } from "zod";
 
-import { redirectSessionResponseSchema, wixApiRequest, WixApiError } from "./client";
+import { requestRedirectUrl, wixApiRequest, WixApiError } from "./client";
 import { WIX_STORES_APP_ID } from "./config";
 
 export type WixLineItemInput = { catalogItemId: string; quantity: number };
@@ -59,42 +59,34 @@ export async function createCheckoutFromCart(shippingAddress: WixAddress): Promi
   return checkoutId;
 }
 
-/** Redireciona o browser pra página de pagamento hospedada pela Wix — mesma
- * Redirect Session API de lib/wix/members-auth.ts, com payload `ecomCheckout`
- * em vez de `auth`. `thankYouPageUrl` recebe `?orderId=` quando o
+/** Redireciona o browser pra página de pagamento hospedada pela Wix — a mesma
+ * Redirect Session do login e do logout (`requestRedirectUrl`), com payload
+ * `ecomCheckout`. `thankYouPageUrl` recebe `?orderId=` quando o
  * pagamento é concluído; `postFlowUrl` é o fallback se for abandonado. O
  * `orderId` da URL não é prova de pagamento — confirme com `getPlacedOrder`. */
 export async function redirectToCheckoutPayment(
   checkoutId: string,
   callbacks: { thankYouPageUrl: string; postFlowUrl: string },
 ): Promise<void> {
-  const res = await wixApiRequest("/_api/redirects-api/v1/redirect-session", {
-    body: { ecomCheckout: { checkoutId }, callbacks },
-  });
-  const fullUrl = redirectSessionResponseSchema.parse(res).redirectSession?.fullUrl;
-  if (!fullUrl) throw new Error("Wix não retornou a URL de pagamento.");
-  window.location.href = fullUrl;
+  window.location.href = await requestRedirectUrl({ ecomCheckout: { checkoutId }, callbacks });
 }
 
-const placedOrderResponseSchema = z.object({
-  order: z
-    .object({
-      checkoutId: z.string().optional(),
-      number: z.union([z.string(), z.number()]).optional(),
-      status: z.enum(["INITIALIZED", "APPROVED", "CANCELED", "PENDING", "REJECTED"]).optional().catch(undefined),
-    })
-    .optional(),
-});
+const orderStatusSchema = z.enum(["INITIALIZED", "APPROVED", "CANCELED", "PENDING", "REJECTED"]);
+export type WixOrderStatus = z.infer<typeof orderStatusSchema>;
 
 /** O que a confirmação precisa saber de um pedido — recorte de `Order` da Wix
  * (GET /ecom/v1/orders/{id}). `checkoutId` liga o pedido ao checkout que o
- * originou; `status` diz se ele foi aprovado. */
-export type WixPlacedOrder = {
-  checkoutId: string | undefined;
-  /** Número exibido ao comprador e no painel da loja. */
-  number: string | undefined;
-  status: "INITIALIZED" | "APPROVED" | "CANCELED" | "PENDING" | "REJECTED" | undefined;
-};
+ * originou; `number` é o exibido ao comprador e no painel da loja; `status`
+ * diz se ele foi aprovado, e fica `undefined` quando vem ausente ou com um
+ * valor que este site não conhece. */
+const placedOrderSchema = z.object({
+  checkoutId: z.string().optional(),
+  number: z.union([z.string(), z.number().transform(String)]).optional(),
+  status: orderStatusSchema.optional().catch(undefined),
+});
+export type WixPlacedOrder = z.infer<typeof placedOrderSchema>;
+
+const placedOrderResponseSchema = z.object({ order: placedOrderSchema.optional() });
 
 /** Status HTTP com que a Wix responde por um pedido que não existe ou não é
  * de quem está perguntando. */
@@ -107,20 +99,14 @@ const ORDER_NOT_ACCESSIBLE_STATUSES = [400, 403, 404];
  * (rede, 5xx, 402) são propagados: não saber não é o mesmo que "não existe".
  */
 export async function getPlacedOrder(orderId: string): Promise<WixPlacedOrder | null> {
-  let res;
+  let res: unknown;
   try {
     res = await wixApiRequest(`/ecom/v1/orders/${encodeURIComponent(orderId)}`, { method: "GET" });
   } catch (e) {
     if (e instanceof WixApiError && ORDER_NOT_ACCESSIBLE_STATUSES.includes(e.status)) return null;
     throw e;
   }
-  const { order } = placedOrderResponseSchema.parse(res);
-  if (!order) return null;
-  return {
-    checkoutId: order.checkoutId,
-    number: order.number === undefined ? undefined : String(order.number),
-    status: order.status,
-  };
+  return placedOrderResponseSchema.parse(res).order ?? null;
 }
 
 /**

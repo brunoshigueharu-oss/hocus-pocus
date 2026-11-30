@@ -25,8 +25,10 @@ navegável pelo histórico) sem exigir JavaScript de cliente.
   Contato.
 - **Perfil** fica fora do menu — é acessado pelo ícone de conta no header, e
   também aparece no menu mobile como "Minha conta".
-- Não há carrinho. A venda é por link externo, por livro (`buyUrl` no
-  schema), então o ícone de carrinho foi removido do header.
+- Carrinho no navegador (`/carrinho`), com checkout e pagamento na Wix
+  (Wix Stores/eCommerce). Cada item vendável aponta para um produto Wix pelo
+  `wixProductId`; sem ele, o botão de compra mostra "Em breve" (ver
+  `lib/data/book-availability.ts`).
 
 ## Camada de dados
 

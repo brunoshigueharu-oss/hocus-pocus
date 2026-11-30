@@ -89,7 +89,7 @@ export function Hero({ banners }: HeroProps) {
       >
         {slides.map(([index, offset]) => (
           <HeroBannerVideo
-            key={banners[index].slug}
+            key={banners[index].videoSrc}
             banner={banners[index]}
             offset={offset}
             isActive={index === activeIndex}

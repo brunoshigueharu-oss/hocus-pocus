@@ -59,3 +59,8 @@
   Next.js 16 renomeou a convenção: arquivo `proxy.ts`, função exportada
   `proxy` (não `middleware`)
 - Imagens externas precisam de domínio autorizado em `next.config.ts` (remotePatterns)
+
+<!-- claude-reflect: learned rules (saved from the band; edit freely) -->
+## Learned rules
+- Design the project structure assuming the paid Wix Studio plan with back-end will be purchased, unless it proves not worth it.
+<!-- end claude-reflect -->

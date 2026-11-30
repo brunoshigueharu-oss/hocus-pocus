@@ -2,29 +2,13 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { GalleryLightbox } from "@/components/gallery/gallery-lightbox";
-import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 
-import {
-  type CarouselApi,
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
+import { GalleryLightbox } from "@/components/gallery/gallery-lightbox";
+import { SnapCarousel } from "@/components/snap-carousel";
+import type { CarouselApi } from "@/components/ui/carousel";
 import type { Campaign } from "@/lib/data/schemas";
-import { cn } from "@/lib/utils";
-import { CarouselDots } from "@/components/carousel-dots";
-import { getSnapLoopOptions, useCarouselSelectedIndex } from "@/components/snap-carousel";
 
 type GalleryImages = NonNullable<Campaign["gallery"]>;
-
-/** Mesmo disco translúcido das setas de carrossel do resto do site
- * (`box-contents-section.tsx`): sobre fundo claro é o `variant="overlay"` do
- * Button (`background/80`), não o `white/8` que o Hero usa sobre vídeo. */
-const NAV_BUTTON_CLASSNAME =
-  "flex size-11 disabled:opacity-40 sm:flex";
 
 /**
  * Fileira horizontal com as páginas do miolo, em carrossel embla — a grade
@@ -52,34 +36,37 @@ const NAV_BUTTON_CLASSNAME =
  *
  * O `py-12` do trilho é o que dá espaço para essa subida e para a sombra: o
  * viewport do embla é `overflow-hidden` e cortaria as duas. Sendo simétrico,
- * ele também mantém as setas centradas na altura das páginas.
+ * ele também mantém as setas centradas na altura das páginas. As setas ficam
+ * à mostra também no telefone, onde só uma página cabe na tela.
  *
  * Carrossel infinito com encaixe: as opções e o porquê de cada uma estão em
- * `getSnapLoopOptions` (`components/snap-carousel.ts`), compartilhadas com a
- * prateleira da Home. Aqui o encaixe importa ainda mais — a página é grande e
- * a fileira é curta, e com `dragFree` um gesto de trackpad parava a fileira
+ * `getSnapLoopOptions` (`components/snap-carousel.tsx`), o padrão do
+ * `SnapCarousel`. Aqui o encaixe importa ainda mais — a página é grande e a
+ * fileira é curta, e com `dragFree` um gesto de trackpad parava a fileira
  * entre duas páginas.
  */
 export function CampaignPagesGallery({ images }: { images: GalleryImages }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const thumbnails = useRef<(HTMLButtonElement | null)[]>([]);
   const [api, setApi] = useState<CarouselApi>();
-  const activeIndex = useCarouselSelectedIndex(api);
-  const [wheelGesturesPlugin] = useState(() => WheelGesturesPlugin());
 
   if (images.length === 0) return null;
 
   return (
     <>
-      <Carousel
-        setApi={setApi}
-        opts={getSnapLoopOptions(images.length)}
-        plugins={[wheelGesturesPlugin]}
-        className="w-full"
-      >
-        <CarouselContent className="-ml-5 cursor-grab py-12 sm:-ml-6 active:cursor-grabbing">
-          {images.map((image, index) => (
-            <CarouselItem key={image.src} className="basis-auto pl-5 sm:pl-6">
+      <SnapCarousel
+        items={images}
+        getKey={(image) => image.src}
+        labels={{
+          previous: "Página anterior",
+          next: "Próxima página",
+          dot: (index) => `Ir para página ${index + 1}`,
+        }}
+        contentClassName="-ml-5 py-12 sm:-ml-6"
+        itemClassName="basis-auto pl-5 sm:pl-6"
+        hasMobileArrows
+        onApi={setApi}
+        renderItem={(image, index) => (
               <button
                 ref={(node) => { thumbnails.current[index] = node; }}
                 type="button"
@@ -102,24 +89,9 @@ export function CampaignPagesGallery({ images }: { images: GalleryImages }) {
                   className="size-full select-none object-contain drop-shadow-xl transition-[transform,filter] duration-300 ease-in-out motion-safe:group-hover:-translate-y-4 motion-safe:group-hover:drop-shadow-2xl motion-reduce:transition-none"
                 />
               </button>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-
-        {images.length > 1 ? (
-          <>
-            <CarouselPrevious variant="overlay" aria-label="Página anterior" className={cn(NAV_BUTTON_CLASSNAME, "left-2 sm:left-4")} />
-            <CarouselNext variant="overlay" aria-label="Próxima página" className={cn(NAV_BUTTON_CLASSNAME, "right-2 sm:right-4")} />
-          </>
-        ) : null}
-      </Carousel>
-
-      <CarouselDots
-        count={images.length}
-        activeIndex={activeIndex}
-        onSelect={(index) => api?.scrollTo(index)}
-        getLabel={(index) => `Ir para página ${index + 1}`}
+        )}
       />
+
       {openIndex !== null ? (
         <GalleryLightbox
           images={images}

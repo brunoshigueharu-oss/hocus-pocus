@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Maximize, Minimize, Moon, Pause, Play, Sun } from "lucide-react";
+import { Maximize, Minimize, Moon, Sun } from "lucide-react";
 
 import { LazyVideo } from "@/components/lazy-video";
 import { MediaControlButton } from "@/components/media-control-button";
+import { PlayPauseButton } from "@/components/play-pause-button";
+import { useVideoStack } from "@/lib/use-video-stack";
 import { cn } from "@/lib/utils";
 
 type VideoBannerLayout = "default" | "hero" | "fullscreen";
@@ -26,7 +28,7 @@ const VIDEO_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
  * duas seções sem virar um segundo hero (`h-56` → `lg:h-96`) — é o que o
  * catálogo usa, entre o card de exemplar avulso e o destaque do universo
  * (`video-banner-section.tsx`). Mesmo padrão mudo/loop/autoplay do vídeo de
- * capa (ver `components/book-cover.tsx`).
+ * capa (ver `components/book-cover-flip.tsx`).
  *
  * `size="hero"` troca a altura fixa pelo mesmo `aspect-[16/9] sm:aspect-
  * [1440/540]` da faixa de abertura da campanha (`campaign-banner.tsx`): é o
@@ -35,7 +37,8 @@ const VIDEO_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
  *
  * Com `nightSrc`, os dois vídeos ficam empilhados e sempre tocando (ambos
  * mudos, custo de decode desprezível numa faixa desse tamanho) — alternar só
- * troca a opacidade, sem recarregar o vídeo nem perder o ponto do loop.
+ * troca a opacidade, sem recarregar o vídeo nem perder o ponto do loop. Por
+ * isso o botão de pausa vale para a pilha inteira (`useVideoStack`).
  */
 export function VideoBanner({
   src,
@@ -51,7 +54,7 @@ export function VideoBanner({
   const [fullscreenError, setFullscreenError] = useState("");
   const dayRef = useRef<HTMLVideoElement>(null);
   const nightRef = useRef<HTMLVideoElement>(null);
-  const [isPlaying, setIsPlaying] = useState(true);
+  const { isPlaying, toggle: handleTogglePlay } = useVideoStack([dayRef, nightRef]);
   const [isNight, setIsNight] = useState(false);
 
   useEffect(() => {
@@ -82,19 +85,6 @@ export function VideoBanner({
     }
   }
 
-  function handleTogglePlay() {
-    const shouldPlay = (isNight ? nightRef.current : dayRef.current)?.paused;
-    for (const ref of [dayRef, nightRef]) {
-      const video = ref.current;
-      if (!video) continue;
-      if (shouldPlay) {
-        void video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-    }
-  }
-
   // A faixa tem três formatos e cada um define, de uma vez, a caixa da seção
   // e o encaixe do vídeo dentro dela.
   const layout = isFullscreen ? "fullscreen" : size;
@@ -119,8 +109,6 @@ export function VideoBanner({
         loop
         muted
         playsInline
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
       />
       {nightSrc ? (
         <LazyVideo
@@ -135,17 +123,11 @@ export function VideoBanner({
         />
       ) : null}
       <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
-        <MediaControlButton
-          onClick={handleTogglePlay}
-          aria-label={isPlaying ? "Pausar vídeo" : "Reproduzir vídeo"}
+        <PlayPauseButton
+          isPlaying={isPlaying}
+          onToggle={handleTogglePlay}
           className="group-hover/video:opacity-80"
-        >
-          {isPlaying ? (
-            <Pause className="size-3.5 fill-current" />
-          ) : (
-            <Play className="size-3.5 fill-current" />
-          )}
-        </MediaControlButton>
+        />
         <MediaControlButton
           onClick={handleToggleFullscreen}
           aria-label={isFullscreen ? "Sair da tela cheia" : "Ampliar vídeo em tela cheia"}

@@ -4,11 +4,10 @@ import { ALCATENA_E_MAZZITELLI } from "./shared";
 export const yanayag = {
   slug: "yanayag",
   title: "Yanayag",
-  published: true,
   // Por enquanto o título só deve aparecer na campanha de lançamento
-  // (/campanhas) — a página do livro segue no ar pro CTA "Ver na loja",
-  // mas some do grid geral do catálogo até a campanha decidir o contrário.
-  catalogVisible: false,
+  // (/campanhas) — a página do livro segue no ar para links diretos, mas
+  // some do grid geral do catálogo até a campanha decidir o contrário.
+  visibility: "unlisted",
   universeSlug: "yanayag",
   author: ALCATENA_E_MAZZITELLI,
   synopsis:

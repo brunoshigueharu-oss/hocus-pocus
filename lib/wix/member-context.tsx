@@ -6,24 +6,40 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { isMember } from "./client";
 import { getCurrentMember, logout as apiLogout, type WixMember } from "./members-auth";
 
-/** Quem está do outro lado. `loading` só existe até a primeira checagem
- * resolver — depois é sempre `anonymous` ou `member`. */
+/**
+ * Quem está do outro lado. `loading` só existe até a primeira checagem
+ * responder. `error`: a checagem falhou (rede, Wix fora do ar) com um token
+ * de membro guardado — não se sabe se há alguém logado, então nada deve
+ * tratar a pessoa como anônima.
+ */
 export type MemberStatus =
   | { state: "loading" }
   | { state: "anonymous" }
-  | { state: "member"; member: WixMember };
+  | { state: "member"; member: WixMember }
+  | { state: "error" };
 
 type MemberContextValue = {
   status: MemberStatus;
+  /** Refaz a checagem; o status só muda quando a resposta chega. Nunca
+   * rejeita: uma falha vira o status `error`. */
   refresh: () => Promise<void>;
   logout: (returnTo?: string) => Promise<void>;
 };
 
 const ANONYMOUS: MemberStatus = { state: "anonymous" };
+const CHECK_FAILED: MemberStatus = { state: "error" };
 
-async function loadStatus(): Promise<MemberStatus> {
-  const member = isMember() ? await getCurrentMember() : null;
-  return member ? { state: "member", member } : ANONYMOUS;
+/** Sem token de membro, a resposta é definitiva: anônimo. Com token, quem
+ * responde é a Wix — e uma falha dela não quer dizer "ninguém logado". */
+async function checkMember(): Promise<MemberStatus> {
+  if (!isMember()) return ANONYMOUS;
+  try {
+    const member = await getCurrentMember();
+    return member ? { state: "member", member } : ANONYMOUS;
+  } catch (error) {
+    console.error(error);
+    return CHECK_FAILED;
+  }
 }
 
 const MemberContext = createContext<MemberContextValue | null>(null);
@@ -32,15 +48,11 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<MemberStatus>({ state: "loading" });
 
   const refresh = useCallback(async () => {
-    setStatus(await loadStatus());
+    setStatus(await checkMember());
   }, []);
 
   useEffect(() => {
-    // Falha na checagem inicial (rede, Wix fora) vira `anonymous`: não há a
-    // quem relatar, e o site segue navegável.
-    loadStatus()
-      .catch(() => ANONYMOUS)
-      .then(setStatus);
+    checkMember().then(setStatus);
   }, []);
 
   const logout = useCallback(async (returnTo?: string) => {

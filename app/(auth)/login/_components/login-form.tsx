@@ -1,7 +1,6 @@
 // app/(auth)/login/_components/login-form.tsx
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,20 +14,21 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { FormStatus, type FormResult } from "@/components/form-status";
+import { FormStatus } from "@/components/form-status";
 import { getSafeRedirect } from "@/lib/safe-redirect";
-import { login, MemberAuthError } from "@/lib/wix/members-auth";
+import { login } from "@/lib/wix/members-auth";
 import { useAuthFlow } from "../../_lib/use-auth-flow";
 import { loginSchema, type LoginInput } from "../_lib/login-schema";
 
 export function LoginForm({ redirectTo }: { redirectTo?: string }) {
-  const [result, setResult] = useState<FormResult | null>(null);
   const router = useRouter();
   // Cadastro interrompido antes do código: o login é o único lugar onde a
   // pessoa reencontra essa etapa, então ela é concluída aqui mesmo.
-  const { advance, interstitial } = useAuthFlow({
+  const { submit, result, interstitial } = useAuthFlow({
     onEntered: () => router.push(getSafeRedirect(redirectTo, window.location.origin, "/perfil")),
     restartLabel: "Voltar ao login",
+    errorMessages: { invalidCredentials: "E-mail ou senha incorretos." },
+    fallbackError: "Não foi possível entrar. Tente novamente.",
   });
 
   const {
@@ -40,18 +40,8 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
     defaultValues: { email: "", password: "" },
   });
 
-  async function onSubmit(values: LoginInput) {
-    setResult(null);
-    try {
-      await advance(await login(values.email, values.password));
-    } catch (e) {
-      if (e instanceof MemberAuthError && e.code === "invalidCredentials") {
-        setResult({ ok: false, message: "E-mail ou senha incorretos." });
-      } else {
-        console.error(e);
-        setResult({ ok: false, message: "Não foi possível entrar. Tente novamente." });
-      }
-    }
+  function onSubmit({ email, password }: LoginInput) {
+    return submit(() => login(email, password));
   }
 
   if (interstitial) return interstitial;

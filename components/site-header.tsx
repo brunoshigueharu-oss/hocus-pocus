@@ -4,6 +4,7 @@ import { NAV_LINKS } from "@/lib/nav-links";
 
 import { CartLink } from "./cart-link";
 import { HeaderAccountLinks } from "./header-account-links";
+import { MobileNav } from "./mobile-nav";
 import { NavLink } from "./nav-link";
 import { Seal } from "./seal";
 import { Wordmark } from "./wordmark";
@@ -40,6 +41,7 @@ export function SiteHeader() {
           <CartLink className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-foreground/5 text-foreground/80 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none md:size-9" />
 
           <HeaderAccountLinks />
+          <MobileNav />
         </div>
       </div>
     </header>

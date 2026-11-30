@@ -75,25 +75,24 @@ export const BOOKS: readonly Book[] = bookSchema
   })
   .parse(RAW_BOOKS);
 
-/** `BOOKS` filtrado para `published !== false` — o que a vitrine pública usa. */
-export const PUBLISHED_BOOKS: readonly Book[] = BOOKS.filter((book) => book.published);
+/** Títulos com página própria no ar (`visibility` diferente de "hidden"). */
+export const PAGE_BOOKS: readonly Book[] = BOOKS.filter((book) => book.visibility !== "hidden");
 
-/** `PUBLISHED_BOOKS` filtrado para `catalogVisible !== false` — a vitrine
- * geral do catálogo (grid e "outros livros do universo"). Título com página
- * própria no ar mas fora daqui só aparece dentro de uma campanha. */
-export const CATALOG_VISIBLE_BOOKS: readonly Book[] = PUBLISHED_BOOKS.filter(
-  (book) => book.catalogVisible,
-);
+/** A vitrine geral: grid do catálogo, "outros livros do universo" e banners
+ * da Home. Título `unlisted` tem página, mas só aparece onde for citado. */
+export const CATALOG_BOOKS: readonly Book[] = BOOKS.filter((book) => book.visibility === "catalog");
 
 export const BOOKS_BY_SLUG: ReadonlyMap<string, Book> = new Map(
   BOOKS.map((book) => [book.slug, book]),
 );
 
-export const BOOKS_BY_UNIVERSE: ReadonlyMap<string, readonly Book[]> = new Map(
-  BOOKS.reduce((groups, book) => {
-    const current = groups.get(book.universeSlug) ?? [];
-    current.push(book);
-    groups.set(book.universeSlug, current);
-    return groups;
-  }, new Map<string, Book[]>()),
-);
+/** Busca por slug que já foi validado no boot (refines acima e nos módulos
+ * que citam livros): lança em vez de devolver `undefined`, para quem chama não
+ * carregar um ramo "livro sumiu" que nunca acontece. */
+export function getBookBySlugOrThrow(slug: string): Book {
+  const book = BOOKS_BY_SLUG.get(slug);
+  if (!book) {
+    throw new Error(`Livro não encontrado em lib/data/books: ${slug}`);
+  }
+  return book;
+}

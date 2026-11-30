@@ -3,8 +3,8 @@ import type { Book, Campaign } from "@/lib/data/schemas";
 
 type CampaignBookDetailsProps = {
   campaign: Campaign;
-  /** Título principal da campanha. Sem ele não há autor nem ficha — a seção some. */
-  book: Book | undefined;
+  /** Título principal da campanha: dele saem autor e ficha técnica. */
+  book: Book;
   isSpecsEstimated: boolean;
 };
 
@@ -24,11 +24,7 @@ type CampaignBookDetailsProps = {
  * rótulo do Figma — "Ficha Técnica Estimada" — só vale enquanto a campanha
  * está aberta; com o livro já publicado, cai no título padrão do `BookSpecs`.
  */
-export function CampaignBookDetails({ campaign, book: primaryBook, isSpecsEstimated }: CampaignBookDetailsProps) {
-  if (!primaryBook) {
-    return null;
-  }
-
+export function CampaignBookDetails({ campaign, book, isSpecsEstimated }: CampaignBookDetailsProps) {
   return (
     <section className="border-t border-border">
       <div className="mx-auto grid max-w-6xl gap-16 px-4 py-20 sm:px-6 lg:grid-cols-2">
@@ -71,13 +67,13 @@ export function CampaignBookDetails({ campaign, book: primaryBook, isSpecsEstima
           <div>
             <h2 className="font-display text-2xl text-foreground sm:text-3xl">Sobre o Autor</h2>
             <p className="mt-2 font-display text-lg text-foreground">
-              {primaryBook.author.name}
+              {book.author.name}
             </p>
-            {primaryBook.author.bio ? (
+            {book.author.bio ? (
               /* `whitespace-pre-line`: a bio vem em parágrafos separados por
                  quebra dupla em `lib/data/books`. */
               <p className="mt-6 whitespace-pre-line font-serif leading-relaxed text-muted-foreground">
-                {primaryBook.author.bio}
+                {book.author.bio}
               </p>
             ) : null}
 
@@ -92,7 +88,7 @@ export function CampaignBookDetails({ campaign, book: primaryBook, isSpecsEstima
           </div>
 
           <BookSpecs
-            book={primaryBook}
+            book={book}
             heading={isSpecsEstimated ? "Ficha Técnica Estimada" : undefined}
           />
         </div>

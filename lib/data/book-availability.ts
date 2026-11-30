@@ -1,42 +1,40 @@
-import type { Book } from "./schemas";
-
-type BookStatus = Book["status"];
-
-/** Fonte única do predicado "esse status permite compra?" — antes reimplementado de forma independente na vitrine, no carrinho e no checkout. */
-export function isSoldOut(status: BookStatus): boolean {
-  return status === "esgotado";
-}
-
-export function isPreOrder(status: BookStatus): boolean {
-  return status === "pre-venda";
-}
-
-export function isInStock(status: BookStatus): boolean {
-  return status === "disponivel";
-}
-
-export function isPurchasable(status: BookStatus): boolean {
-  return !isSoldOut(status);
-}
-
-export type CartAvailability =
-  | { available: true; unavailableReason: null; wixProductId: string }
-  | { available: false; unavailableReason: "esgotado" | "sem-produto-wix"; wixProductId: string | undefined };
+import type { BookStatus } from "./schemas";
 
 /**
- * Disponibilidade pro carrinho/checkout — mais restrita que `isPurchasable`:
- * além do status local, o item só pode seguir pro checkout se também tiver
- * um produto Wix Stores mapeado (`wixProductId`). Usada por
- * `lib/cart/cart-context.tsx` pra book e combo — combo não tem status, então
- * omite `purchasableByStatus` (default `true`). Retorna união discriminada —
- * o `wixProductId` só é `string` (sem `| undefined`) quando `available` é
- * `true`, então quem consome não precisa de type-cast pra montar o pedido.
+ * Política única de "dá pra comprar?" — vitrine, carrinho e checkout leem
+ * daqui, em vez de cada um interpretar `status` e `wixProductId` por conta
+ * própria.
+ */
+
+/** O status do título permite compra (pré-venda conta: é uma reserva paga). */
+export function isPurchasable(status: BookStatus): boolean {
+  return status !== "esgotado";
+}
+
+/** Rótulo do botão de compra de um título: pré-venda reserva, o resto compra. */
+export function getPurchaseLabel(status: BookStatus): string {
+  return status === "pre-venda" ? "Reservar" : "Comprar";
+}
+
+export type UnavailableReason = "esgotado" | "sem-produto-wix";
+
+export type CartAvailability =
+  | { available: true; wixProductId: string }
+  | { available: false; unavailableReason: UnavailableReason };
+
+/**
+ * Se um item vendável (livro, combo ou upsell) pode ir para o checkout: além
+ * do status do título, quando houver, precisa de um produto Wix Stores
+ * mapeado (`wixProductId`). Combo não tem status próprio, então omite
+ * `status`. União discriminada: o `wixProductId` só existe — e só como
+ * `string` — quando `available` é `true`, então quem monta o pedido não
+ * precisa de cast.
  */
 export function resolveCartAvailability(
   wixProductId: string | undefined,
-  purchasableByStatus = true,
+  status?: BookStatus,
 ): CartAvailability {
-  if (!purchasableByStatus) return { available: false, unavailableReason: "esgotado", wixProductId };
-  if (!wixProductId) return { available: false, unavailableReason: "sem-produto-wix", wixProductId: undefined };
-  return { available: true, unavailableReason: null, wixProductId };
+  if (status && !isPurchasable(status)) return { available: false, unavailableReason: "esgotado" };
+  if (!wixProductId) return { available: false, unavailableReason: "sem-produto-wix" };
+  return { available: true, wixProductId };
 }

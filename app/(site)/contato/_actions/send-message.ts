@@ -2,12 +2,20 @@
 
 import { z } from "zod";
 
-import { CONTACT_FALLBACK_EMAIL, contactDelivery } from "../_lib/contact-delivery";
+import { PRIMARY_CONTACT_EMAIL } from "@/lib/data/contact";
+
+import { contactDelivery } from "../_lib/contact-delivery";
 import {
   contactSchema,
   type ContactInput,
   type ContactResult,
 } from "../_lib/contact-schema";
+
+/** Para onde mandar quem não conseguiu usar o formulário — só quando a
+ * editora já tem um endereço publicado (ver `lib/data/contact.ts`). */
+function withFallbackEmail(message: string, fallback: string): string {
+  return PRIMARY_CONTACT_EMAIL ? `${message} ${fallback} ${PRIMARY_CONTACT_EMAIL}.` : `${message}.`;
+}
 
 export async function sendMessage(input: ContactInput): Promise<ContactResult> {
   // Revalidação no servidor: a validação do cliente é conveniência de UX, não
@@ -34,7 +42,10 @@ export async function sendMessage(input: ContactInput): Promise<ContactResult> {
   if (!contactDelivery) {
     return {
       success: false,
-      message: `O formulário está fora do ar e sua mensagem não foi enviada. Escreva para ${CONTACT_FALLBACK_EMAIL}.`,
+      message: withFallbackEmail(
+        "O formulário ainda não está disponível e sua mensagem não foi enviada",
+        "Escreva para",
+      ),
     };
   }
 
@@ -44,7 +55,10 @@ export async function sendMessage(input: ContactInput): Promise<ContactResult> {
     console.error(error);
     return {
       success: false,
-      message: `Não foi possível enviar sua mensagem. Tente novamente ou escreva para ${CONTACT_FALLBACK_EMAIL}.`,
+      message: withFallbackEmail(
+        "Não foi possível enviar sua mensagem. Tente novamente",
+        "ou escreva para",
+      ),
     };
   }
 

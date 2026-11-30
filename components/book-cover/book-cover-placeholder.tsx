@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-import { Seal } from "./seal";
+import { Seal } from "@/components/seal";
 
 /**
  * Capa em CSS para o título que ainda não tem vídeo de capa enviado pela

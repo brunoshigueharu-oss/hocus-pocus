@@ -9,6 +9,16 @@ export type Direction = -1 | 1;
 type Transit = { index: number; direction: Direction };
 
 /**
+ * A partir de quantos banners os dois vizinhos ficam montados nas bordas.
+ * Abaixo disso eles se confundem: com 2 banners os dois vizinhos são o mesmo
+ * (e "voltar" entraria pelo lado errado), com 3 o vizinho de um lado vira o
+ * do outro a cada troca e atravessa a tela inteira no meio do deslize. Nesses
+ * carrosséis curtos toda troca usa o caminho do pulo de bolinha: o banner
+ * nasce parado na borda certa e só então desliza.
+ */
+const MIN_BANNERS_WITH_NEIGHBORS = 4;
+
+/**
  * Máquina de estados do deslize do Hero: qual banner está em cena e quais
  * outros precisam estar montados (e em que borda) para a troca deslizar.
  *
@@ -26,6 +36,7 @@ export function useSlideWindow(total: number): {
   const [entering, setEntering] = useState<Transit | null>(null);
   const [leaving, setLeaving] = useState<Transit | null>(null);
   const [hasStarted, setHasStarted] = useState(false);
+  const keepsNeighborsMounted = hasStarted && total >= MIN_BANNERS_WITH_NEIGHBORS;
 
   const goTo = useCallback(
     (index: number, direction: Direction) => {
@@ -36,18 +47,18 @@ export function useSlideWindow(total: number): {
       // ativo basta, porque os dois mudam de posição e o CSS faz o deslize.
       const isNeighbor =
         target === (activeIndex + 1) % total || target === (activeIndex - 1 + total) % total;
-      if (isNeighbor && hasStarted) {
+      if (isNeighbor && keepsNeighborsMounted) {
         setActiveIndex(target);
         return;
       }
 
-      // Pulo de bolinha (ou antes de o primeiro vídeo rodar, quando ainda não
-      // há vizinhos montados): o destino nasce parado na borda e só vira o
-      // ativo no frame seguinte — senão apareceria direto no lugar, sem
+      // Pulo de bolinha (ou sem vizinhos montados — antes de o primeiro vídeo
+      // rodar, ou num carrossel curto): o destino nasce parado na borda e só
+      // vira o ativo no frame seguinte — senão apareceria direto no lugar, sem
       // deslize nenhum, porque não existiria posição anterior para animar.
       setEntering({ index: target, direction });
     },
-    [activeIndex, hasStarted, total]
+    [activeIndex, keepsNeighborsMounted, total]
   );
 
   useEffect(() => {
@@ -87,7 +98,7 @@ export function useSlideWindow(total: number): {
   // DOM entre renders — mover um vídeo no DOM o faz pausar em alguns
   // navegadores.
   const slideOffsets = new Map<number, SlideOffset>();
-  if (total > 1 && hasStarted) {
+  if (keepsNeighborsMounted) {
     slideOffsets.set((activeIndex - 1 + total) % total, -1);
     slideOffsets.set((activeIndex + 1) % total, 1);
   }

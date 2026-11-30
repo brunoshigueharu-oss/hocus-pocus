@@ -23,8 +23,10 @@ import { CampaignSpecialEdition } from "./_components/campaign-special-edition";
  *
  * Estrutura, seguindo o "campanha-detalhe-desktop" do Figma (node 211:1340):
  *
- *   _data-access/get-campaign.ts   resolve a campanha e o título principal
+ *   _data-access/get-campaign.ts   resolve a campanha, o título principal e
+ *                                  o que a página deriva deles
  *   _lib/funding.ts                cálculo da barra de arrecadação
+ *   _lib/countdown.ts              conta de dias do prazo (pura, testada)
  *   _components/campaign-banner    faixa de abertura (arte ou cor do universo)
  *   _components/campaign-progress  arrecadação, prazo e CTA
  *   _components/campaign-showcase  "Sobre o projeto": a vitrine do exemplar
@@ -40,21 +42,21 @@ import { CampaignSpecialEdition } from "./_components/campaign-special-edition";
  *                                  faixa de vídeo da variante noturna +
  *                                  edição limitada do título, fechando a
  *                                  página (fora do Figma)
+ *   _components/campaign-cta       o botão de compra, igual em toda a página
  *
  * Decisões que valem manter ao evoluir a página:
  *
- * 1. Nada de dado duplicado. Ficha técnica, autor e galeria saem do título
- *    principal (`relatedBookSlugs[0]`) em `lib/data/books`; a campanha só acrescenta
- *    o que é dela — meta, arrecadação, apoiadores e o texto do projeto. Pelo
- *    mesmo motivo a antiga seção "O criador" saiu (2026-09): a bio do autor
- *    agora vive em "Sobre o Autor", dentro do `campaign-book-details`, no mesmo
- *    formato da página de livro — duas vezes a mesma bio na mesma página era
- *    só repetição.
- * 2. Toda seção decide sozinha se renderiza. Campanha de evento não tem meta,
- *    autor sem bio mostra só o nome, e a maioria dos títulos ainda não tem
- *    galeria — o layout precisa fechar em todos esses casos.
- * 3. O contador de dias é o único Client Component (ver `campaign-countdown`):
- *    a página é estática, e uma data calculada no servidor congelaria no build.
+ * 1. Nada de dado duplicado. Ficha técnica, autor, parallax e galeria saem do
+ *    título principal (`campaign.bookSlug`) em `lib/data/books`; a campanha só
+ *    acrescenta o que é dela — meta, arrecadação, apoiadores e o texto do
+ *    projeto. Pelo mesmo motivo a antiga seção "O criador" saiu (2026-09): a
+ *    bio do autor vive em "Sobre o Autor", dentro do `campaign-book-details`,
+ *    no mesmo formato da página de livro.
+ * 2. Toda campanha tem um título principal (o schema exige). As seções
+ *    opcionais decidem sozinhas se renderizam: campanha sem meta não tem
+ *    barra, autor sem bio mostra só o nome, sem galeria a seção some.
+ * 3. A página é estática: o que depende da data de hoje (o contador de dias)
+ *    roda no cliente, e o que decide compra (`status`) é dado explícito.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -69,36 +71,37 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function CampanhasPage() {
   const {
     campaign,
-    primaryBook,
+    book,
     otherBooks,
-    specialEditionBook,
+    specialEdition,
     intro,
     storyParagraphs,
     gallery,
     isSpecsEstimated,
+    isClosed,
+    canBuyBook,
   } = await getCampaign();
 
   return (
     <>
       <CampaignBanner campaign={campaign} />
-      <CampaignProgress campaign={campaign} intro={intro} />
+      <CampaignProgress campaign={campaign} book={book} intro={intro} isClosed={isClosed} />
       <CampaignShowcase
         campaign={campaign}
-        primaryBook={primaryBook}
+        book={book}
         storyParagraphs={storyParagraphs}
+        isClosed={isClosed}
       />
-      <ParallaxSection
-        layers={primaryBook?.parallax ?? []}
-        mobileAnchor={primaryBook?.parallaxMobileAnchor}
-      />
-      <CampaignBookDetails
+      <ParallaxSection layers={book.parallax ?? []} mobileAnchor={book.parallaxMobileAnchor} />
+      <CampaignBookDetails campaign={campaign} book={book} isSpecsEstimated={isSpecsEstimated} />
+      <CampaignGallerySection
         campaign={campaign}
-        book={primaryBook}
-        isSpecsEstimated={isSpecsEstimated}
+        book={book}
+        gallery={gallery}
+        canBuyBook={canBuyBook}
       />
-      <CampaignGallerySection campaign={campaign} primaryBook={primaryBook} gallery={gallery} />
       <CampaignBooks books={otherBooks} />
-      <CampaignSpecialEdition campaign={campaign} book={specialEditionBook} />
+      <CampaignSpecialEdition specialEdition={specialEdition} isClosed={isClosed} />
     </>
   );
 }

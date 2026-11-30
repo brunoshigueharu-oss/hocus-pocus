@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,19 +13,23 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { FormStatus, type FormResult } from "@/components/form-status";
-import { register as wixRegister, MemberAuthError } from "@/lib/wix/members-auth";
+import { FormStatus } from "@/components/form-status";
+import { register as wixRegister } from "@/lib/wix/members-auth";
 import { useAuthFlow } from "../../_lib/use-auth-flow";
 import { cadastroSchema, type CadastroInput } from "../_lib/cadastro-schema";
 
 export function CadastroForm() {
-  const [result, setResult] = useState<FormResult | null>(null);
   const router = useRouter();
-  const { advance, interstitial } = useAuthFlow({
+  const { submit, result, interstitial } = useAuthFlow({
     onEntered: () => router.push("/perfil"),
     // O login retoma a verificação de um cadastro que ficou pela metade.
     onRestart: () => router.push("/login"),
     restartLabel: "Ir para o login",
+    errorMessages: {
+      emailAlreadyExists:
+        "Este e-mail já tem cadastro. Entre com ele; se faltar confirmar o e-mail, você conclui por lá.",
+    },
+    fallbackError: "Não foi possível criar sua conta. Tente novamente.",
   });
 
   const {
@@ -38,18 +41,8 @@ export function CadastroForm() {
     defaultValues: { name: "", email: "", password: "" },
   });
 
-  async function onSubmit(values: CadastroInput) {
-    setResult(null);
-    try {
-      await advance(await wixRegister(values.email, values.password, { nickname: values.name }));
-    } catch (e) {
-      if (e instanceof MemberAuthError && e.code === "emailAlreadyExists") {
-        setResult({ ok: false, message: "Este e-mail já tem cadastro. Entre com ele; se faltar confirmar o e-mail, você conclui por lá." });
-      } else {
-        console.error(e);
-        setResult({ ok: false, message: "Não foi possível criar sua conta. Tente novamente." });
-      }
-    }
+  function onSubmit({ name, email, password }: CadastroInput) {
+    return submit(() => wixRegister(email, password, { nickname: name }));
   }
 
   if (interstitial) return interstitial;

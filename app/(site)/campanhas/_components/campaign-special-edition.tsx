@@ -1,8 +1,9 @@
-import { BookPurchaseAction } from "@/components/book-purchase-action";
 import { BookShowcase } from "@/components/book-showcase";
 import { Badge } from "@/components/ui/badge";
 import { VideoBanner } from "@/components/video-banner";
-import type { Book, Campaign } from "@/lib/data/schemas";
+
+import type { CampaignDetail } from "../_data-access/get-campaign";
+import { CampaignCta } from "./campaign-cta";
 
 /**
  * Edição especial do título da campanha (`campaign.specialEdition`), fechando
@@ -29,17 +30,17 @@ import type { Book, Campaign } from "@/lib/data/schemas";
  * o título não tem o asset.
  */
 export function CampaignSpecialEdition({
-  campaign,
-  book,
+  specialEdition,
+  isClosed,
 }: {
-  campaign: Campaign;
-  book: Book | undefined;
+  specialEdition: CampaignDetail["specialEdition"];
+  isClosed: boolean;
 }) {
-  const { specialEdition } = campaign;
-
-  if (!specialEdition || !book) {
+  if (!specialEdition) {
     return null;
   }
+
+  const { book } = specialEdition;
 
   return (
     <>
@@ -65,7 +66,7 @@ export function CampaignSpecialEdition({
               </div>
 
               <div className="flex flex-wrap items-center gap-5">
-                <BookPurchaseAction book={book} label={specialEdition.ctaLabel} />
+                <CampaignCta book={book} label={specialEdition.ctaLabel} isClosed={isClosed} />
                 <Badge variant="secondary">Tiragem limitada</Badge>
               </div>
             </div>

@@ -13,15 +13,15 @@ type CombosSectionProps = {
  * `lib/data/combos.ts`), então nem todo livro tem um combo que o inclua.
  *
  * Os banners são renderizados aqui, no servidor, e entregues prontos ao
- * carousel — de cliente ficam só a casca do embla, o rodízio das faixas e o
- * risco animado do preço.
+ * carousel — de cliente ficam só a casca do embla (que decide quando cada
+ * banner sai de cena), o rodízio das faixas e o risco animado do preço.
  */
 export function CombosSection({ combos }: CombosSectionProps) {
   if (combos.length === 0) {
     return null;
   }
 
-  const slides: CombosCarouselSlide[] = combos.map(({ combo, books }, slideIndex) => {
+  const slides: CombosCarouselSlide[] = combos.map(({ combo, books }) => {
     // Só as faixas dos livros DO KIT, na ordem de `combo.bookSlugs`: o combo
     // é divulgado também na página de títulos que não fazem parte dele (ver
     // `showOnBookSlugs` em lib/data/combos.ts), e usar a faixa da página
@@ -30,10 +30,7 @@ export function CombosSection({ combos }: CombosSectionProps) {
     const videoSrcs = [...new Set(books.flatMap((kitBook) => kitBook.videoBannerSrc ?? []))];
     return {
       key: combo.slug,
-      hasVideo: videoSrcs.length > 0,
-      content: (
-        <ComboBanner combo={combo} books={books} videoSrcs={videoSrcs} slideIndex={slideIndex} />
-      ),
+      content: <ComboBanner combo={combo} books={books} videoSrcs={videoSrcs} />,
     };
   });
 

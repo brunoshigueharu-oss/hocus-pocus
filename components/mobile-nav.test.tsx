@@ -3,6 +3,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/cart/cart-context", () => ({ useCart: () => ({ itemCount: 3 }) }));
+vi.mock("@/lib/wix/member-context", () => ({
+  useMember: () => ({ status: { state: "member", member: {} } }),
+}));
 vi.mock("./nav-link", () => ({
   NavLink: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a>,
 }));
@@ -22,7 +25,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  act(() => root.render(<MobileNav isAuthenticated />));
+  act(() => root.render(<MobileNav />));
 });
 afterEach(() => {
   act(() => root.unmount());

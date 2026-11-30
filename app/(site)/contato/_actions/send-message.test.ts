@@ -6,10 +6,19 @@ const delivery = vi.hoisted(() => ({
   current: null as ((message: unknown) => Promise<void>) | null,
 }));
 
+const contact = vi.hoisted(() => ({
+  primaryEmail: undefined as string | undefined,
+}));
+
 vi.mock("../_lib/contact-delivery", () => ({
-  CONTACT_FALLBACK_EMAIL: "pedidos@hocuspocus.com.br",
   get contactDelivery() {
     return delivery.current;
+  },
+}));
+
+vi.mock("@/lib/data/contact", () => ({
+  get PRIMARY_CONTACT_EMAIL() {
+    return contact.primaryEmail;
   },
 }));
 
@@ -26,14 +35,24 @@ const VALID: ContactInput = {
 describe("sendMessage", () => {
   beforeEach(() => {
     delivery.current = null;
+    contact.primaryEmail = undefined;
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
-  it("não confirma envio enquanto não há provedor configurado e aponta um canal real", async () => {
+  it("não confirma envio enquanto não há provedor configurado", async () => {
     const result = await sendMessage(VALID);
 
     expect(result.success).toBe(false);
-    expect(result.message).toContain("pedidos@hocuspocus.com.br");
+    expect(result.message).toBe("O formulário ainda não está disponível e sua mensagem não foi enviada.");
+  });
+
+  it("aponta o canal da editora quando há um endereço publicado", async () => {
+    contact.primaryEmail = "pedidos@editora.example";
+
+    const result = await sendMessage(VALID);
+
+    expect(result.success).toBe(false);
+    expect(result.message).toContain("Escreva para pedidos@editora.example.");
   });
 
   it("não entrega dados inválidos ao provedor", async () => {
@@ -62,6 +81,7 @@ describe("sendMessage", () => {
   });
 
   it("não exibe sucesso quando o provedor falha", async () => {
+    contact.primaryEmail = "pedidos@editora.example";
     delivery.current = vi.fn(async () => {
       throw new Error("provider down");
     });
@@ -69,7 +89,9 @@ describe("sendMessage", () => {
     const result = await sendMessage(VALID);
 
     expect(result.success).toBe(false);
-    expect(result.message).toContain("pedidos@hocuspocus.com.br");
+    expect(result.message).toBe(
+      "Não foi possível enviar sua mensagem. Tente novamente ou escreva para pedidos@editora.example.",
+    );
   });
 
   it("descarta envio de bot (honeypot) sem acionar o provedor", async () => {

@@ -175,12 +175,18 @@ function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+type CarouselArrowProps = React.ComponentProps<typeof Button> & {
+  /** Nome da seta para o leitor de tela (ex.: "Página anterior"). */
+  label?: string
+}
+
 function CarouselPrevious({
   className,
   variant = "outline",
   size = "icon-sm",
+  label = "Slide anterior",
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: CarouselArrowProps) {
   const { orientation, scrollPrev, canScrollPrev } = useCarousel()
 
   return (
@@ -200,7 +206,7 @@ function CarouselPrevious({
       {...props}
     >
       <ChevronLeftIcon />
-      <span className="sr-only">Previous slide</span>
+      <span className="sr-only">{label}</span>
     </Button>
   )
 }
@@ -209,8 +215,9 @@ function CarouselNext({
   className,
   variant = "outline",
   size = "icon-sm",
+  label = "Próximo slide",
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: CarouselArrowProps) {
   const { orientation, scrollNext, canScrollNext } = useCarousel()
 
   return (
@@ -230,7 +237,7 @@ function CarouselNext({
       {...props}
     >
       <ChevronRightIcon />
-      <span className="sr-only">Next slide</span>
+      <span className="sr-only">{label}</span>
     </Button>
   )
 }
