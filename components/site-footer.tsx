@@ -1,12 +1,15 @@
 import Link from "next/link";
 
+import { COMPANY, isCompanyComplete } from "@/lib/data/company";
 import { PRIMARY_CONTACT_EMAIL } from "@/lib/data/contact";
+import { ARE_POLICIES_APPROVED } from "@/lib/data/policies";
 import { NAV_LINKS } from "@/lib/nav-links";
 import { Seal } from "./seal";
 import { Wordmark } from "./wordmark";
 
-// Só páginas que existem. Links de ajuda, políticas e redes sociais voltam
-// quando houver destino real para cada um, nunca como link vazio.
+// Só páginas que existem. Links de ajuda e redes sociais voltam quando houver
+// destino real para cada um, nunca como link vazio. As políticas entram quando a
+// editora aprovar o texto (ver `lib/data/policies.ts`).
 const FOOTER_NAV_LINKS = NAV_LINKS.filter((link) => link.inFooter);
 
 export function SiteFooter() {
@@ -39,6 +42,14 @@ export function SiteFooter() {
                   {link.label}
                 </Link>
               ))}
+              {ARE_POLICIES_APPROVED ? (
+                <Link
+                  href="/politicas"
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Políticas da loja
+                </Link>
+              ) : null}
             </nav>
           </div>
 
@@ -65,7 +76,15 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-col items-start justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Hocus Pocus. Todos os direitos reservados.</p>
+          <div className="flex flex-col gap-1">
+            <p>© {new Date().getFullYear()} Hocus Pocus. Todos os direitos reservados.</p>
+            {isCompanyComplete(COMPANY) ? (
+              <p>
+                {COMPANY.legalName}, CNPJ {COMPANY.cnpj}. {COMPANY.address}. Telefone{" "}
+                {COMPANY.phone}.
+              </p>
+            ) : null}
+          </div>
           <div className="flex items-center gap-4">
             <span>Visa</span>
             <span>Mastercard</span>
