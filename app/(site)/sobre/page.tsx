@@ -3,8 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/page-header";
-import { Seal } from "@/components/seal";
+import { buttonVariants } from "@/components/ui/button";
 import { ABOUT } from "@/lib/data/about";
+import { cn } from "@/lib/utils";
+
+import { ArtworkStack } from "./_components/artwork-stack";
 
 export const metadata: Metadata = {
   title: "Sobre",
@@ -21,60 +24,79 @@ export const metadata: Metadata = {
 export default function SobrePage() {
   return (
     <>
-      <PageHeader eyebrow="Sobre" title={ABOUT.title} />
+      <PageHeader eyebrow="Sobre" title={ABOUT.title} intro={ABOUT.subtitle} />
 
-      <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-        <p className="max-w-3xl font-serif text-xl leading-relaxed text-foreground/85 sm:text-2xl">
+      {/* Mesmas colunas dos parceiros abaixo: a pilha alinha com a foto. */}
+      <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[7fr_5fr] lg:gap-6">
+        <p className="font-serif text-xl leading-relaxed text-foreground/85 lg:max-w-[26rem] lg:text-2xl lg:leading-relaxed">
           {ABOUT.lead}
         </p>
 
-        <ul className="mt-16 grid gap-16 border-t border-border pt-16 lg:grid-cols-2">
+        <ArtworkStack artworks={ABOUT.artworks} />
+      </section>
+
+      <section className="border-t border-border">
+        <ul className="mx-auto grid max-w-6xl gap-6 px-4 py-16 sm:px-6 sm:py-20">
           {ABOUT.partners.map((partner) => (
-            <li key={partner.name}>
-              {/* A mesma altura para os dois logos: um é um símbolo quadrado, o
-                  outro um lockup horizontal, e é a altura que os alinha. */}
-              <Image
-                src={partner.logo.src}
-                alt={`Logo do ${partner.name}`}
-                width={partner.logo.width}
-                height={partner.logo.height}
-                sizes="288px"
-                className="h-24 w-auto"
-              />
-              <h2 className="mt-8 font-display text-2xl text-foreground sm:text-3xl">
-                {partner.name}
-              </h2>
-              {partner.paragraphs.map((paragraph) => (
-                <p
-                  key={paragraph}
-                  className="mt-6 font-serif leading-relaxed text-foreground/70"
-                >
-                  {paragraph}
-                </p>
-              ))}
+            // As colunas trocam de lado a cada linha: texto largo e foto
+            // estreita, depois o inverso. No celular o texto vem sempre antes.
+            <li
+              key={partner.name}
+              className="group grid gap-6 lg:grid-cols-[7fr_5fr]"
+            >
+              <div className="rounded-xl border border-border p-6 sm:p-10 lg:group-even:order-last">
+                {/* A mesma altura para os dois logos: um é um símbolo quadrado,
+                    o outro um lockup horizontal, e é a altura que os alinha. */}
+                <Image
+                  src={partner.logo.src}
+                  alt={`Logo do ${partner.name}`}
+                  width={partner.logo.width}
+                  height={partner.logo.height}
+                  sizes="288px"
+                  className="h-24 w-auto max-w-full object-contain object-left"
+                />
+                <h2 className="mt-8 font-display text-2xl text-foreground sm:text-3xl">
+                  {partner.name}
+                </h2>
+                {partner.paragraphs.map((paragraph) => (
+                  <p
+                    key={paragraph}
+                    className="mt-6 font-serif leading-relaxed text-foreground/70"
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+              <div className="relative min-h-80 overflow-hidden rounded-xl border border-border">
+                <Image
+                  src={partner.photo.src}
+                  alt={partner.photo.alt}
+                  fill
+                  sizes="(min-width: 1152px) 640px, (min-width: 1024px) 58vw, 100vw"
+                  className="object-cover"
+                />
+              </div>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="relative overflow-hidden border-t border-border">
-        <Seal
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 size-[28rem] -translate-x-1/2 -translate-y-1/2 opacity-[0.04]"
-        />
-        <div className="relative mx-auto max-w-2xl px-4 py-24 text-center sm:px-6">
-          <h2 className="font-display text-3xl text-foreground sm:text-4xl">
-            Quer publicar conosco?
-          </h2>
-          <p className="mt-4 font-serif text-lg text-muted-foreground">
-            Lemos tudo o que chega, mas respondemos devagar, pelo mesmo motivo
-            que publicamos devagar.
-          </p>
+      <section className="border-t border-border">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:px-6 sm:py-20 lg:flex-row lg:items-center lg:justify-between lg:gap-12">
+          <div>
+            <h2 className="font-display text-2xl text-foreground sm:text-3xl">
+              Quer publicar conosco?
+            </h2>
+            <p className="mt-3 max-w-xl font-serif leading-relaxed text-foreground/70">
+              Lemos tudo o que chega, mas respondemos devagar, pelo mesmo motivo
+              que publicamos devagar.
+            </p>
+          </div>
           <Link
             href="/contato"
-            className="mt-8 inline-flex text-xs font-medium uppercase tracking-[0.2em] text-primary underline-offset-4 hover:underline"
+            className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-full px-7")}
           >
-            Falar com a editora →
+            Falar com a editora
           </Link>
         </div>
       </section>
