@@ -1,4 +1,5 @@
 import { BookShowcase } from "@/components/book-showcase";
+import { BookStatusBadge } from "@/components/book-status-badge";
 import { Badge } from "@/components/ui/badge";
 import { VideoBanner } from "@/components/video-banner";
 import { formatPrice } from "@/lib/format-price";
@@ -65,6 +66,7 @@ export function CampaignSpecialEdition({
                 <span className="font-mono text-2xl font-bold text-foreground tabular-nums">
                   {formatPrice(book.price.amount)}
                 </span>
+                {book.status === "pre-venda" ? <BookStatusBadge status={book.status} /> : null}
                 <Badge variant="secondary">{specialEdition.badge}</Badge>
               </div>
 

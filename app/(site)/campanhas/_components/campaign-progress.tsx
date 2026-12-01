@@ -6,6 +6,8 @@ import type { CampaignOffer } from "../_data-access/get-campaign";
 import { getFundingProgress } from "../_lib/funding";
 import { CampaignCountdown } from "./campaign-countdown";
 import { CampaignOffers } from "./campaign-offers";
+import { CampaignPreOrder } from "./campaign-pre-order";
+import { CampaignProgressBar } from "./campaign-progress-bar";
 import { StoryBlocks } from "./story-blocks";
 
 /**
@@ -14,7 +16,8 @@ import { StoryBlocks } from "./story-blocks";
  *
  * Duas partes independentes: o bloco de números só aparece quando a campanha
  * tem `funding` (evento e assinatura sem meta caem direto no CTA), e o prazo
- * só aparece quando há `endsAt`.
+ * só aparece quando há `endsAt`. A pré-venda troca o bloco de números pela
+ * abertura dela (`campaign-pre-order`) e, sem `endsAt`, dispensa a linha de prazo.
  *
  * Tudo — valor arrecadado, barra, meta/prazo e CTA — vive numa coluna
  * centralizada e mais estreita (`max-w-3xl`) que o container da seção, e
@@ -55,6 +58,9 @@ export function CampaignProgress({
   isClosed: boolean;
 }) {
   const progress = getFundingProgress(campaign);
+  const isPreOrder = campaign.kind === "pre-venda";
+  const isPreOrderOpen = isPreOrder && campaign.status === "ativa";
+  const hasSchedule = !isPreOrder || campaign.endsAt !== null;
 
   return (
     <section
@@ -63,7 +69,9 @@ export function CampaignProgress({
     >
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 text-center">
-          {progress ? (
+          {isPreOrderOpen ? <CampaignPreOrder progress={progress} /> : null}
+
+          {progress && !isPreOrder ? (
             <>
               <div>
                 <p className="font-display text-4xl font-bold leading-none text-foreground tabular-nums sm:text-5xl lg:text-[56px]">
@@ -85,23 +93,10 @@ export function CampaignProgress({
               </div>
 
               <div className="w-full">
-                {/* `<progress>` nativo é inconsistente entre navegadores para
-                    estilizar, então o papel ARIA carrega a semântica — e o
-                    número abaixo, que repete o mesmo valor, fica escondido do
-                    leitor de tela para não ser anunciado duas vezes. */}
-                <div
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={progress.barPercent}
-                  aria-label={`${progress.percent}% da meta alcançada`}
-                  className="h-2.5 w-full overflow-hidden rounded-full bg-foreground/10 sm:h-3"
-                >
-                  <div
-                    className="h-full rounded-full bg-accent"
-                    style={{ width: `${progress.barPercent}%` }}
-                  />
-                </div>
+                <CampaignProgressBar
+                  percent={progress.barPercent}
+                  label={`${progress.percent}% da meta alcançada`}
+                />
 
                 <p
                   aria-hidden="true"
@@ -113,16 +108,18 @@ export function CampaignProgress({
             </>
           ) : null}
 
-          <div className="flex w-full flex-col gap-2 text-xs uppercase tracking-[0.15em] sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-bold text-foreground tabular-nums">
-              {progress
-                ? `Meta: ${formatPrice(progress.goal)}`
-                : formatDateRange(campaign.startsAt, campaign.endsAt)}
-            </p>
-            <p className="font-medium text-foreground/60">
-              <Deadline campaign={campaign} isClosed={isClosed} />
-            </p>
-          </div>
+          {hasSchedule ? (
+            <div className="flex w-full flex-col gap-2 text-xs uppercase tracking-[0.15em] sm:flex-row sm:items-center sm:justify-between">
+              <p className="font-bold text-foreground tabular-nums">
+                {progress && !isPreOrder
+                  ? `Meta: ${formatPrice(progress.goal)}`
+                  : formatDateRange(campaign.startsAt, campaign.endsAt)}
+              </p>
+              <p className="font-medium text-foreground/60">
+                <Deadline campaign={campaign} isClosed={isClosed} />
+              </p>
+            </div>
+          ) : null}
 
           <CampaignOffers offers={offers} isClosed={isClosed} />
 

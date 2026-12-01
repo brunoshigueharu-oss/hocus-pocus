@@ -16,18 +16,22 @@ import { campaignSchema, type Campaign } from "./schemas";
  * seção da Capa da Lua o documento não traz negrito no corpo: ali a ênfase é
  * só nos nomes das capas e no tamanho da tiragem.
  *
- * ATENÇÃO: `startsAt`/`endsAt` continuam fictícios — a editora ainda não
- * informou as datas da campanha. Substituir antes de publicar de verdade.
+ * É pré-venda, não financiamento coletivo: o livro sai de qualquer jeito
+ * (confirmado em 2026-12-01), e o Wix Payments não aceita crowdfunding. Por
+ * isso a meta é de vendas, sem apoiadores, e o único ajuste no texto da editora
+ * é "cada apoiador", que virou "cada leitor". Ao trazer texto novo, manter
+ * assim — `campaigns.test.ts` confere.
+ *
+ * ATENÇÃO: sem prazo até a editora informar as datas. `startsAt` é só
+ * preenchimento (o schema exige) e não aparece enquanto `endsAt` for `null`.
  */
 const RAW_CAMPAIGN = {
-  title: "Lançamento: Yanayag",
+  title: "Pré-venda: Yanayag",
   description:
     "Um jovem amaldiçoado por um bruxo poderoso precisa enfrentar, um a um, os 19 mestres das artes sombrias que sustentam seu suplício.",
-  kind: "lancamento",
-  // Datas fictícias (ver nota acima), empurradas para o futuro em 2026-11-18
-  // para a página não exibir prazo vencido ao lado de um CTA ativo.
+  kind: "pre-venda",
   startsAt: "2026-11-01",
-  endsAt: "2027-01-31",
+  endsAt: null,
   status: "ativa",
   tone: "forest",
   ctaLabel: "Reservar Capa do Sol",
@@ -38,13 +42,12 @@ const RAW_CAMPAIGN = {
     src: "/videos/faixas/yanayag-v2.mp4",
     alt: "Faixa animada do universo de Yanayag",
   },
-  // Meta e valor inicial informados pela editora em 2026-11-29. O arrecadado é
-  // fixo (a página não lê as vendas da loja): atualizar aqui conforme a
-  // campanha anda. Sem `backers`: a editora ainda não informou o número de
-  // apoiadores, e o que estava aqui era inventado.
+  // Meta de vendas informada pela editora em 2026-11-29. `raised` é o que já foi
+  // vendido de verdade, atualizado à mão (a página não lê os pedidos da loja).
+  // Os R$ 1.350 do documento não foram confirmados como venda: ficam de fora.
   funding: {
     goal: { amount: 2_100_000, currency: "BRL" },
-    raised: { amount: 135_000, currency: "BRL" },
+    raised: { amount: 0, currency: "BRL" },
   },
   opening: {
     heading: "Entre no Reino dos Bruxos. Atravesse os limites do mundo conhecido.",
@@ -152,7 +155,7 @@ const RAW_CAMPAIGN = {
         body: [
           "A **Capa da Lua, Especial dos Editores**, foi pensada especialmente para quem não quer apenas ler YANAYAG, mas também guardar uma edição diferenciada dessa obra.",
           "São somente **400 exemplares numerados**.",
-          "Isso significa que cada apoiador que adquirir essa edição terá em mãos um exemplar pertencente a uma tiragem limitada, concebida desde o início como uma edição especial.",
+          "Isso significa que cada leitor que adquirir essa edição terá em mãos um exemplar pertencente a uma tiragem limitada, concebida desde o início como uma edição especial.",
           "Para quem acompanha o trabalho de Enrique Alcatena, para quem aprecia quadrinhos autorais e, principalmente, para quem gosta de edições especiais, numeradas e limitadas, essa é uma oportunidade de ter uma versão diferente de YANAYAG.",
         ],
       },

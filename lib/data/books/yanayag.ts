@@ -9,6 +9,7 @@ export const yanayag = {
   // (/campanhas) — a página do livro segue no ar para links diretos, mas
   // some do grid geral do catálogo até a campanha decidir o contrário.
   visibility: "unlisted",
+  status: "pre-venda",
   universeSlug: "yanayag",
   author: ALCATENA_E_MAZZITELLI,
   synopsis:

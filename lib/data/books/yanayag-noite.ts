@@ -13,6 +13,7 @@ export const yanayagNoite = {
   title: "Yanayag: Capa da Lua",
   subtitle: "Especial dos Editores",
   visibility: "hidden",
+  status: "pre-venda",
   universeSlug: "yanayag",
   author: ALCATENA_E_MAZZITELLI,
   coverAlt:

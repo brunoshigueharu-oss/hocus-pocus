@@ -422,9 +422,10 @@ export const campaignSchema = z.object({
     })
     .optional(),
   /**
-   * Opcional: números do financiamento coletivo. Sem eles a página de detalhe
-   * omite a barra de progresso e mostra só o CTA — campanha de evento ou
-   * assinatura não tem meta em dinheiro.
+   * Opcional: a meta em dinheiro. Sem ela a página omite a barra de progresso e
+   * mostra só o CTA — campanha de evento ou assinatura não tem meta. Na
+   * pré-venda é meta de vendas; nos outros tipos, de financiamento coletivo, que
+   * o Wix Payments não aceita: conferir o meio de pagamento antes de preencher.
    */
   funding: z
     .object({

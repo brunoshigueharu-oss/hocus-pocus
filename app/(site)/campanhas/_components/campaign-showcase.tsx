@@ -1,4 +1,5 @@
 import { BookShowcase } from "@/components/book-showcase";
+import { BookStatusBadge } from "@/components/book-status-badge";
 import { EmphasizedText } from "@/components/emphasized-text";
 import { Badge } from "@/components/ui/badge";
 import type { Book, Campaign } from "@/lib/data/schemas";
@@ -60,6 +61,7 @@ export function CampaignShowcase({ campaign, book, isClosed }: CampaignShowcaseP
               {formatPrice(book.price.amount)}
             </span>
             {campaign.kind === "lancamento" ? <Badge>Lançamento</Badge> : null}
+            {book.status === "pre-venda" ? <BookStatusBadge status={book.status} /> : null}
             {campaign.editionName ? <Badge variant="secondary">{campaign.editionName}</Badge> : null}
           </div>
 
