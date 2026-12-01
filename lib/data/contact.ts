@@ -13,30 +13,32 @@ const contactChannelSchema = z.object({
 /** Canal pronto para aparecer no site: com endereço. */
 export type ContactChannel = z.infer<typeof contactChannelSchema> & { email: string };
 
+const EDITORA_EMAIL = "hocusp1r1studio@gmail.com";
+
 /**
  * Canais diretos da editora, na ordem da página de Contato. Único lugar onde
  * os endereços aparecem: rodapé, página de Contato e os avisos do formulário
  * leem daqui — trocar de domínio é mexer só neste arquivo.
  *
- * Sem e-mail por enquanto (2026-11-18): os endereços antigos eram
- * placeholders em `hocuspocus.com.br`, domínio de outra empresa. Enquanto a
- * editora não tiver domínio e e-mails próprios, o site não mostra endereço
- * nenhum — preencher `email` aqui e cada canal volta a aparecer.
+ * Um endereço só para todos os canais, informado pela editora em 2026-12-01.
  */
 const ALL_CHANNELS = contactChannelSchema.array().parse([
   {
     key: "originais",
     label: "Originais",
+    email: EDITORA_EMAIL,
     note: "Envie sinopse, três capítulos e uma linha sobre o universo.",
   },
   {
     key: "pedidos",
     label: "Pedidos e envios",
+    email: EDITORA_EMAIL,
     note: "Dúvida sobre rastreio, troca ou exemplar danificado.",
   },
   {
     key: "imprensa",
     label: "Imprensa",
+    email: EDITORA_EMAIL,
     note: "Resenhas, entrevistas e material de divulgação.",
   },
 ]);

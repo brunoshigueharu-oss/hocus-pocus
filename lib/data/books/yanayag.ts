@@ -118,4 +118,5 @@ export const yanayag = {
   // `yanayag-noite.ts`. O valor cobrado é o do produto na Wix: mudou aqui,
   // mudar lá.
   price: { amount: 13590, currency: "BRL" },
+  wixProductId: "ffc30d80-98ba-48f3-a646-bafd59954633",
 } satisfies BookInput;

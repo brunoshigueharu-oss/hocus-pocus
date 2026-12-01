@@ -32,6 +32,7 @@ const RAW_COMBOS = [
     ],
     showOnBookSlugs: ["os-contos-do-planta-1", "os-contos-do-planta-2"],
     price: { amount: 45500, currency: "BRL" },
+    wixProductId: "82a53a06-10ae-4204-8390-4251b8fcbc76",
     originalPrice: { amount: 48000, currency: "BRL" },
     freeShipping: true,
   },
@@ -52,6 +53,7 @@ const RAW_COMBOS = [
       "os-contos-do-planta-caixa-de-reliquias",
     ],
     price: { amount: 61000, currency: "BRL" },
+    wixProductId: "b16081ee-2ea9-4c9b-a88c-d255455557b9",
     originalPrice: { amount: 65000, currency: "BRL" },
     freeShipping: true,
   },
@@ -66,6 +68,7 @@ const RAW_COMBOS = [
     bookSlugs: ["robo-de-madeira-atlas-cianus", "mr-plant-a-biped-among-plants"],
     showOnBookSlugs: ["robo-de-madeira-atlas-cianus"],
     price: { amount: 36000, currency: "BRL" },
+    wixProductId: "b1efa1df-5aff-4fdb-8b7a-41321dfa8c7c",
     freeShipping: true,
   },
 ] as const satisfies readonly unknown[];
