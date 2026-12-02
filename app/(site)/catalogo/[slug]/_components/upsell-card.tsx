@@ -1,8 +1,8 @@
+import { AddToCartButton } from "@/components/add-to-cart-button";
 import { LanguageFlag } from "@/components/language-flag";
-import { buttonVariants } from "@/components/ui/button";
+import { resolveCartAvailability } from "@/lib/data/book-availability";
 import type { Book } from "@/lib/data/schemas";
 import { formatPrice } from "@/lib/format-price";
-import { cn } from "@/lib/utils";
 
 import { PaperTiltEffect } from "./paper-tilt-effect";
 
@@ -13,8 +13,9 @@ import { PaperTiltEffect } from "./paper-tilt-effect";
  *
  * Layout simples: card de texto (borda + fundo branco, igual ao resto do
  * site) ao lado das folhas soltas, sem nenhum painel colorido por trás delas
- * — nada muda no fundo da seção. CTA usa `variant="brand"` (amarelo da
- * marca), o mesmo padrão de todo CTA de compra do site.
+ * — nada muda no fundo da seção. O CTA é o botão de carrinho do site
+ * (`AddToCartButton`), ou a pílula "Em breve" enquanto o extra não puder ser
+ * comprado.
  */
 export function UpsellCard({ book }: { book: Book }) {
   if (!book.upsell) {
@@ -22,6 +23,9 @@ export function UpsellCard({ book }: { book: Book }) {
   }
 
   const { upsell } = book;
+  // Mesma política do carrinho (`buildCartCatalog`): precisa do produto do
+  // extra na Wix e de o livro estar à venda.
+  const canBuy = resolveCartAvailability(upsell.wixProductId, book.status).available;
 
   return (
     // `overflow-hidden`: as folhas soltas são rotacionadas, então a caixa
@@ -52,9 +56,13 @@ export function UpsellCard({ book }: { book: Book }) {
               <span className="font-mono text-2xl font-bold text-foreground tabular-nums">
                 + {formatPrice(upsell.price.amount)}
               </span>
-              <span className={cn(buttonVariants({ variant: "brand", size: "pill" }))}>
-                {upsell.ctaLabel}
-              </span>
+              {canBuy ? (
+                <AddToCartButton type="upsell" slug={book.slug} label={upsell.ctaLabel} addedLabel="Adicionado!" />
+              ) : (
+                <span className="rounded-full border border-border px-7 py-3 text-sm font-medium text-muted-foreground">
+                  Em breve
+                </span>
+              )}
             </div>
           </div>
 

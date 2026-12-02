@@ -100,5 +100,8 @@ export const roboDeMadeiraAtlasCianusArtEdition = {
     src: "/images/livros/home/robo-de-madeira-atlas-cianus-art-edition.png",
     alt: "Capa do livro Robô de Madeira: Atlas Cianus, Art Edition, de Gustavo Ravaglio",
   },
-  upsell: signedSketchUpsell("Robô de Madeira: Art Edition"),
+  upsell: signedSketchUpsell({
+    bookName: "Robô de Madeira: Art Edition",
+    wixProductId: "9c0a330a-2572-4151-a8c6-80fd33fea136",
+  }),
 } satisfies BookInput;

@@ -92,5 +92,9 @@ export const umBipedeEntrePlantas = {
   },
   price: { amount: 16999, currency: "BRL" },
   status: "esgotado",
-  upsell: signedSketchUpsell("O Planta: Um bípede entre plantas", "Exemplar de O Planta autografado pelo autor e sketch personalizado!"),
+  // Título esgotado e sem produto na Wix: o extra fica como "Em breve".
+  upsell: signedSketchUpsell({
+    bookName: "O Planta: Um bípede entre plantas",
+    title: "Exemplar de O Planta autografado pelo autor e sketch personalizado!",
+  }),
 } satisfies BookInput;

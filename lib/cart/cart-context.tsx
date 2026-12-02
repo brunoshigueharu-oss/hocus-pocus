@@ -5,9 +5,10 @@ import { createContext, useContext, useMemo, useSyncExternalStore } from "react"
 // Este módulo é client e não importa `lib/data`: o catálogo chega por prop
 // (ver `lib/cart/cart-catalog.ts`).
 import {
-  cartLineKey,
+  addToCartLines,
   isSameLine,
   parseCartLines,
+  resolveCartLines,
   type CartCatalog,
   type CartItemType,
   type CartLine,
@@ -93,16 +94,9 @@ export function removePurchasedLines(purchased: readonly CartLine[]) {
 // a fonte de verdade — nenhuma depende de estado do React. Cada uma lê,
 // altera e grava de forma síncrona, então não há estado intermediário.
 
-/** Soma `quantity` à linha existente (inclusive a criada em outra aba) ou cria uma. */
+/** Soma `quantity` ao item — as regras estão em `addToCartLines`. */
 function addItem(type: CartItemType, slug: string, quantity = 1): boolean {
-  const current = readLines();
-  return writeLines(
-    current.some((line) => isSameLine(line, type, slug))
-      ? current.map((line) =>
-          isSameLine(line, type, slug) ? { ...line, quantity: line.quantity + quantity } : line,
-        )
-      : [...current, { type, slug, quantity }],
-  );
+  return writeLines(addToCartLines(readLines(), type, slug, quantity));
 }
 
 function removeItem(type: CartItemType, slug: string) {
@@ -153,8 +147,7 @@ function subscribe(callback: () => void) {
  * Carrinho 100% client-side (localStorage) — só vira `orders` no checkout.
  * Preço/título são resolvidos ao vivo contra `catalog` (derivado do catálogo
  * estático no servidor — ver `buildCartCatalog`), nunca persistidos aqui,
- * para nunca divergir do preço real do produto. Linha cujo item saiu do
- * catálogo some da lista.
+ * para nunca divergir do preço real do produto (`resolveCartLines`).
  *
  * `useSyncExternalStore` em vez de `useState` + `useEffect`: localStorage é
  * uma fonte de estado externa ao React — sincronizar via esse hook evita
@@ -171,10 +164,7 @@ export function CartProvider({
   const lines = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   const value = useMemo<CartContextValue>(() => {
-    const resolvedLines = lines.flatMap((line): ResolvedCartLine[] => {
-      const entry = catalog[cartLineKey(line.type, line.slug)];
-      return entry ? [{ ...line, ...entry }] : [];
-    });
+    const resolvedLines = resolveCartLines(lines, catalog);
     return {
       resolvedLines,
       itemCount: resolvedLines.reduce((sum, line) => sum + line.quantity, 0),

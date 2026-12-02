@@ -84,5 +84,8 @@ export const necroplanta = {
     basePageSrc: "/images/comparacao/os-contos-do-planta-2.jpg",
     pageSrc: "/images/comparacao/necroplanta.jpg",
   },
-  upsell: signedSketchUpsell("Necroplanta"),
+  upsell: signedSketchUpsell({
+    bookName: "Necroplanta",
+    wixProductId: "a3c8527f-982a-4111-aadc-82310d0f710a",
+  }),
 } satisfies BookInput;

@@ -7,12 +7,21 @@ import { EmptyCartNotice } from "@/components/empty-cart-notice";
 import { buttonVariants } from "@/components/ui/button";
 import { useCart } from "@/lib/cart/cart-context";
 import { cartLineKey } from "@/lib/cart/cart-line";
+import type { UnavailableReason } from "@/lib/data/book-availability";
 import { formatPrice } from "@/lib/format-price";
 import { cn } from "@/lib/utils";
 
 import { QuantityInput } from "./quantity-input";
 import { UndoNotice } from "./undo-notice";
 import { useUndoableRemoval } from "./use-undoable-removal";
+
+/** Por que a linha não pode seguir para o checkout, e o que fazer. */
+const UNAVAILABLE_MESSAGE: Record<UnavailableReason, string> = {
+  esgotado: "Esgotado. Remova para continuar.",
+  "sem-produto-wix": "Ainda não disponível para compra online. Remova para continuar.",
+  "sem-livro":
+    "Este extra acompanha o livro, um por exemplar. Ponha o livro no carrinho, ajuste a quantidade ou remova para continuar.",
+};
 
 export function CarrinhoContent() {
   const { resolvedLines, subtotalCents, hasUnavailableLine, setQuantity } = useCart();
@@ -39,11 +48,7 @@ export function CarrinhoContent() {
             <div>
               <p className="font-medium text-foreground">{line.title}</p>
               {!line.available ? (
-                <p className="mt-1 text-xs text-destructive">
-                  {line.unavailableReason === "esgotado"
-                    ? "Esgotado. Remova para continuar."
-                    : "Ainda não disponível para compra online. Remova para continuar."}
-                </p>
+                <p className="mt-1 text-xs text-destructive">{UNAVAILABLE_MESSAGE[line.unavailableReason]}</p>
               ) : null}
               <p className="mt-1 font-mono text-sm text-muted-foreground tabular-nums">
                 {formatPrice(line.unitPriceCents)}

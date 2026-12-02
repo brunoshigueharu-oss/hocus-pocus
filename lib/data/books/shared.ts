@@ -24,17 +24,30 @@ export const ALCATENA_E_MAZZITELLI = {
 
 const SIGNED_SKETCH_PRICE_CENTS = 4999;
 
+type SignedSketchUpsell = {
+  /** Como o livro é chamado no texto do extra. */
+  bookName: string;
+  /** Para os títulos cuja chamada não segue o padrão
+   * "<nome> + Assinatura + Sketch". */
+  title?: string;
+  /** Produto do extra no Wix Stores ("Assinatura + Sketch: <título>", criado
+   * em 2026-12-02). Sem ele, o cartão mostra "Em breve". */
+  wixProductId?: string;
+};
+
 /**
  * Upsell "livro autografado + sketch", igual em todo título que o oferece —
- * só muda o nome do livro no texto. `title` existe para os títulos cuja
- * chamada não segue o padrão "<nome> + Assinatura + Sketch".
+ * só muda o nome do livro no texto. É um complemento: soma ao preço do livro
+ * e só é vendido junto com ele (ver `lib/cart/cart-line.ts`).
  */
-export function signedSketchUpsell(
-  bookName: string,
+export function signedSketchUpsell({
+  bookName,
   title = `${bookName} + Assinatura + Sketch`,
-): NonNullable<BookInput["upsell"]> {
+  wixProductId,
+}: SignedSketchUpsell): NonNullable<BookInput["upsell"]> {
   return {
     title,
+    wixProductId,
     description: `Você pode receber seu exemplar de ${bookName} autografado pelo autor e acompanhado de um sketch personalizado, produzido em folha separada especialmente para ser emoldurada e incorporada à sua coleção.\n\nUma oportunidade de possuir não apenas o livro, mas também uma obra original ligada ao universo da obra. Garanta seu livro assinado e seu sketch aqui.`,
     price: { amount: SIGNED_SKETCH_PRICE_CENTS, currency: "BRL" },
   };

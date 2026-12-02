@@ -10,7 +10,8 @@ import type { CartAvailability } from "@/lib/data/book-availability";
  * inteiro positivo: a Wix recusa o carrinho inteiro por causa de uma linha
  * com "1,5" ou com um número grande demais para ser exato. */
 const cartLineSchema = z.object({
-  type: z.enum(["book", "combo"]),
+  // `upsell`: o extra de um livro (autógrafo + sketch); o `slug` é o do livro.
+  type: z.enum(["book", "combo", "upsell"]),
   slug: z.string(),
   quantity: z.int().positive(),
 });
@@ -35,6 +36,58 @@ export function cartLineKey(type: CartItemType, slug: string): string {
 
 export function isSameLine(line: CartLine, type: CartItemType, slug: string): boolean {
   return line.type === type && line.slug === slug;
+}
+
+/**
+ * As linhas depois de somar `quantity` de um item: na linha que já existe
+ * (inclusive a criada em outra aba) ou numa nova.
+ *
+ * O extra acompanha o livro: se o livro ainda não está no carrinho, entra
+ * junto, antes dele. Com o livro já lá, a linha do livro não é tocada — quem
+ * pedir mais extras do que exemplares vê o aviso em `resolveCartLines`, em vez
+ * de ganhar um segundo livro sem ter pedido.
+ */
+export function addToCartLines(
+  lines: readonly CartLine[],
+  type: CartItemType,
+  slug: string,
+  quantity: number,
+): CartLine[] {
+  if (lines.some((line) => isSameLine(line, type, slug))) {
+    return lines.map((line) =>
+      isSameLine(line, type, slug) ? { ...line, quantity: line.quantity + quantity } : line,
+    );
+  }
+  const isMissingItsBook = type === "upsell" && !lines.some((line) => isSameLine(line, "book", slug));
+  return [
+    ...lines,
+    ...(isMissingItsBook ? [{ type: "book" as const, slug, quantity }] : []),
+    { type, slug, quantity },
+  ];
+}
+
+/**
+ * As linhas com título, preço e disponibilidade do catálogo. Linha cujo item
+ * saiu do catálogo some da lista.
+ *
+ * O extra é um por exemplar: sem o livro no carrinho, ou com mais extras do
+ * que exemplares dele, a linha fica indisponível (`sem-livro`) e o pedido só
+ * anda depois de ajustada.
+ */
+export function resolveCartLines(lines: readonly CartLine[], catalog: CartCatalog): ResolvedCartLine[] {
+  return lines.flatMap((line): ResolvedCartLine[] => {
+    const entry = catalog[cartLineKey(line.type, line.slug)];
+    if (!entry) return [];
+
+    const hasBookForEachUnit =
+      line.type !== "upsell" ||
+      lines.some((other) => isSameLine(other, "book", line.slug) && other.quantity >= line.quantity);
+    if (entry.available && !hasBookForEachUnit) {
+      const { title, unitPriceCents } = entry;
+      return [{ ...line, title, unitPriceCents, available: false, unavailableReason: "sem-livro" }];
+    }
+    return [{ ...line, ...entry }];
+  });
 }
 
 /** As linhas válidas de uma lista lida do storage. O que não for uma linha

@@ -16,7 +16,9 @@ export function getPurchaseLabel(status: BookStatus): string {
   return status === "pre-venda" ? "Reservar" : "Comprar";
 }
 
-export type UnavailableReason = "esgotado" | "sem-produto-wix";
+/** `sem-livro`: o extra (autógrafo + sketch) está no carrinho sem um exemplar
+ * do livro para cada unidade dele — ver `resolveCartLines`. */
+export type UnavailableReason = "esgotado" | "sem-produto-wix" | "sem-livro";
 
 export type CartAvailability =
   | { available: true; wixProductId: string }

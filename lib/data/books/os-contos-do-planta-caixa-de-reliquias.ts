@@ -138,5 +138,10 @@ export const osContosDoPlantaCaixaDeReliquias = {
     src: "/images/livros/home/os-contos-do-planta-caixa-de-reliquias.png",
     alt: "Capa da Caixa de Relíquias de Os Contos do Planta, de Gustavo Ravaglio",
   },
-  upsell: signedSketchUpsell("Os Contos do Planta 2", "Os Contos do Planta, Vol. 2 + Assinatura + Sketch"),
+  // O exemplar autografado é o Vol. 2 que vem na caixa: mesmo produto do extra dele.
+  upsell: signedSketchUpsell({
+    bookName: "Os Contos do Planta 2",
+    title: "Os Contos do Planta, Vol. 2 + Assinatura + Sketch",
+    wixProductId: "0d699b39-7701-493f-b97a-6696747e3d15",
+  }),
 } satisfies BookInput;

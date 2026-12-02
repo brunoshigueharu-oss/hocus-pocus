@@ -83,5 +83,9 @@ export const osContosDoPlanta1 = {
     src: "/images/livros/home/os-contos-do-planta-1.png",
     alt: "Capa do livro Os Contos do Planta, Volume 1, de Gustavo Ravaglio",
   },
-  upsell: signedSketchUpsell("Os Contos do Planta 1", "Os Contos do Planta, Vol. 1 + Assinatura + Sketch"),
+  upsell: signedSketchUpsell({
+    bookName: "Os Contos do Planta 1",
+    title: "Os Contos do Planta, Vol. 1 + Assinatura + Sketch",
+    wixProductId: "e914c35c-5f31-4405-b171-7761452f8959",
+  }),
 } satisfies BookInput;

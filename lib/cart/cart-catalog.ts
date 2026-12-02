@@ -21,6 +21,22 @@ export function buildCartCatalog(): CartCatalog {
         ...resolveCartAvailability(book.wixProductId, book.status),
       },
     ]),
+    // O extra de cada livro que o oferece. Segue o status do livro: título
+    // esgotado não vende autógrafo.
+    ...BOOKS.flatMap((book) =>
+      book.upsell
+        ? [
+            [
+              cartLineKey("upsell", book.slug),
+              {
+                title: `Assinatura + Sketch: ${book.title}`,
+                unitPriceCents: book.upsell.price.amount,
+                ...resolveCartAvailability(book.upsell.wixProductId, book.status),
+              },
+            ],
+          ]
+        : [],
+    ),
     ...COMBOS.map((combo) => [
       cartLineKey("combo", combo.slug),
       {

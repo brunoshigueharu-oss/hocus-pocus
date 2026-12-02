@@ -86,5 +86,8 @@ export const roboDeMadeiraAtlasCianus = {
     src: "/images/livros/home/robo-de-madeira-atlas-cianus.png",
     alt: "Capa do livro Robô de Madeira: Atlas Cianus, de Gustavo Ravaglio",
   },
-  upsell: signedSketchUpsell("Robô de Madeira: Atlas Cianus"),
+  upsell: signedSketchUpsell({
+    bookName: "Robô de Madeira: Atlas Cianus",
+    wixProductId: "d631c2cd-78a3-4157-be04-94238d47bb7c",
+  }),
 } satisfies BookInput;

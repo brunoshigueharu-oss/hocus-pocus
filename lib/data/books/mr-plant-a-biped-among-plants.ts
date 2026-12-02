@@ -69,5 +69,8 @@ export const mrPlantABipedAmongPlants = {
   price: { amount: 16999, currency: "BRL" },
   wixProductId: "d8562fa9-53ef-44ac-97ec-6babc709fc4d",
   status: "disponivel",
-  upsell: signedSketchUpsell("Mr. Plant: A Biped Among Plants"),
+  upsell: signedSketchUpsell({
+    bookName: "Mr. Plant: A Biped Among Plants",
+    wixProductId: "3f357925-05a5-4762-b767-d63059595610",
+  }),
 } satisfies BookInput;
