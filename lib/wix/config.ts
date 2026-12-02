@@ -11,6 +11,15 @@ export const WIX_STORES_APP_ID = "215238eb-22a5-4c36-9e7b-e7c08025e04e";
 // Host da API REST da Wix.
 export const WIX_API_BASE = "https://www.wixapis.com";
 
+// "Get My Member": o membro dono do token que vai no `Authorization`. O
+// navegador lê o próprio perfil por aqui (`members-auth.ts`), e o servidor
+// confirma por aqui quem está pedindo (`member-orders.ts`).
+export const WIX_CURRENT_MEMBER_PATH = "/members/v1/members/my";
+
+// Quanto o servidor do site espera uma resposta da Wix antes de desistir: sem
+// limite, uma Wix travada prenderia a requisição do visitante junto.
+export const WIX_SERVER_TIMEOUT_MS = 10_000;
+
 // Chave pública do reCAPTCHA visível ("Não sou um robô") que a Wix mantém para
 // os sites headless. Não é segredo, e tem que ser a da Wix: ela recusa token
 // emitido com outra chave. Ver

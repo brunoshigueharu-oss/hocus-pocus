@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
 
-import { MaintenanceNotice } from "@/components/maintenance-notice";
+import { AccountContent } from "./_components/account-content";
 
 export const metadata: Metadata = {
   title: "Minha conta",
-  description: "Sua estante, seus pedidos e seus dados na Hocus Pocus.",
+  description: "Seus dados e seus pedidos na Hocus Pocus.",
+  robots: { index: false, follow: false },
 };
 
 export default function PerfilPage() {
-  return (
-    <MaintenanceNotice
-      description="Estamos migrando o backend da loja. Sua conta, pedidos e estante voltam a aparecer aqui em breve."
-    />
-  );
+  return <AccountContent />;
 }

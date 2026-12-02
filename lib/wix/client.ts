@@ -172,6 +172,18 @@ async function renewToken(cached: StoredToken | null): Promise<string> {
   return fresh.accessToken;
 }
 
+/**
+ * Token de acesso do membro logado, renovado quando preciso — o que o
+ * navegador mostra ao servidor do próprio site para provar quem está pedindo
+ * (o servidor confere na Wix; ver `app/api/member/orders`). `null` sem membro,
+ * inclusive quando a renovação rebaixou a sessão a visitante.
+ */
+export async function getMemberAccessToken(): Promise<string | null> {
+  if (!isMember()) return null;
+  const token = await getAccessToken();
+  return isMember() ? token : null;
+}
+
 /** Resposta não-2xx da Wix. `body` é o JSON de erro quando há um, senão o
  * texto cru. */
 export class WixApiError extends Error {

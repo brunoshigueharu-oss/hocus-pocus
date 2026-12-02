@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSession, isMember, setSessionTokens, wixApiRequest } from "./client";
+import { clearSession, getMemberAccessToken, isMember, setSessionTokens, wixApiRequest } from "./client";
 import { WIX_API_BASE } from "./config";
 
 const OAUTH_TOKEN_URL = `${WIX_API_BASE}/oauth2/token`;
@@ -130,5 +130,36 @@ describe("lib/wix/client", () => {
 
     await expect(requestWithToken()).resolves.toBe("visitor-access-token");
     expect(isMember()).toBe(false);
+  });
+
+  describe("getMemberAccessToken()", () => {
+    it("devolve o token do membro logado, renovando se preciso", async () => {
+      expireMemberSession();
+      stubTokenEndpoint(vi.fn(async () => tokenResponse("renewed-access")));
+
+      await expect(getMemberAccessToken()).resolves.toBe("renewed-access");
+    });
+
+    it("devolve null para visitante, sem pedir token", async () => {
+      const fetchMock = vi.fn(async () => tokenResponse("visitor-access-token"));
+      stubTokenEndpoint(fetchMock);
+
+      await expect(getMemberAccessToken()).resolves.toBeNull();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("devolve null quando a renovação rebaixa a sessão a visitante", async () => {
+      expireMemberSession();
+      stubTokenEndpoint(
+        vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) =>
+          JSON.parse(init?.body as string).grantType === "refresh_token"
+            ? new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 })
+            : tokenResponse("visitor-access-token"),
+        ),
+      );
+
+      await expect(getMemberAccessToken()).resolves.toBeNull();
+      expect(isMember()).toBe(false);
+    });
   });
 });

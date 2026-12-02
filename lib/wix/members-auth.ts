@@ -17,12 +17,11 @@ import {
   wixApiRequest,
   WixApiError,
 } from "./client";
-import { WIX_CLIENT_ID } from "./config";
+import { WIX_CLIENT_ID, WIX_CURRENT_MEMBER_PATH } from "./config";
 
 const AUTH_BASE = "/_api/iam/authentication/v2";
 const VERIFY_URL = "/_api/iam/verification/v1/auth/verify";
 const RECOVERY_URL = "/_api/iam/recovery/v1/send-email";
-const CURRENT_MEMBER_PATH = "/members/v1/members/my";
 
 /**
  * Onde a Wix devolve a pessoa depois de autorizar o login. Tem que estar,
@@ -301,7 +300,7 @@ const NO_MEMBER_STATUSES = [401, 402, 403, 404];
 
 export async function getCurrentMember(): Promise<WixMember | null> {
   try {
-    const res = await wixApiRequest(CURRENT_MEMBER_PATH, { method: "GET", query: { fieldSet: "FULL" } });
+    const res = await wixApiRequest(WIX_CURRENT_MEMBER_PATH, { method: "GET", query: { fieldSet: "FULL" } });
     return memberResponseSchema.parse(res).member ?? null;
   } catch (e) {
     if (e instanceof WixApiError && NO_MEMBER_STATUSES.includes(e.status)) return null;

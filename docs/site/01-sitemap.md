@@ -13,7 +13,7 @@ versão anterior deste arquivo foram todas respondidas na implementação.
 | `/campanhas` | Estática | Pré-vendas, assinaturas e eventos |
 | `/sobre` | Estática | Quem faz a editora: o texto e os dois parceiros |
 | `/contato` | Estática | Canais diretos + formulário com Server Action |
-| `/perfil` | Estática | Maquete de conta — estante e pedidos fictícios |
+| `/perfil` | Estática (conteúdo no navegador) | Minha conta: nome, e-mail, pedidos do membro e Sair. Os pedidos vêm de `GET /api/member/orders`, que confirma o membro na Wix e busca com a chave de API do servidor (`WIX_ADMIN_API_KEY`) |
 
 `/catalogo` é a única rota dinâmica: ela lê `searchParams` para o filtro por
 universo. É uma troca consciente — mantém o estado na URL (compartilhável,
