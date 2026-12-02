@@ -198,6 +198,10 @@ const RAW_UNIVERSES = [
 
 export const UNIVERSES: readonly Universe[] = universeSchema
   .array()
+  // Slug duplicado sobrescreveria silenciosamente uma entrada em UNIVERSES_BY_SLUG.
+  .refine((universes) => new Set(universes.map((universe) => universe.slug)).size === universes.length, {
+    message: "Slug de universo duplicado em lib/data/universes.ts",
+  })
   .parse(RAW_UNIVERSES)
   .sort((a, b) => a.order - b.order);
 
