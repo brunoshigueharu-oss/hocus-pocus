@@ -1,9 +1,9 @@
 // Tipos e identidade das linhas do carrinho. Módulo sem `"use client"` de
 // propósito: é usado tanto pelo contexto (client) quanto por
 // `cart-catalog.ts`, que roda no servidor.
-// Só o tipo: nada aqui pode puxar `lib/data` para o bundle do navegador.
 import { z } from "zod";
 
+// Só o tipo: nada aqui pode puxar `lib/data` para o bundle do navegador.
 import type { CartAvailability } from "@/lib/data/book-availability";
 
 /** Linha do carrinho como fica gravada no navegador. A quantidade é um
