@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { firstSearchParam } from "@/lib/search-params";
+
 import { LoginForm } from "./_components/login-form";
 
 export const metadata: Metadata = {
@@ -7,12 +9,8 @@ export const metadata: Metadata = {
   description: "Acesse sua conta na Hocus Pocus.",
 };
 
-export default async function LoginPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ redirect?: string }>;
-}) {
-  const params = await searchParams;
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const { redirect } = await searchParams;
 
   return (
     <div>
@@ -21,7 +19,7 @@ export default async function LoginPage({
         Acesse sua estante e seus pedidos.
       </p>
       <div className="mt-8">
-        <LoginForm redirectTo={params.redirect} />
+        <LoginForm redirectTo={firstSearchParam(redirect)} />
       </div>
     </div>
   );

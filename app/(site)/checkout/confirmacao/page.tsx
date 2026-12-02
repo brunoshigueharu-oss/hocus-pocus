@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { firstSearchParam } from "@/lib/search-params";
+
 import { ConfirmationContent } from "./_components/confirmation-content";
 
 export const metadata: Metadata = {
@@ -9,9 +11,7 @@ export const metadata: Metadata = {
 
 export default async function CheckoutConfirmationPage({
   searchParams,
-}: {
-  searchParams: Promise<{ orderId?: string }>;
-}) {
+}: PageProps<"/checkout/confirmacao">) {
   const { orderId } = await searchParams;
-  return <ConfirmationContent orderId={orderId} />;
+  return <ConfirmationContent orderId={firstSearchParam(orderId)} />;
 }
