@@ -88,7 +88,9 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
     // Todo gesto começa do zero, também o de toque: a distância de um arrasto
     // de mouse que terminou fora da tira não pode engolir o próximo toque.
     dragDistance.current = 0;
-    if (event.pointerType !== "mouse") return;
+    // Só o botão principal arrasta: o clique direito abre o menu do navegador,
+    // que fica com o `pointerup`, e o arrasto nunca terminaria.
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
     const track = trackRef.current;
     if (!track) return;
 
@@ -102,6 +104,12 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
   function handleWindowPointerMove(event: globalThis.PointerEvent) {
     const track = trackRef.current;
     if (!track || !isDragging.current) return;
+    // Botão já solto sem o `pointerup` ter chegado aqui (soltou fora da
+    // janela, gesto cancelado): o arrasto acabou.
+    if (event.buttons === 0) {
+      handleWindowPointerUp();
+      return;
+    }
 
     const delta = event.clientX - dragOrigin.current.x;
     dragDistance.current = Math.abs(delta);

@@ -26,7 +26,7 @@ const thumbnail = (index: number) => container.querySelectorAll<HTMLButtonElemen
 async function dragWithMouse(distance: number) {
   await act(async () => {
     track().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", clientX: 100 }));
-    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 100 - distance }));
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: 100 - distance, buttons: 1 }));
     window.dispatchEvent(new PointerEvent("pointerup", { clientX: 100 - distance }));
   });
 }
@@ -63,6 +63,24 @@ describe("BookGallery", () => {
     await click(0, 1);
 
     expect(container.textContent).not.toContain("lightbox");
+  });
+
+  it("não arrasta com o botão direito, nem depois de o botão ser solto fora da página", async () => {
+    await act(async () => {
+      track().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", button: 2, clientX: 100 }));
+      window.dispatchEvent(new PointerEvent("pointermove", { clientX: 40, buttons: 2 }));
+    });
+    expect(track().scrollLeft).toBe(0);
+
+    await act(async () => {
+      track().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", clientX: 100 }));
+      // O `pointerup` se perdeu: o próximo movimento chega sem botão apertado.
+      window.dispatchEvent(new PointerEvent("pointermove", { clientX: 40, buttons: 0 }));
+      window.dispatchEvent(new PointerEvent("pointermove", { clientX: 10, buttons: 0 }));
+    });
+    expect(track().scrollLeft).toBe(0);
+    await click(0, 1);
+    expect(container.textContent).toContain("lightbox 0");
   });
 
   it("abre pelo teclado mesmo depois de um arrasto com o mouse", async () => {
