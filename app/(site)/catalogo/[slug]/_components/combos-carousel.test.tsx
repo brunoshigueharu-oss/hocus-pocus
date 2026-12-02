@@ -51,12 +51,25 @@ async function wait(ms: number) {
   });
 }
 
-/** React ouve `mouseover`/`mouseout` para montar o `mouseenter`/`mouseleave`. */
-async function hover(isEntering: boolean) {
+/** React monta o `pointerenter`/`pointerleave` a partir de `pointerover`/`pointerout`. */
+async function hover(isEntering: boolean, pointerType = "mouse") {
   await act(async () => {
     carousel().dispatchEvent(
-      new MouseEvent(isEntering ? "mouseover" : "mouseout", { bubbles: true, relatedTarget: document.body }),
+      new PointerEvent(isEntering ? "pointerover" : "pointerout", {
+        bubbles: true,
+        pointerType,
+        relatedTarget: document.body,
+      }),
     );
+  });
+}
+
+/** O jsdom não implementa `:focus-visible`: num navegador, só o foco vindo do
+ * teclado casa com ele. */
+function stubFocusVisible(isKeyboardFocus: boolean) {
+  const matches = Element.prototype.matches;
+  vi.spyOn(Element.prototype, "matches").mockImplementation(function (this: Element, selector: string) {
+    return selector === ":focus-visible" ? isKeyboardFocus : matches.call(this, selector);
   });
 }
 
@@ -73,6 +86,7 @@ afterEach(async () => {
   await act(() => root.unmount());
   container.remove();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("CombosCarousel", () => {
@@ -92,7 +106,7 @@ describe("CombosCarousel", () => {
     expect(embla.scrollNext).not.toHaveBeenCalled();
   });
 
-  it("espera enquanto o ponteiro está sobre o carousel", async () => {
+  it("espera enquanto o mouse está sobre o carousel", async () => {
     await mount(2);
 
     await hover(true);
@@ -104,7 +118,16 @@ describe("CombosCarousel", () => {
     expect(embla.scrollNext).toHaveBeenCalledOnce();
   });
 
+  it("não fica parado por causa de um toque", async () => {
+    await mount(2);
+
+    await hover(true, "touch");
+    await wait(STATIC_SLIDE_MS);
+    expect(embla.scrollNext).toHaveBeenCalledOnce();
+  });
+
   it("espera enquanto o foco do teclado está num botão do combo", async () => {
+    stubFocusVisible(true);
     await mount(2);
     const buyButton = container.querySelector("button")!;
 
@@ -113,6 +136,18 @@ describe("CombosCarousel", () => {
     expect(embla.scrollNext).not.toHaveBeenCalled();
 
     await act(async () => buyButton.blur());
+    await wait(STATIC_SLIDE_MS);
+    expect(embla.scrollNext).toHaveBeenCalledOnce();
+  });
+
+  it("volta a avançar depois de um clique, mesmo com o foco deixado no botão", async () => {
+    stubFocusVisible(false);
+    await mount(2);
+    const buyButton = container.querySelector("button")!;
+
+    await hover(true);
+    await act(async () => buyButton.focus());
+    await hover(false);
     await wait(STATIC_SLIDE_MS);
     expect(embla.scrollNext).toHaveBeenCalledOnce();
   });

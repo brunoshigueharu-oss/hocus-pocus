@@ -74,9 +74,11 @@ export function useComboSlideAdvance(isSelfAdvancing: boolean): () => void {
  *   (`useComboSlideAdvance`) — e só se for o slide em cena: um banner que
  *   ainda terminasse uma faixa fora de vista não pode arrastar o atual.
  *
- * O avanço para enquanto o ponteiro ou o foco do teclado estão no carousel:
- * o botão de compra fica no mesmo lugar em todos os slides, e um combo que
- * trocasse sozinho na hora do clique poria o outro no carrinho.
+ * O avanço para enquanto o mouse ou o foco do teclado estão no carousel: o
+ * botão de compra fica no mesmo lugar em todos os slides, e um combo que
+ * trocasse sozinho na hora do clique poria o outro no carrinho. Só mouse e
+ * teclado: no toque não há ponteiro parado em cima, e o foco deixado por um
+ * clique não conta (senão o carousel nunca mais avançaria depois dele).
  *
  * Sem o plugin de autoplay do embla: com delay fixo ele trocava de combo no
  * meio de uma faixa.
@@ -85,8 +87,8 @@ export function CombosCarousel({ slides }: { slides: readonly CombosCarouselSlid
   const [api, setApi] = useState<CarouselApi>();
   const selectedIndex = useCarouselSelectedIndex(api);
   const [isHovered, setIsHovered] = useState(false);
-  const [hasFocus, setHasFocus] = useState(false);
-  const canAdvance = slides.length > 1 && !isHovered && !hasFocus;
+  const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
+  const canAdvance = slides.length > 1 && !isHovered && !hasKeyboardFocus;
   const advance = useCallback(() => api?.scrollNext(), [api]);
 
   return (
@@ -94,11 +96,11 @@ export function CombosCarousel({ slides }: { slides: readonly CombosCarouselSlid
       opts={{ loop: slides.length > 1 }}
       setApi={setApi}
       className="w-full"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocus={() => setHasFocus(true)}
+      onPointerEnter={(event) => setIsHovered(event.pointerType === "mouse")}
+      onPointerLeave={() => setIsHovered(false)}
+      onFocus={(event) => setHasKeyboardFocus(event.target.matches(":focus-visible"))}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) setHasKeyboardFocus(false);
       }}
     >
       <CarouselContent>
