@@ -3,8 +3,8 @@ node_modules
 out
 build
 .git
-.env
-.env*.local
+.env*
+!.env.example
 *.md
 .playwright-mcp
 .claude/dev-server.log
