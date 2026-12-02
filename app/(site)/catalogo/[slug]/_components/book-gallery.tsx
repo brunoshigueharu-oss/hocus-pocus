@@ -11,6 +11,10 @@ import { prefersReducedMotion } from "@/lib/motion";
 /** Deslocamento (px) a partir do qual soltar o mouse conta como arrasto, e
  * não como clique na miniatura. */
 const DRAG_CLICK_THRESHOLD_PX = 5;
+/** `PointerEvent.button` do botão principal do mouse. */
+const PRIMARY_BUTTON = 0;
+/** Bit do botão principal em `PointerEvent.buttons` (os que estão apertados). */
+const PRIMARY_BUTTON_MASK = 1;
 
 type BookGalleryProps = {
   images: NonNullable<Book["gallery"]>;
@@ -90,7 +94,7 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
     dragDistance.current = 0;
     // Só o botão principal arrasta: o clique direito abre o menu do navegador,
     // que fica com o `pointerup`, e o arrasto nunca terminaria.
-    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    if (event.pointerType !== "mouse" || event.button !== PRIMARY_BUTTON) return;
     const track = trackRef.current;
     if (!track) return;
 
@@ -106,7 +110,7 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
     if (!track || !isDragging.current) return;
     // Botão já solto sem o `pointerup` ter chegado aqui (soltou fora da
     // janela, gesto cancelado): o arrasto acabou.
-    if (event.buttons === 0) {
+    if ((event.buttons & PRIMARY_BUTTON_MASK) === 0) {
       handleWindowPointerUp();
       return;
     }
