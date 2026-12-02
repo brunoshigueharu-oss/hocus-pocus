@@ -6,7 +6,9 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 
@@ -29,6 +31,10 @@ export type CombosCarouselSlide = {
 /** Quanto tempo um combo sem faixa (ou cuja faixa não toca) fica em cena
  *  antes de o carousel passar para o próximo. */
 const COMBO_STATIC_SLIDE_MS = 5000;
+
+/** Por quanto tempo, depois de o carousel trocar de combo sozinho, um clique
+ *  no slide é ignorado: é o tempo de o combo novo deslizar para o lugar. */
+const AUTO_ADVANCE_CLICK_GUARD_MS = 600;
 
 type ComboSlideControls = {
   /** O conteúdo do slide terminou. Só avança se este slide estiver em cena. */
@@ -80,6 +86,10 @@ export function useComboSlideAdvance(isSelfAdvancing: boolean): () => void {
  * teclado: no toque não há ponteiro parado em cima, e o foco deixado por um
  * clique não conta (senão o carousel nunca mais avançaria depois dele).
  *
+ * No toque, quem protege é a guarda do clique: o toque que chega logo depois
+ * de uma troca automática (`AUTO_ADVANCE_CLICK_GUARD_MS`) mirava o combo que
+ * acabou de sair, e é ignorado em vez de comprar o que entrou.
+ *
  * Sem o plugin de autoplay do embla: com delay fixo ele trocava de combo no
  * meio de uma faixa.
  */
@@ -89,13 +99,25 @@ export function CombosCarousel({ slides }: { slides: readonly CombosCarouselSlid
   const [isHovered, setIsHovered] = useState(false);
   const [hasKeyboardFocus, setHasKeyboardFocus] = useState(false);
   const canAdvance = slides.length > 1 && !isHovered && !hasKeyboardFocus;
-  const advance = useCallback(() => api?.scrollNext(), [api]);
+  const lastAutoAdvanceAt = useRef(Number.NEGATIVE_INFINITY);
+  const advance = useCallback(() => {
+    lastAutoAdvanceAt.current = performance.now();
+    api?.scrollNext();
+  }, [api]);
+
+  function handleClickCapture(event: MouseEvent) {
+    if (performance.now() - lastAutoAdvanceAt.current < AUTO_ADVANCE_CLICK_GUARD_MS) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
 
   return (
     <Carousel
       opts={{ loop: slides.length > 1 }}
       setApi={setApi}
       className="w-full"
+      onClickCapture={handleClickCapture}
       onPointerEnter={(event) => setIsHovered(event.pointerType === "mouse")}
       onPointerLeave={() => setIsHovered(false)}
       onFocus={(event) => setHasKeyboardFocus(event.target.matches(":focus-visible"))}

@@ -37,10 +37,12 @@ let root: Root;
 
 const carousel = () => container.querySelector<HTMLDivElement>('[data-testid="carousel"]')!;
 
+const buy = vi.fn();
+
 async function mount(slideCount: number) {
   const slides = Array.from({ length: slideCount }, (_, index) => ({
     key: `combo-${index}`,
-    content: <button>Comprar combo {index}</button>,
+    content: <button onClick={() => buy(index)}>Comprar combo {index}</button>,
   }));
   await act(() => root.render(<CombosCarousel slides={slides} />));
 }
@@ -77,6 +79,7 @@ beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.useFakeTimers();
   embla.scrollNext.mockClear();
+  buy.mockClear();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -138,6 +141,31 @@ describe("CombosCarousel", () => {
     await act(async () => buyButton.blur());
     await wait(STATIC_SLIDE_MS);
     expect(embla.scrollNext).toHaveBeenCalledOnce();
+  });
+
+  it("ignora o toque que chega logo depois de o combo trocar sozinho", async () => {
+    await mount(2);
+    const buyButton = container.querySelector("button")!;
+
+    await wait(STATIC_SLIDE_MS);
+    expect(embla.scrollNext).toHaveBeenCalledOnce();
+
+    // O dedo já estava a caminho do combo que saiu.
+    await wait(200);
+    await act(async () => buyButton.click());
+    expect(buy).not.toHaveBeenCalled();
+
+    // Com o combo novo no lugar, o toque vale.
+    await wait(400);
+    await act(async () => buyButton.click());
+    expect(buy).toHaveBeenCalledOnce();
+  });
+
+  it("aceita o clique feito antes de qualquer troca automática", async () => {
+    await mount(2);
+
+    await act(async () => container.querySelector("button")!.click());
+    expect(buy).toHaveBeenCalledOnce();
   });
 
   it("volta a avançar depois de um clique, mesmo com o foco deixado no botão", async () => {
