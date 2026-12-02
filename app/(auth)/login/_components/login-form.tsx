@@ -45,8 +45,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   });
 
   function onSubmit({ email, password }: LoginInput) {
-    const returnTo = getSafeRedirect(redirectTo, window.location.origin, "/perfil");
-    return submit(() => login({ email, password, returnTo }));
+    return submit((returnTo) => login({ email, password, returnTo }));
   }
 
   if (interstitial) return interstitial;

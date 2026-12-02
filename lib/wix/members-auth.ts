@@ -104,7 +104,8 @@ type Registration = {
   /** Resposta da caixa "Não sou um robô", de uso único. O painel da Wix exige
    * reCAPTCHA na inscrição ("Sempre"): sem o token ela recusa todo cadastro. */
   captchaToken: string;
-  profile?: Record<string, unknown>;
+  /** O "Nome" do cadastro: a Wix guarda como apelido do perfil. */
+  profile?: { nickname: string };
   /** Caminho do site para onde levar a pessoa depois de entrar. */
   returnTo: string;
 };

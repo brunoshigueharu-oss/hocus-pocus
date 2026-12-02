@@ -58,8 +58,8 @@ export function CadastroForm() {
   }
 
   async function onSubmit({ name, email, password, captchaToken }: CadastroInput) {
-    await submit(() =>
-      wixRegister({ email, password, captchaToken, profile: { nickname: name }, returnTo: PROFILE_PATH }),
+    await submit((returnTo) =>
+      wixRegister({ email, password, captchaToken, profile: { nickname: name }, returnTo }),
     );
     // Aceito ou recusado, o token já foi gasto.
     setValue("captchaToken", "");

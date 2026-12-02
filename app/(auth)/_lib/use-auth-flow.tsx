@@ -48,7 +48,9 @@ export function useAuthFlow({
   errorMessages,
   fallbackError,
 }: AuthFlowOptions): {
-  submit: (request: () => Promise<AuthResult>) => Promise<void>;
+  /** `request` recebe o destino de `getReturnTo`, o mesmo que a etapa do
+   * código usa depois. */
+  submit: (request: (returnTo: string) => Promise<AuthResult>) => Promise<void>;
   result: FormResult | null;
   interstitial: ReactNode;
 } {
@@ -63,11 +65,11 @@ export function useAuthFlow({
     }
   }
 
-  async function submit(request: () => Promise<AuthResult>) {
+  async function submit(request: (returnTo: string) => Promise<AuthResult>) {
     setResult(null);
     let response: AuthResult;
     try {
-      response = await request();
+      response = await request(getReturnTo());
     } catch (error) {
       const message = error instanceof MemberAuthError ? errorMessages[error.code] : undefined;
       if (!message) console.error(error);
@@ -90,36 +92,27 @@ export function useAuthFlow({
     </Button>
   );
 
+  let interstitial: ReactNode = null;
   if (step.name === "verify") {
-    return {
-      submit,
-      result,
-      interstitial: (
-        <VerifyEmailForm
-          stateToken={step.stateToken}
-          getReturnTo={getReturnTo}
-          onVerified={advance}
-          restartButton={restartButton}
-        />
-      ),
-    };
+    interstitial = (
+      <VerifyEmailForm
+        stateToken={step.stateToken}
+        getReturnTo={getReturnTo}
+        onVerified={advance}
+        restartButton={restartButton}
+      />
+    );
+  } else if (step.name === "pending") {
+    interstitial = (
+      <div className="flex flex-col items-start gap-4">
+        <p role="status" className="text-sm text-muted-foreground">
+          Seu cadastro está aguardando aprovação. Você poderá entrar assim que
+          for aprovado.
+        </p>
+        {restartButton}
+      </div>
+    );
   }
 
-  if (step.name === "pending") {
-    return {
-      submit,
-      result,
-      interstitial: (
-        <div className="flex flex-col items-start gap-4">
-          <p role="status" className="text-sm text-muted-foreground">
-            Seu cadastro está aguardando aprovação. Você poderá entrar assim que
-            for aprovado.
-          </p>
-          {restartButton}
-        </div>
-      ),
-    };
-  }
-
-  return { submit, result, interstitial: null };
+  return { submit, result, interstitial };
 }
