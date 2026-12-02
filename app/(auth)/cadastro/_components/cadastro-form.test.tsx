@@ -89,6 +89,12 @@ afterEach(async () => {
 });
 
 describe("CadastroForm", () => {
+  it("nunca manda a senha pelo endereço da página, nem num envio sem JavaScript", async () => {
+    await mount();
+
+    expect(container.querySelector("form")!.method).toBe("post");
+  });
+
   it("desenha a caixa com a chave da Wix", async () => {
     await mount();
     expect(widget().sitekey).toBe("6Ld0J8IcAAAAANyrnxzrRlX1xrrdXsOmsepUYosy");

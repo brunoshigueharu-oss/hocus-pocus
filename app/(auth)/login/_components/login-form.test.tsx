@@ -75,6 +75,12 @@ afterEach(async () => {
 });
 
 describe("LoginForm", () => {
+  it("nunca manda a senha pelo endereço da página, nem num envio sem JavaScript", async () => {
+    await mount();
+
+    expect(container.querySelector("form")!.method).toBe("post");
+  });
+
   it("entra levando o destino seguro pedido e fica em “Entrando…” até a página sair", async () => {
     auth.login.mockImplementation(leavesForWix);
     await mount("/checkout");

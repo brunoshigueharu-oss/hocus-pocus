@@ -68,7 +68,9 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+    // `method="post"`: num envio antes de o JavaScript carregar, os campos vão
+    // no corpo do pedido, e não no endereço da página (histórico, logs).
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="name">Nome</FieldLabel>

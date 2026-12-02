@@ -81,7 +81,9 @@ export function CadastroForm() {
   if (interstitial) return interstitial;
 
   return (
-    <form onSubmit={handleFormSubmit} noValidate>
+    // `method="post"`: num envio antes de o JavaScript carregar, os campos vão
+    // no corpo do pedido, e não no endereço da página (histórico, logs).
+    <form method="post" onSubmit={handleFormSubmit} noValidate>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="name">Nome</FieldLabel>
