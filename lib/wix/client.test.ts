@@ -200,6 +200,9 @@ describe("lib/wix/client", () => {
 
     it("passa a usar o token que outra aba gravou ao entrar", async () => {
       stubTokenEndpoint(async () => new Response(null, { status: 500 }));
+      // Esta aba já tem um token em memória: sem descartá-lo, continuaria nele.
+      setSessionTokens({ ...memberToken, accessToken: "from-this-tab" });
+      expect(await requestWithToken()).toBe("from-this-tab");
       const stop = onSessionChangedElsewhere(() => {});
 
       changeInAnotherTab(TOKEN_STORAGE_KEY, () =>
