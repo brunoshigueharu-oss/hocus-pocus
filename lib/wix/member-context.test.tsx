@@ -140,7 +140,19 @@ describe("MemberProvider", () => {
     auth.getCurrentMember.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await sessionChangesElsewhere();
 
+    expect(auth.getCurrentMember).toHaveBeenCalledTimes(2);
     expect(state()).toBe("member");
+  });
+
+  it("vai para erro quando a checagem que alguém pediu falha", async () => {
+    setSessionTokens({ accessToken: "a", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
+    auth.getCurrentMember.mockResolvedValue({ id: "member-1" });
+    await mount();
+
+    auth.getCurrentMember.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await act(async () => container.querySelector("button")!.click());
+
+    expect(state()).toBe("error");
   });
 
   it("quem pediu a checagem espera pela que decide, não pela que foi ultrapassada", async () => {
