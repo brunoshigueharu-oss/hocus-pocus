@@ -61,4 +61,17 @@ describe("AddToCartButton", () => {
     expect(container.querySelector('[role="status"]')!.textContent).toContain("não deixou guardar o carrinho");
     expect(container.querySelector('a[href="/carrinho"]')).toBeNull();
   });
+
+  it("tira o “Adicionado!” da tela se o clique seguinte não puder ser guardado", async () => {
+    await act(async () => button().click());
+    expect(visibleLabel()).toBe("Adicionado!");
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+    await act(async () => button().click());
+
+    expect(visibleLabel()).toBe("Comprar");
+    expect(container.querySelector('[role="status"]')!.textContent).toContain("não deixou guardar o carrinho");
+  });
 });

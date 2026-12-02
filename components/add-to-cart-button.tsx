@@ -55,12 +55,12 @@ export function AddToCartButton({
 
   function handleClick() {
     // Nunca confirmar o que não entrou no carrinho.
-    const wasSaved = addItem(type, slug, 1);
-    setHasSaveFailed(!wasSaved);
-    if (!wasSaved) return;
-    setJustAdded(true);
-    setHasAdded(true);
+    const isSaved = addItem(type, slug, 1);
+    setHasSaveFailed(!isSaved);
+    setJustAdded(isSaved);
     if (resetTimer.current) clearTimeout(resetTimer.current);
+    if (!isSaved) return;
+    setHasAdded(true);
     resetTimer.current = setTimeout(() => setJustAdded(false), ADDED_LABEL_MS);
   }
 

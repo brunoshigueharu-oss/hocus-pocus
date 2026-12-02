@@ -86,7 +86,11 @@ export function useUndoableRemoval(): {
     if (restored.current.has(line.removalId)) return;
     restored.current.add(line.removalId);
     // `addItem` soma por tipo + slug, inclusive com item adicionado em outra aba.
-    addItem(line.type, line.slug, line.quantity);
+    if (!addItem(line.type, line.slug, line.quantity)) {
+      // O navegador não gravou: o item não voltou, e o "desfazer" continua valendo.
+      restored.current.delete(line.removalId);
+      return;
+    }
     setRemoved((previous) => previous.filter((item) => item.removalId !== line.removalId));
   }
 
