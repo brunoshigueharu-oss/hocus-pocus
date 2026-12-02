@@ -1,7 +1,6 @@
 // app/(auth)/login/_components/login-form.tsx
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -21,13 +20,18 @@ import { useAuthFlow } from "../../_lib/use-auth-flow";
 import { loginSchema, type LoginInput } from "../_lib/login-schema";
 
 export function LoginForm({ redirectTo }: { redirectTo?: string }) {
-  const router = useRouter();
   // Cadastro interrompido antes do código: o login é o único lugar onde a
   // pessoa reencontra essa etapa, então ela é concluída aqui mesmo.
   const { submit, result, interstitial } = useAuthFlow({
-    onEntered: () => router.push(getSafeRedirect(redirectTo, window.location.origin, "/perfil")),
+    getReturnTo: () => getSafeRedirect(redirectTo, window.location.origin, "/perfil"),
     restartLabel: "Voltar ao login",
-    errorMessages: { invalidCredentials: "E-mail ou senha incorretos." },
+    errorMessages: {
+      invalidCredentials: "E-mail ou senha incorretos.",
+      captchaRejected:
+        "A Wix pediu uma verificação contra robôs que este formulário ainda não tem. Avise a editora.",
+      loginInterrupted:
+        "Seu navegador não deixou o site guardar a entrada. Saia da janela anônima ou libere os dados do site e tente de novo.",
+    },
     fallbackError: "Não foi possível entrar. Tente novamente.",
   });
 
@@ -41,7 +45,8 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   });
 
   function onSubmit({ email, password }: LoginInput) {
-    return submit(() => login(email, password));
+    const returnTo = getSafeRedirect(redirectTo, window.location.origin, "/perfil");
+    return submit(() => login({ email, password, returnTo }));
   }
 
   if (interstitial) return interstitial;

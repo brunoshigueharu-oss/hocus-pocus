@@ -13,11 +13,9 @@ const auth = vi.hoisted(() => {
   return { register: vi.fn(), verifyEmail: vi.fn(), MemberAuthError };
 });
 const push = vi.hoisted(() => vi.fn());
-const refresh = vi.hoisted(() => vi.fn(async () => {}));
 const loadRecaptcha = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/wix/members-auth", () => auth);
-vi.mock("@/lib/wix/member-context", () => ({ useMember: () => ({ refresh }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("../_lib/load-recaptcha", () => ({ loadRecaptcha }));
 
@@ -77,7 +75,6 @@ beforeEach(() => {
   auth.register.mockReset();
   auth.verifyEmail.mockReset();
   push.mockReset();
-  refresh.mockClear();
   recaptcha.render.mockReset().mockReturnValue(WIDGET_ID);
   recaptcha.reset.mockReset();
   loadRecaptcha.mockReset().mockResolvedValue(recaptcha);
@@ -114,8 +111,9 @@ describe("CadastroForm", () => {
     expect(container.textContent).not.toContain(MISSING_CAPTCHA);
   });
 
-  it("cria a conta com o token da caixa e leva ao perfil", async () => {
-    auth.register.mockResolvedValue({ state: "SUCCESS" });
+  it("cria a conta com o token da caixa, a caminho do perfil", async () => {
+    // Conta criada: `register` leva a página para a Wix e nunca resolve.
+    auth.register.mockImplementation(() => new Promise(() => {}));
     await mount();
     await fillPerson();
     await tickCaptcha("token-1");
@@ -126,9 +124,9 @@ describe("CadastroForm", () => {
       password: "senha-secreta",
       captchaToken: "token-1",
       profile: { nickname: "Ana Souza" },
+      returnTo: "/perfil",
     });
-    expect(refresh).toHaveBeenCalledOnce();
-    expect(push).toHaveBeenCalledWith("/perfil");
+    expect(container.querySelector("button[type=submit]")?.textContent).toBe("Criando conta…");
   });
 
   it("depois de uma recusa pede a caixa de novo, porque o token vale uma vez só", async () => {

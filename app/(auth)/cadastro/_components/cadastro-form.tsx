@@ -20,11 +20,14 @@ import { useAuthFlow } from "../../_lib/use-auth-flow";
 import { cadastroSchema, type CadastroInput } from "../_lib/cadastro-schema";
 import { RecaptchaCheckbox, type RecaptchaHandle } from "./recaptcha-checkbox";
 
+/** Depois de criar a conta, a pessoa cai no perfil. */
+const PROFILE_PATH = "/perfil";
+
 export function CadastroForm() {
   const router = useRouter();
   const captchaRef = useRef<RecaptchaHandle>(null);
   const { submit, result, interstitial } = useAuthFlow({
-    onEntered: () => router.push("/perfil"),
+    getReturnTo: () => PROFILE_PATH,
     // O login retoma a verificação de um cadastro que ficou pela metade.
     onRestart: () => router.push("/login"),
     restartLabel: "Ir para o login",
@@ -32,6 +35,8 @@ export function CadastroForm() {
       emailAlreadyExists:
         "Este e-mail já tem cadastro. Entre com ele; se faltar confirmar o e-mail, você conclui por lá.",
       captchaRejected: "A verificação contra robôs não valeu. Marque a caixa de novo e tente outra vez.",
+      loginInterrupted:
+        "Sua conta foi criada, mas o navegador não deixou concluir a entrada. Libere os dados do site e entre pelo login.",
     },
     fallbackError: "Não foi possível criar sua conta. Tente novamente.",
   });
@@ -53,7 +58,9 @@ export function CadastroForm() {
   }
 
   async function onSubmit({ name, email, password, captchaToken }: CadastroInput) {
-    await submit(() => wixRegister({ email, password, captchaToken, profile: { nickname: name } }));
+    await submit(() =>
+      wixRegister({ email, password, captchaToken, profile: { nickname: name }, returnTo: PROFILE_PATH }),
+    );
     // Aceito ou recusado, o token já foi gasto.
     setValue("captchaToken", "");
     captchaRef.current?.reset();

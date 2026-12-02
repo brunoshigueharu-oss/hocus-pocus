@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormStatus, type FormResult } from "@/components/form-status";
-import { verifyEmail, type AuthResult } from "@/lib/wix/members-auth";
+import { MemberAuthError, verifyEmail, type AuthResult } from "@/lib/wix/members-auth";
 
 const CODE_LENGTH = 6;
 
@@ -27,18 +27,26 @@ const INVALID_CODE: FormResult = {
   message: "Código inválido ou expirado. Confira e tente novamente.",
 };
 
+const STORAGE_BLOCKED: FormResult = {
+  ok: false,
+  message:
+    "E-mail confirmado, mas o navegador não deixou concluir a entrada. Libere os dados do site e entre pelo login.",
+};
+
 type VerifyEmailFormProps = {
   /** Token devolvido pelo Wix junto com `REQUIRE_EMAIL_VERIFICATION`. */
   stateToken: string;
-  /** E-mail confirmado — o resultado diz se já há sessão ou se o cadastro
-   * ainda depende de aprovação. */
-  onVerified: (result: AuthResult) => Promise<void>;
+  /** Caminho do site para onde levar a pessoa depois de entrar. */
+  getReturnTo: () => string;
+  /** E-mail confirmado, mas o cadastro ainda depende de algo (aprovação).
+   * Quando a Wix aceita a entrada, a página sai para a Wix e isto não roda. */
+  onVerified: (result: AuthResult) => void;
   /** Saída quando o código não serve mais (expirado). */
   restartButton: ReactNode;
 };
 
 /** Etapa de código de verificação de e-mail — ver `useAuthFlow`. */
-export function VerifyEmailForm({ stateToken, onVerified, restartButton }: VerifyEmailFormProps) {
+export function VerifyEmailForm({ stateToken, getReturnTo, onVerified, restartButton }: VerifyEmailFormProps) {
   const [result, setResult] = useState<FormResult | null>(null);
 
   const {
@@ -53,15 +61,17 @@ export function VerifyEmailForm({ stateToken, onVerified, restartButton }: Verif
   async function onSubmit({ code }: VerifyEmailInput) {
     setResult(null);
     try {
-      const response = await verifyEmail(code, stateToken);
+      const response = await verifyEmail(code, stateToken, getReturnTo());
       if (response.state === "REQUIRE_EMAIL_VERIFICATION") {
         setResult(INVALID_CODE);
         return;
       }
-      await onVerified(response);
+      onVerified(response);
     } catch (error) {
       console.error(error);
-      setResult(INVALID_CODE);
+      // O código já foi aceito: dizer que ele é inválido confundiria.
+      const isStorageBlocked = error instanceof MemberAuthError && error.code === "loginInterrupted";
+      setResult(isStorageBlocked ? STORAGE_BLOCKED : INVALID_CODE);
     }
   }
 

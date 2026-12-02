@@ -12,12 +12,12 @@ const auth = vi.hoisted(() => {
   }
   return { login: vi.fn(), verifyEmail: vi.fn(), MemberAuthError };
 });
-const push = vi.hoisted(() => vi.fn());
-const refresh = vi.hoisted(() => vi.fn(async () => {}));
 
 vi.mock("@/lib/wix/members-auth", () => auth);
-vi.mock("@/lib/wix/member-context", () => ({ useMember: () => ({ refresh }) }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+/** Quando a Wix aceita a entrada, `login`/`verifyEmail` levam a página para a
+ * Wix e nunca resolvem. */
+const leavesForWix = () => new Promise(() => {});
 
 import { LoginForm } from "./login-form";
 
@@ -64,8 +64,6 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   auth.login.mockReset();
   auth.verifyEmail.mockReset();
-  push.mockReset();
-  refresh.mockClear();
   container = document.createElement("div");
   document.body.append(container);
 });
@@ -77,52 +75,52 @@ afterEach(async () => {
 });
 
 describe("LoginForm", () => {
-  it("entra e leva ao destino seguro pedido", async () => {
-    auth.login.mockResolvedValue({ state: "SUCCESS", member: null });
+  it("entra levando o destino seguro pedido e fica em “Entrando…” até a página sair", async () => {
+    auth.login.mockImplementation(leavesForWix);
     await mount("/checkout");
     await signIn();
-    expect(refresh).toHaveBeenCalledOnce();
-    expect(push).toHaveBeenCalledWith("/checkout");
+    expect(auth.login).toHaveBeenCalledWith({
+      email: "ana@exemplo.com",
+      password: "senha-secreta",
+      returnTo: "/checkout",
+    });
+    expect(container.querySelector("button[type=submit]")?.textContent).toBe("Entrando…");
   });
 
   it("ignora destino externo", async () => {
-    auth.login.mockResolvedValue({ state: "SUCCESS", member: null });
+    auth.login.mockImplementation(leavesForWix);
     await mount("//evil.example");
     await signIn();
-    expect(push).toHaveBeenCalledWith("/perfil");
+    expect(auth.login).toHaveBeenCalledWith(expect.objectContaining({ returnTo: "/perfil" }));
   });
 
   it("pede o código quando o Wix exige verificação e conclui preservando o destino", async () => {
     auth.login.mockResolvedValue({ state: "REQUIRE_EMAIL_VERIFICATION", stateToken: "token-1" });
-    auth.verifyEmail.mockResolvedValue({ state: "SUCCESS", member: null });
+    auth.verifyEmail.mockImplementation(leavesForWix);
     await mount("/checkout");
     await signIn();
 
     expect(container.querySelector("#code")).toBeTruthy();
-    expect(push).not.toHaveBeenCalled();
 
     await fill("#code", "123456");
     await submit();
 
-    expect(auth.verifyEmail).toHaveBeenCalledWith("123456", "token-1");
-    expect(refresh).toHaveBeenCalledOnce();
-    expect(push).toHaveBeenCalledWith("/checkout");
+    expect(auth.verifyEmail).toHaveBeenCalledWith("123456", "token-1", "/checkout");
   });
 
   it("mantém a etapa do código quando ele é inválido e deixa tentar de novo", async () => {
     auth.login.mockResolvedValue({ state: "REQUIRE_EMAIL_VERIFICATION", stateToken: "token-1" });
-    auth.verifyEmail.mockRejectedValueOnce(new Error("invalid code")).mockResolvedValue({ state: "SUCCESS", member: null });
+    auth.verifyEmail.mockRejectedValueOnce(new Error("invalid code")).mockImplementation(leavesForWix);
     await mount();
     await signIn();
     await fill("#code", "000000");
     await submit();
 
     expect(container.textContent).toContain("Código inválido ou expirado");
-    expect(push).not.toHaveBeenCalled();
 
     await fill("#code", "123456");
     await submit();
-    expect(push).toHaveBeenCalledWith("/perfil");
+    expect(auth.verifyEmail).toHaveBeenLastCalledWith("123456", "token-1", "/perfil");
   });
 
   it("oferece volta ao login quando o código expirou", async () => {
@@ -168,14 +166,32 @@ describe("LoginForm", () => {
 
     await act(() => root.unmount());
     auth.login.mockResolvedValue({ state: "REQUIRE_EMAIL_VERIFICATION", stateToken: "token-2" });
-    auth.verifyEmail.mockResolvedValue({ state: "SUCCESS", member: null });
+    auth.verifyEmail.mockImplementation(leavesForWix);
     await mount();
     await signIn();
     await fill("#code", "654321");
     await submit();
 
-    expect(auth.verifyEmail).toHaveBeenCalledWith("654321", "token-2");
-    expect(push).toHaveBeenCalledWith("/perfil");
+    expect(auth.verifyEmail).toHaveBeenCalledWith("654321", "token-2", "/perfil");
+  });
+
+  it("explica quando o navegador não deixa guardar a entrada", async () => {
+    auth.login.mockRejectedValue(new auth.MemberAuthError("loginInterrupted"));
+    await mount();
+    await signIn();
+    expect(container.textContent).toContain("Seu navegador não deixou o site guardar a entrada");
+  });
+
+  it("não chama de inválido um código já aceito quando o navegador bloqueia a entrada", async () => {
+    auth.login.mockResolvedValue({ state: "REQUIRE_EMAIL_VERIFICATION", stateToken: "token-1" });
+    auth.verifyEmail.mockRejectedValue(new auth.MemberAuthError("loginInterrupted"));
+    await mount();
+    await signIn();
+    await fill("#code", "123456");
+    await submit();
+
+    expect(container.textContent).toContain("E-mail confirmado");
+    expect(container.textContent).not.toContain("Código inválido");
   });
 
   it("mostra credenciais incorretas", async () => {

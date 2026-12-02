@@ -21,10 +21,11 @@ const CACHE_IMUTAVEL = "public, max-age=31536000, immutable";
  *
  * A CSP é só a parte que não depende de quais scripts/iframes a página
  * carrega: `frame-ancestors 'none'` impede que o site seja embutido em outra
- * página (clickjacking). O login da Wix abre um iframe *da Wix* dentro do
- * site e responde por `postMessage` — não embute o site — então não é
- * afetado. Uma CSP completa (script-src, connect-src...) precisa ser testada
- * contra o login e o checkout da Wix antes de virar regra.
+ * página (clickjacking). O login vai e volta pela Wix em página inteira
+ * (`/login/retorno`), e o cadastro carrega o reCAPTCHA do Google num iframe
+ * dele — nenhum dos dois embute o site, então não são afetados. Uma CSP
+ * completa (script-src, frame-src, connect-src...) precisa ser testada contra
+ * o login, o reCAPTCHA e o checkout da Wix antes de virar regra.
  */
 const SECURITY_HEADERS = [
   {

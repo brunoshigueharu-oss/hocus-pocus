@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 
 import type { FormResult } from "@/components/form-status";
 import { Button } from "@/components/ui/button";
-import { useMember } from "@/lib/wix/member-context";
 import { MemberAuthError, type AuthResult, type MemberAuthErrorCode } from "@/lib/wix/members-auth";
 
 import { VerifyEmailForm } from "../_components/verify-email-form";
@@ -17,8 +16,9 @@ type Step =
 const FORM_STEP: Step = { name: "form" };
 
 type AuthFlowOptions = {
-  /** Sessão criada e checagem do membro concluída — hora de navegar. */
-  onEntered: () => void;
+  /** Caminho do site para onde levar a pessoa depois de entrar. Lido só no
+   * envio, quando já há `window`. */
+  getReturnTo: () => string;
   /** Para onde a saída das etapas intermediárias leva. Sem isso, volta ao
    * formulário de origem. */
   onRestart?: () => void;
@@ -31,16 +31,18 @@ type AuthFlowOptions = {
 
 /**
  * Envio de login ou cadastro e o que acontece depois que a Wix responde —
- * entrar, pedir o código de verificação do e-mail ou avisar da aprovação
- * pendente. Compartilhado pelos dois formulários: quem interrompe o cadastro
- * antes de digitar o código só reencontra essa etapa ao tentar entrar.
+ * pedir o código de verificação do e-mail ou avisar da aprovação pendente.
+ * Quando a Wix aceita a entrada, a página sai para a Wix e volta em
+ * `/login/retorno`, que fecha o login: o envio não termina aqui.
+ * Compartilhado pelos dois formulários: quem interrompe o cadastro antes de
+ * digitar o código só reencontra essa etapa ao tentar entrar.
  *
  * `result` é o erro do último envio, para o `FormStatus` do formulário.
  * `interstitial` é a tela da etapa intermediária, ou `null` enquanto o
  * formulário de origem deve aparecer.
  */
 export function useAuthFlow({
-  onEntered,
+  getReturnTo,
   onRestart,
   restartLabel,
   errorMessages,
@@ -52,16 +54,9 @@ export function useAuthFlow({
 } {
   const [step, setStep] = useState<Step>(FORM_STEP);
   const [result, setResult] = useState<FormResult | null>(null);
-  const { refresh } = useMember();
 
-  async function advance(response: AuthResult) {
-    if (response.state === "SUCCESS") {
-      // A sessão já está gravada: a pessoa entrou. `refresh` não rejeita —
-      // se a checagem do membro falhar, o status fica `error` e o cabeçalho
-      // se acerta depois, mas o formulário não diz que o login falhou.
-      await refresh();
-      onEntered();
-    } else if (response.state === "REQUIRE_EMAIL_VERIFICATION") {
+  function advance(response: AuthResult) {
+    if (response.state === "REQUIRE_EMAIL_VERIFICATION") {
       setStep({ name: "verify", stateToken: response.stateToken });
     } else {
       setStep({ name: "pending" });
@@ -79,7 +74,7 @@ export function useAuthFlow({
       setResult({ ok: false, message: message ?? fallbackError });
       return;
     }
-    await advance(response);
+    advance(response);
   }
 
   function handleRestart() {
@@ -100,7 +95,12 @@ export function useAuthFlow({
       submit,
       result,
       interstitial: (
-        <VerifyEmailForm stateToken={step.stateToken} onVerified={advance} restartButton={restartButton} />
+        <VerifyEmailForm
+          stateToken={step.stateToken}
+          getReturnTo={getReturnTo}
+          onVerified={advance}
+          restartButton={restartButton}
+        />
       ),
     };
   }

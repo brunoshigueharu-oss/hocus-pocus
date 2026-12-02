@@ -1,11 +1,13 @@
 // lib/wix/members-auth.ts
-// Porta (lógica) de wix-vibe-headless/references/members/app/rest/wix-members-auth.js.
+// Porta (lógica) de wix-vibe-headless/references/members/app/rest/wix-members-auth.js,
+// com o fim do login trocado pelo redirecionamento de página inteira da Wix.
 // ⚠️ Os shapes de OAuth/PKCE são exatos: o corpo da Redirect Session em
-// `createRedirectSession` e o da troca do código (`exchangeCode`, variante
+// `continueLoginAtWix` e o da troca do código (`finishLoginAtWix`, variante
 // `authorization_code` de `mintToken` em `client.ts`). "Simplificar"
 // qualquer um deles faz a Wix responder 400.
 import { z } from "zod";
 
+import { navigateAway } from "../navigate-away";
 import {
   clearSession,
   isTransientWixFailure,
@@ -14,7 +16,6 @@ import {
   setSessionTokens,
   wixApiRequest,
   WixApiError,
-  type MintedToken,
 } from "./client";
 import { WIX_CLIENT_ID } from "./config";
 
@@ -23,8 +24,22 @@ const VERIFY_URL = "/_api/iam/verification/v1/auth/verify";
 const RECOVERY_URL = "/_api/iam/recovery/v1/send-email";
 const CURRENT_MEMBER_PATH = "/members/v1/members/my";
 
-/** Quanto esperar a página de autorização responder pelo iframe escondido. */
-const AUTHORIZATION_TIMEOUT_MS = 120_000;
+/**
+ * Onde a Wix devolve a pessoa depois de autorizar o login. Tem que estar,
+ * exatamente assim e para cada endereço do site, nos "URIs de redirecionamento
+ * de autorização" do cliente headless (Configurações headless, no painel da
+ * Wix). Fora da lista, a Wix recusa a volta.
+ */
+export const LOGIN_RETURN_PATH = "/login/retorno";
+
+/** O que o login guarda antes de sair para a Wix, para conferir na volta. */
+const PENDING_LOGIN_KEY = `wix-pending-login-${WIX_CLIENT_ID}`;
+
+const pendingLoginSchema = z.object({
+  state: z.string().min(1),
+  codeVerifier: z.string().min(1),
+  returnTo: z.string(),
+});
 
 /** Perfil parcial de um membro Wix — só os campos que o site lê. Tudo
  * `nullish` e `loose` de propósito: o shape não foi confirmado contra a doc
@@ -57,22 +72,20 @@ const authStateResponseSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("REQUIRE_OWNER_APPROVAL") }),
 ]);
 
-/** `SUCCESS`: a sessão de membro já está gravada neste cliente — quem quiser
- * o perfil pergunta ao `MemberProvider` (`refresh`). */
+/** O que ainda depende da pessoa. Quando a Wix aceita a entrada, a página sai
+ * para a Wix e volta em `LOGIN_RETURN_PATH`: quem chamou não recebe resposta. */
 export type AuthResult =
-  | { state: "SUCCESS" }
   | { state: "REQUIRE_EMAIL_VERIFICATION"; stateToken: string }
   | { state: "REQUIRE_OWNER_APPROVAL" };
 
 /** Falhas do fluxo de login com nome próprio: as recusas que `mapAuthError`
- * reconhece e as do passo de autorização pelo iframe. */
+ * reconhece e as da volta da Wix. */
 export type MemberAuthErrorCode =
   | "emailAlreadyExists"
   | "invalidCredentials"
   | "captchaRejected"
   | "authorizationFailed"
-  | "missingCode"
-  | "timeout";
+  | "loginInterrupted";
 
 export class MemberAuthError extends Error {
   constructor(
@@ -93,6 +106,8 @@ type Registration = {
    * reCAPTCHA na inscrição ("Sempre"): sem o token ela recusa todo cadastro. */
   captchaToken: string;
   profile?: Record<string, unknown>;
+  /** Caminho do site para onde levar a pessoa depois de entrar. */
+  returnTo: string;
 };
 
 export async function register({
@@ -100,21 +115,33 @@ export async function register({
   password,
   captchaToken,
   profile,
+  returnTo,
 }: Registration): Promise<AuthResult> {
-  return runCredentialFlow(`${AUTH_BASE}/register`, {
-    loginId: { email },
-    password,
-    captchaTokens: [{ Recaptcha: captchaToken }],
-    ...(profile ? { profile } : {}),
-  });
+  return runCredentialFlow(
+    `${AUTH_BASE}/register`,
+    {
+      loginId: { email },
+      password,
+      captchaTokens: [{ Recaptcha: captchaToken }],
+      ...(profile ? { profile } : {}),
+    },
+    returnTo,
+  );
 }
 
-export async function login(email: string, password: string): Promise<AuthResult> {
-  return runCredentialFlow(`${AUTH_BASE}/login`, { loginId: { email }, password });
+type Credentials = {
+  email: string;
+  password: string;
+  /** Caminho do site para onde levar a pessoa depois de entrar. */
+  returnTo: string;
+};
+
+export async function login({ email, password, returnTo }: Credentials): Promise<AuthResult> {
+  return runCredentialFlow(`${AUTH_BASE}/login`, { loginId: { email }, password }, returnTo);
 }
 
-export async function verifyEmail(code: string, stateToken: string): Promise<AuthResult> {
-  return runCredentialFlow(VERIFY_URL, { code, stateToken });
+export async function verifyEmail(code: string, stateToken: string, returnTo: string): Promise<AuthResult> {
+  return runCredentialFlow(VERIFY_URL, { code, stateToken }, returnTo);
 }
 
 /**
@@ -139,7 +166,7 @@ export async function sendPasswordResetEmail(email: string, redirectUri: string)
   }
 }
 
-async function runCredentialFlow(path: string, body: unknown): Promise<AuthResult> {
+async function runCredentialFlow(path: string, body: unknown, returnTo: string): Promise<AuthResult> {
   let res: unknown;
   try {
     res = await wixApiRequest(path, { body });
@@ -148,17 +175,121 @@ async function runCredentialFlow(path: string, body: unknown): Promise<AuthResul
   }
   const response = authStateResponseSchema.parse(res);
   if (response.state !== "SUCCESS") return response;
-  await completeDirectLogin(response.sessionToken);
-  return { state: "SUCCESS" };
+  return continueLoginAtWix(response.sessionToken, returnTo);
 }
 
-/** Troca o `sessionToken` do login direto por tokens de membro — OAuth com
- * PKCE, autorizado num iframe escondido — e grava a sessão. */
-async function completeDirectLogin(sessionToken: string): Promise<void> {
+// ─────────────────────────── ida e volta pela Wix ───────────────────────────
+
+/**
+ * Troca o `sessionToken` do login direto por tokens de membro levando a página
+ * inteira à Wix, que volta em `LOGIN_RETURN_PATH` com o código (OAuth com
+ * PKCE). O iframe escondido que fazia isso trava em navegador que bloqueia
+ * cookie de terceiros (Safari, quase todo celular e Chrome com o bloqueio
+ * ligado); a Wix recomenda este caminho para todos os navegadores:
+ * https://dev.wix.com/docs/go-headless/authentication/members/custom-login-page/build-a-custom-login-page-js-sdk
+ *
+ * Não resolve: a página sai daqui.
+ *
+ * ⚠️ Shape exato da Wix — não simplificar. Precisa do wrapper
+ * `auth.authRequest`, dos campos PKCE FLAT (`codeChallenge`/
+ * `codeChallengeMethod`, sem objeto `pkce` aninhado — o `codeVerifier` NÃO
+ * vai aqui, só na troca do código) e de `responseType`/`scope` presentes.
+ */
+async function continueLoginAtWix(sessionToken: string, returnTo: string): Promise<never> {
   const pkce = await generatePkce();
-  const authorizationUrl = await createRedirectSession(sessionToken, pkce);
-  const code = await authorizeViaHiddenIframe(authorizationUrl, pkce.state);
-  setSessionTokens(await exchangeCode(code, pkce.codeVerifier));
+  const { origin } = window.location;
+  savePendingLogin({ state: pkce.state, codeVerifier: pkce.codeVerifier, returnTo });
+  const authorizationUrl = await requestRedirectUrl({
+    auth: {
+      authRequest: {
+        clientId: WIX_CLIENT_ID,
+        codeChallenge: pkce.codeChallenge,
+        codeChallengeMethod: "S256",
+        responseMode: "query",
+        responseType: "code",
+        scope: "offline_access",
+        redirectUri: `${origin}${LOGIN_RETURN_PATH}`,
+        sessionToken,
+        state: pkce.state,
+      },
+    },
+    // Se a pessoa desistir no meio, a Wix a devolve ao login.
+    callbacks: { postFlowUrl: `${origin}/login` },
+  });
+  // Na volta, nenhum token antigo deste navegador pode ser renovado por cima
+  // dos novos (o `MemberProvider` checa a sessão enquanto a troca acontece).
+  clearSession();
+  return navigateAway(authorizationUrl);
+}
+
+/** O que a Wix manda de volta em `LOGIN_RETURN_PATH` (query string). */
+export type LoginReturnParams = {
+  code?: string;
+  state?: string;
+  error?: string;
+  errorDescription?: string;
+};
+
+/**
+ * Fecha o login na volta da Wix: confere o `state` guardado na ida, troca o
+ * código por tokens de membro e grava a sessão. Devolve o caminho para onde a
+ * pessoa ia — quem chama ainda valida com `getSafeRedirect`.
+ *
+ * O que foi guardado na ida é apagado já na primeira leitura: o código vale
+ * uma vez só, e recarregar a página de volta não deve tentar de novo.
+ */
+export async function finishLoginAtWix({
+  code,
+  state,
+  error,
+  errorDescription,
+}: LoginReturnParams): Promise<string> {
+  const pending = takePendingLogin();
+  if (!pending) {
+    throw new MemberAuthError("loginInterrupted", "No pending login in this tab.");
+  }
+  if (error) {
+    throw new MemberAuthError("authorizationFailed", errorDescription ? `${error}: ${errorDescription}` : error);
+  }
+  // `state` diferente: a volta não é deste login (CSRF) — não troca nada.
+  if (!state || state !== pending.state || !code) {
+    throw new MemberAuthError("loginInterrupted", "Login return does not match the pending login.");
+  }
+  // ⚠️ Corpo exato da Wix para a troca do código (ver `MintBody` em
+  // `client.ts`): no redirecionamento de página inteira o `redirectUri` vai
+  // junto, igual ao do pedido, senão a Wix responde `invalid_request`.
+  setSessionTokens(
+    await mintToken({
+      clientId: WIX_CLIENT_ID,
+      grantType: "authorization_code",
+      code,
+      codeVerifier: pending.codeVerifier,
+      redirectUri: `${window.location.origin}${LOGIN_RETURN_PATH}`,
+    }),
+  );
+  return pending.returnTo;
+}
+
+// `sessionStorage`: a volta acontece nesta mesma aba, e o guardado não deve
+// sobreviver a ela. Sem ele não há como fechar o login na volta: melhor parar
+// aqui, com um aviso, do que mandar a pessoa à Wix à toa.
+function savePendingLogin(pending: z.infer<typeof pendingLoginSchema>) {
+  try {
+    window.sessionStorage.setItem(PENDING_LOGIN_KEY, JSON.stringify(pending));
+  } catch {
+    throw new MemberAuthError("loginInterrupted", "Browser storage is unavailable.");
+  }
+}
+
+function takePendingLogin(): z.infer<typeof pendingLoginSchema> | null {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_LOGIN_KEY);
+    window.sessionStorage.removeItem(PENDING_LOGIN_KEY);
+    return raw ? (pendingLoginSchema.safeParse(JSON.parse(raw)).data ?? null) : null;
+  } catch {
+    // storage desabilitado ou JSON corrompido: não há login pendente
+    return null;
+  }
 }
 
 // ─────────────────────────── sessão ───────────────────────────
@@ -192,90 +323,6 @@ export async function logout(returnTo?: string): Promise<void> {
 // ─────────────────────────── internals ───────────────────────────
 
 type Pkce = { codeVerifier: string; codeChallenge: string; state: string };
-
-/**
- * URL da página de autorização da Wix para o login direto.
- *
- * ⚠️ Shape exato da Wix — não simplificar. Precisa do wrapper
- * `auth.authRequest`, dos campos PKCE FLAT (`codeChallenge`/
- * `codeChallengeMethod`, sem objeto `pkce` aninhado — o `codeVerifier` NÃO
- * vai aqui, só na troca do código) e de `responseType`/`scope` presentes.
- * Espalhar o input direto no body vira 400. `responseMode: "web_message"`: a
- * resposta volta por `postMessage` ao iframe escondido.
- */
-function createRedirectSession(sessionToken: string, pkce: Pkce): Promise<string> {
-  return requestRedirectUrl({
-    auth: {
-      authRequest: {
-        clientId: WIX_CLIENT_ID,
-        codeChallenge: pkce.codeChallenge,
-        codeChallengeMethod: "S256",
-        responseMode: "web_message",
-        responseType: "code",
-        scope: "offline_access",
-        state: pkce.state,
-        sessionToken,
-      },
-    },
-  });
-}
-
-/** O que a página de autorização posta de volta para a janela. */
-const authorizationMessageSchema = z.object({
-  state: z.string(),
-  code: z.string().min(1).optional(),
-  error: z.string().min(1).optional(),
-  error_description: z.string().optional(),
-});
-
-/** Abre a página de autorização num iframe escondido e devolve o código de
- * autorização que ela posta de volta. */
-function authorizeViaHiddenIframe(authorizationUrl: string, expectedState: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const iframe = document.createElement("iframe");
-    iframe.style.display = "none";
-    const cleanup = () => {
-      window.removeEventListener("message", handleMessage);
-      clearTimeout(timer);
-      iframe.remove();
-    };
-    // Qualquer janela pode postar mensagens aqui (extensões, o próprio app):
-    // só a que traz o `state` deste pedido é a resposta da Wix.
-    const handleMessage = (event: MessageEvent<unknown>) => {
-      const message = authorizationMessageSchema.safeParse(event.data);
-      if (!message.success || message.data.state !== expectedState) return;
-      cleanup();
-      const { code, error, error_description: description } = message.data;
-      if (error) {
-        reject(new MemberAuthError("authorizationFailed", description ? `${error}: ${description}` : error));
-      } else if (code) {
-        resolve(code);
-      } else {
-        reject(new MemberAuthError("missingCode", "No authorization code returned."));
-      }
-    };
-    window.addEventListener("message", handleMessage);
-    const timer = setTimeout(() => {
-      cleanup();
-      reject(
-        new MemberAuthError(
-          "timeout",
-          `Login timed out. Most likely this app's origin (${window.location.origin}) ` +
-            `is not an allowed authorization redirect URI on the Wix OAuth app; register it in the site's Headless Settings.`,
-        ),
-      );
-    }, AUTHORIZATION_TIMEOUT_MS);
-    iframe.src = authorizationUrl;
-    document.body.appendChild(iframe);
-  });
-}
-
-/** ⚠️ Corpo exato da Wix para a troca do código (ver `MintBody` em
- * `client.ts`). Falha — inclusive a recusa do código — sobe como
- * `WixApiError`, antes de qualquer sessão ser gravada. */
-function exchangeCode(code: string, codeVerifier: string): Promise<MintedToken> {
-  return mintToken({ clientId: WIX_CLIENT_ID, grantType: "authorization_code", code, codeVerifier });
-}
 
 const authErrorBodySchema = z.object({
   message: z.string().optional(),
