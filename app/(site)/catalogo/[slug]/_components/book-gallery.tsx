@@ -85,12 +85,14 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
   // `window` dá o mesmo alcance (arrasto continua mesmo se o cursor sair do
   // track) sem desviar o clique.
   function handlePointerDown(event: ReactPointerEvent<HTMLUListElement>) {
+    // Todo gesto começa do zero, também o de toque: a distância de um arrasto
+    // de mouse que terminou fora da tira não pode engolir o próximo toque.
+    dragDistance.current = 0;
     if (event.pointerType !== "mouse") return;
     const track = trackRef.current;
     if (!track) return;
 
     isDragging.current = true;
-    dragDistance.current = 0;
     dragOrigin.current = { x: event.clientX, scrollLeft: track.scrollLeft };
 
     window.addEventListener("pointermove", handleWindowPointerMove);
@@ -113,8 +115,9 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
   }
 
   function handleClickCapture(event: React.MouseEvent) {
-    // Arrasto de verdade não deve abrir o lightbox da foto.
-    if (dragDistance.current > DRAG_CLICK_THRESHOLD_PX) {
+    // Arrasto de verdade não deve abrir o lightbox da foto. `detail` zero é
+    // ativação por teclado (Enter/Espaço), que nunca é o fim de um arrasto.
+    if (event.detail > 0 && dragDistance.current > DRAG_CLICK_THRESHOLD_PX) {
       event.preventDefault();
       event.stopPropagation();
     }
