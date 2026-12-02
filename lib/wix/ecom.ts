@@ -5,6 +5,8 @@
 // partir de Server Action/Route Handler.
 import { z } from "zod";
 
+import { ORDER_STATUSES } from "@/types/member-order";
+
 import { requestRedirectUrl, wixApiRequest, WixApiError } from "./client";
 import { WIX_STORES_APP_ID } from "./config";
 
@@ -71,9 +73,6 @@ export async function redirectToCheckoutPayment(
   window.location.href = await requestRedirectUrl({ ecomCheckout: { checkoutId }, callbacks });
 }
 
-const orderStatusSchema = z.enum(["INITIALIZED", "APPROVED", "CANCELED", "PENDING", "REJECTED"]);
-export type WixOrderStatus = z.infer<typeof orderStatusSchema>;
-
 /** O que a confirmação precisa saber de um pedido — recorte de `Order` da Wix
  * (GET /ecom/v1/orders/{id}). `checkoutId` liga o pedido ao checkout que o
  * originou; `number` é o exibido ao comprador e no painel da loja; `status`
@@ -82,7 +81,7 @@ export type WixOrderStatus = z.infer<typeof orderStatusSchema>;
 const placedOrderSchema = z.object({
   checkoutId: z.string().optional(),
   number: z.union([z.string(), z.number().transform(String)]).optional(),
-  status: orderStatusSchema.optional().catch(undefined),
+  status: z.enum(ORDER_STATUSES).optional().catch(undefined),
 });
 export type WixPlacedOrder = z.infer<typeof placedOrderSchema>;
 
