@@ -309,12 +309,11 @@ export async function getCurrentMember(): Promise<WixMember | null> {
 }
 
 /** Encerra a sessão na Wix e manda o navegador para a página de logout dela,
- * que volta para `returnTo`. A sessão local acaba mesmo se a Wix falhar. */
-export async function logout(returnTo?: string): Promise<void> {
-  const postFlowUrl = returnTo || window.location.origin;
+ * que volta para a home do site. A sessão local acaba mesmo se a Wix falhar. */
+export async function logout(): Promise<void> {
   const logoutUrl = await requestRedirectUrl({
     logout: { clientId: WIX_CLIENT_ID },
-    callbacks: { postFlowUrl },
+    callbacks: { postFlowUrl: window.location.origin },
   }).finally(clearSession);
   window.location.href = logoutUrl;
 }

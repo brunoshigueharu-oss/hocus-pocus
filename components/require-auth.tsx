@@ -16,13 +16,7 @@ import { useMember } from "@/lib/wix/member-context";
  * Só `anonymous` manda para o login. Se a checagem falhou (`error`), a pessoa
  * pode muito bem estar logada: a página oferece tentar de novo.
  */
-export function RequireAuth({
-  children,
-  fallback = "/login",
-}: {
-  children: React.ReactNode;
-  fallback?: string;
-}) {
+export function RequireAuth({ children }: { children: React.ReactNode }) {
   const { status, refresh } = useMember();
   const isAnonymous = status.state === "anonymous";
   const router = useRouter();
@@ -32,8 +26,8 @@ export function RequireAuth({
     // Caminho E query string: `/checkout/confirmacao?orderId=…` precisa
     // voltar inteiro depois do login.
     const { pathname, search } = window.location;
-    router.replace(`${fallback}?redirect=${encodeURIComponent(`${pathname}${search}`)}`);
-  }, [isAnonymous, router, fallback]);
+    router.replace(`/login?redirect=${encodeURIComponent(`${pathname}${search}`)}`);
+  }, [isAnonymous, router]);
 
   if (status.state === "error") {
     return <MemberCheckFailed onRetry={refresh} />;

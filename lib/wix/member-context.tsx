@@ -23,7 +23,7 @@ type MemberContextValue = {
   /** Refaz a checagem; o status só muda quando a resposta chega. Nunca
    * rejeita: uma falha vira o status `error`. */
   refresh: () => Promise<void>;
-  logout: (returnTo?: string) => Promise<void>;
+  logout: () => Promise<void>;
 };
 
 const ANONYMOUS: MemberStatus = { state: "anonymous" };
@@ -60,9 +60,9 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
     return onSessionChangedElsewhere(check);
   }, []);
 
-  const logout = useCallback(async (returnTo?: string) => {
+  const logout = useCallback(async () => {
     setStatus(ANONYMOUS);
-    await apiLogout(returnTo);
+    await apiLogout();
   }, []);
 
   return (
