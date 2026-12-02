@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Input } from "@/components/ui/input";
+import { MAX_LINE_QUANTITY } from "@/lib/cart/cart-line";
 
 type QuantityInputProps = {
   /** Título do item, para o nome acessível do campo. */
@@ -14,15 +15,15 @@ type QuantityInputProps = {
 function parseQuantity(text: string): number | null {
   if (!/^\d+$/.test(text.trim())) return null;
   const quantity = Number(text);
-  // Dígitos demais deixam de ser um inteiro exato ("1e+21").
-  return Number.isSafeInteger(quantity) && quantity >= 1 ? quantity : null;
+  return quantity >= 1 && quantity <= MAX_LINE_QUANTITY ? quantity : null;
 }
 
 /**
  * Campo de quantidade de uma linha do carrinho. Guarda o texto digitado num
  * rascunho próprio, para que apagar o número antes de redigitar não seja
- * desfeito na hora: só valores válidos (inteiro ≥ 1) chegam ao carrinho, e um
- * rascunho vazio ou inválido volta ao último valor válido ao sair do campo.
+ * desfeito na hora: só valores válidos (inteiro de 1 a `MAX_LINE_QUANTITY`)
+ * chegam ao carrinho, e um rascunho vazio ou inválido volta ao último valor
+ * válido ao sair do campo.
  */
 export function QuantityInput({ title, quantity, onCommit }: QuantityInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -38,6 +39,7 @@ export function QuantityInput({ title, quantity, onCommit }: QuantityInputProps)
       type="number"
       inputMode="numeric"
       min={1}
+      max={MAX_LINE_QUANTITY}
       step={1}
       aria-label={`Quantidade de ${title}`}
       value={draft ?? String(quantity)}

@@ -24,7 +24,7 @@ describe("parseCartLines", () => {
   });
 
   it("recusa quantidade que a Wix não aceitaria: zero, negativa, quebrada ou inexata", () => {
-    for (const quantity of [0, -1, 1.5, 1e21, Number.MAX_SAFE_INTEGER + 2]) {
+    for (const quantity of [0, -1, 1.5, 1000, 999_999_999_999_999, 1e21]) {
       expect(parseCartLines([{ ...book, quantity }])).toEqual([]);
     }
   });
@@ -43,6 +43,12 @@ describe("addToCartLines", () => {
       { type: "book", slug: "a", quantity: 3 },
     ]);
     expect(addToCartLines([], "combo", "b", 2)).toEqual([{ type: "combo", slug: "b", quantity: 2 }]);
+  });
+
+  it("para de somar no teto de quantidade por item", () => {
+    expect(addToCartLines([{ type: "book", slug: "a", quantity: 998 }], "book", "a", 5)).toEqual([
+      { type: "book", slug: "a", quantity: 999 },
+    ]);
   });
 
   it("leva o livro junto quando o extra entra num carrinho sem ele", () => {

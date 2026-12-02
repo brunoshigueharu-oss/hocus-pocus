@@ -131,6 +131,17 @@ describe("quantity editing", () => {
     expect(container.textContent).toBe(subtotal);
   });
 
+  it("stops at the per-line maximum while a long number is typed digit by digit", async () => {
+    const line = { type: "book", slug: slugs[0], quantity: 1 };
+    await mount([line]);
+    const [input] = inputs();
+    // O campo grava a cada tecla: "9", "99", "999" valem; o quarto dígito não.
+    for (const draft of ["9", "99", "999", "9999", "99999999999999999999"]) await type(input, draft);
+    expect(stored()).toEqual([{ ...line, quantity: 999 }]);
+    await blur(input);
+    expect(input.value).toBe("999");
+  });
+
   it("keeps drafts of two lines independent", async () => {
     const lines = slugs.map((slug) => ({ type: "book", slug, quantity: 1 }));
     await mount(lines);

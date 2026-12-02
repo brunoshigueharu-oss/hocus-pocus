@@ -6,14 +6,19 @@ import { z } from "zod";
 // Só o tipo: nada aqui pode puxar `lib/data` para o bundle do navegador.
 import type { CartAvailability } from "@/lib/data/book-availability";
 
+/** Maior quantidade de um mesmo item no carrinho. É um teto contra engano de
+ * digitação (o campo grava a cada tecla), não uma regra de estoque: quem
+ * confere o estoque é a Wix, no checkout. */
+export const MAX_LINE_QUANTITY = 999;
+
 /** Linha do carrinho como fica gravada no navegador. A quantidade é um
- * inteiro positivo: a Wix recusa o carrinho inteiro por causa de uma linha
- * com "1,5" ou com um número grande demais para ser exato. */
+ * inteiro de 1 a `MAX_LINE_QUANTITY`: a Wix recusa o carrinho inteiro por
+ * causa de uma linha com "1,5" ou com um número absurdo. */
 const cartLineSchema = z.object({
   // `upsell`: o extra de um livro (autógrafo + sketch); o `slug` é o do livro.
   type: z.enum(["book", "combo", "upsell"]),
   slug: z.string(),
-  quantity: z.int().positive(),
+  quantity: z.int().positive().max(MAX_LINE_QUANTITY),
 });
 
 export type CartLine = z.infer<typeof cartLineSchema>;
@@ -40,7 +45,7 @@ export function isSameLine(line: CartLine, type: CartItemType, slug: string): bo
 
 /**
  * As linhas depois de somar `quantity` de um item: na linha que já existe
- * (inclusive a criada em outra aba) ou numa nova.
+ * (inclusive a criada em outra aba), até `MAX_LINE_QUANTITY`, ou numa nova.
  *
  * O extra acompanha o livro: se o livro ainda não está no carrinho, entra
  * junto, antes dele. Com o livro já lá, a linha do livro não é tocada — quem
@@ -55,7 +60,9 @@ export function addToCartLines(
 ): CartLine[] {
   if (lines.some((line) => isSameLine(line, type, slug))) {
     return lines.map((line) =>
-      isSameLine(line, type, slug) ? { ...line, quantity: line.quantity + quantity } : line,
+      isSameLine(line, type, slug)
+        ? { ...line, quantity: Math.min(line.quantity + quantity, MAX_LINE_QUANTITY) }
+        : line,
     );
   }
   const isMissingItsBook = type === "upsell" && !lines.some((line) => isSameLine(line, "book", slug));
