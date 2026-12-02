@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { FormStatus, type FormResult } from "@/components/form-status";
@@ -18,6 +18,17 @@ export function CheckoutContent() {
   const { resolvedLines, subtotalCents, hasUnavailableLine } = useCart();
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<FormResult | null>(null);
+
+  // Quem volta do pagamento pelo botão do navegador pode receber esta página
+  // do cache (bfcache) do jeito que saiu: botão travado em "Processando…". O
+  // endereço digitado continua no formulário; só o envio volta a valer.
+  useEffect(() => {
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted) setSubmitting(false);
+    }
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   if (resolvedLines.length === 0) {
     return <EmptyCartNotice />;
