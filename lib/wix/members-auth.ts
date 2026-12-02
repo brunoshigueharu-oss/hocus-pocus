@@ -69,6 +69,7 @@ export type AuthResult =
 export type MemberAuthErrorCode =
   | "emailAlreadyExists"
   | "invalidCredentials"
+  | "captchaRejected"
   | "authorizationFailed"
   | "missingCode"
   | "timeout";
@@ -85,14 +86,25 @@ export class MemberAuthError extends Error {
 
 // ─────────────────────────── credencial direta ───────────────────────────
 
-export async function register(
-  email: string,
-  password: string,
-  profile?: Record<string, unknown>,
-): Promise<AuthResult> {
+type Registration = {
+  email: string;
+  password: string;
+  /** Resposta da caixa "Não sou um robô", de uso único. O painel da Wix exige
+   * reCAPTCHA na inscrição ("Sempre"): sem o token ela recusa todo cadastro. */
+  captchaToken: string;
+  profile?: Record<string, unknown>;
+};
+
+export async function register({
+  email,
+  password,
+  captchaToken,
+  profile,
+}: Registration): Promise<AuthResult> {
   return runCredentialFlow(`${AUTH_BASE}/register`, {
     loginId: { email },
     password,
+    captchaTokens: [{ Recaptcha: captchaToken }],
     ...(profile ? { profile } : {}),
   });
 }
@@ -282,6 +294,10 @@ export function mapAuthError(e: unknown): unknown {
   }
   if (code === "-19999" || code === "-19976" || status === 404 || status === 401) {
     return new MemberAuthError("invalidCredentials", "Incorrect email or password.");
+  }
+  // -19971: faltou o token do reCAPTCHA; -19970: token inválido, vencido ou já usado.
+  if (code === "-19971" || code === "-19970") {
+    return new MemberAuthError("captchaRejected", "Missing or invalid reCAPTCHA token.");
   }
   // Erro do Wix não coberto pelos mapeamentos acima (ex.: SITE_NOT_PUBLISHED_EXCEPTION
   // quando o site está em rascunho) — sem isso, o único rastro fica escondido dentro

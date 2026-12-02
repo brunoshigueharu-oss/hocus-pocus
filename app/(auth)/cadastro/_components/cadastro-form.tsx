@@ -1,7 +1,8 @@
 "use client";
 
+import { useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 
@@ -17,9 +18,11 @@ import { FormStatus } from "@/components/form-status";
 import { register as wixRegister } from "@/lib/wix/members-auth";
 import { useAuthFlow } from "../../_lib/use-auth-flow";
 import { cadastroSchema, type CadastroInput } from "../_lib/cadastro-schema";
+import { RecaptchaCheckbox, type RecaptchaHandle } from "./recaptcha-checkbox";
 
 export function CadastroForm() {
   const router = useRouter();
+  const captchaRef = useRef<RecaptchaHandle>(null);
   const { submit, result, interstitial } = useAuthFlow({
     onEntered: () => router.push("/perfil"),
     // O login retoma a verificação de um cadastro que ficou pela metade.
@@ -28,6 +31,7 @@ export function CadastroForm() {
     errorMessages: {
       emailAlreadyExists:
         "Este e-mail já tem cadastro. Entre com ele; se faltar confirmar o e-mail, você conclui por lá.",
+      captchaRejected: "A verificação contra robôs não valeu. Marque a caixa de novo e tente outra vez.",
     },
     fallbackError: "Não foi possível criar sua conta. Tente novamente.",
   });
@@ -35,20 +39,42 @@ export function CadastroForm() {
   const {
     register: registerField,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<CadastroInput>({
     resolver: zodResolver(cadastroSchema),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { name: "", email: "", password: "", captchaToken: "" },
   });
 
-  function onSubmit({ name, email, password }: CadastroInput) {
-    return submit(() => wixRegister(email, password, { nickname: name }));
+  function handleCaptchaToken(token: string) {
+    // Marcar a caixa apaga o aviso de que ela faltava; desmarcá-la não acusa
+    // nada antes do próximo envio.
+    setValue("captchaToken", token, { shouldValidate: token !== "" });
+  }
+
+  async function onSubmit({ name, email, password, captchaToken }: CadastroInput) {
+    await submit(() => wixRegister({ email, password, captchaToken, profile: { nickname: name } }));
+    // Aceito ou recusado, o token já foi gasto.
+    setValue("captchaToken", "");
+    captchaRef.current?.reset();
+  }
+
+  // Os outros campos o React Hook Form foca sozinho; a caixa não é um input.
+  function handleInvalid(invalidFields: FieldErrors<CadastroInput>) {
+    const isOnlyCaptchaMissing =
+      invalidFields.captchaToken !== undefined && Object.keys(invalidFields).length === 1;
+    if (isOnlyCaptchaMissing) captchaRef.current?.focus();
+  }
+
+  // `handleSubmit(onSubmit)` direto no JSX leria o ref durante o render.
+  function handleFormSubmit(event: FormEvent<HTMLFormElement>) {
+    return handleSubmit(onSubmit, handleInvalid)(event);
   }
 
   if (interstitial) return interstitial;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form onSubmit={handleFormSubmit} noValidate>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="name">Nome</FieldLabel>
@@ -80,6 +106,14 @@ export function CadastroForm() {
             {...registerField("password")}
           />
           <FieldError errors={[errors.password]} />
+        </Field>
+
+        <Field aria-label="Verificação contra robôs">
+          <RecaptchaCheckbox
+            ref={captchaRef}
+            onTokenChange={handleCaptchaToken}
+            error={errors.captchaToken}
+          />
         </Field>
 
         <div className="flex flex-wrap items-center gap-4">

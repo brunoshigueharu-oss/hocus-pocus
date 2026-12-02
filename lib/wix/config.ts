@@ -10,3 +10,9 @@ export const WIX_STORES_APP_ID = "215238eb-22a5-4c36-9e7b-e7c08025e04e";
 
 // Host da API REST da Wix.
 export const WIX_API_BASE = "https://www.wixapis.com";
+
+// Chave pública do reCAPTCHA visível ("Não sou um robô") que a Wix mantém para
+// os sites headless. Não é segredo, e tem que ser a da Wix: ela recusa token
+// emitido com outra chave. Ver
+// https://dev.wix.com/docs/go-headless/authentication/members/custom-login-page/re-captcha/add-re-captcha-to-a-custom-login-page-rest
+export const WIX_RECAPTCHA_SITE_KEY = "6Ld0J8IcAAAAANyrnxzrRlX1xrrdXsOmsepUYosy";

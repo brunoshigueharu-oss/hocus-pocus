@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearSession, setSessionTokens, WixApiError } from "./client";
-import { mapAuthError, MemberAuthError, sendPasswordResetEmail } from "./members-auth";
+import { mapAuthError, MemberAuthError, register, sendPasswordResetEmail } from "./members-auth";
 
 describe("mapAuthError", () => {
   it("maps a 409 conflict to emailAlreadyExists", () => {
@@ -29,6 +29,14 @@ describe("mapAuthError", () => {
     expect((err as MemberAuthError).code).toBe("invalidCredentials");
   });
 
+  it.each([
+    ["-19971", "token ausente"],
+    ["-19970", "token inválido"],
+  ])("maps applicationError code %s (reCAPTCHA: %s) to captchaRejected", (code) => {
+    const err = mapAuthError(new WixApiError(403, { details: { applicationError: { code } } }));
+    expect((err as MemberAuthError).code).toBe("captchaRejected");
+  });
+
   it("passes through an existing MemberAuthError unchanged", () => {
     const original = new MemberAuthError("timeout", "Login timed out.");
     expect(mapAuthError(original)).toBe(original);
@@ -48,6 +56,56 @@ describe("mapAuthError", () => {
     expect(mapAuthError(original)).toBe(original);
     expect(spy).toHaveBeenCalledWith(expect.stringContaining("status 400"), "SITE_NOT_PUBLISHED_EXCEPTION");
     spy.mockRestore();
+  });
+});
+
+describe("register", () => {
+  beforeEach(() => {
+    setSessionTokens({ accessToken: "token", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
+  });
+
+  afterEach(() => {
+    clearSession();
+    vi.unstubAllGlobals();
+  });
+
+  const signUp = () =>
+    register({
+      email: "ana@exemplo.com",
+      password: "senha-secreta",
+      captchaToken: "token-do-captcha",
+      profile: { nickname: "Ana" },
+    });
+
+  // Sem `captchaTokens` a Wix recusa todo cadastro (403, -19971).
+  it("manda o token do reCAPTCHA visível no formato da Wix", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      void url;
+      void init;
+      return Response.json({ state: "REQUIRE_OWNER_APPROVAL" });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(signUp()).resolves.toEqual({ state: "REQUIRE_OWNER_APPROVAL" });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://www.wixapis.com/_api/iam/authentication/v2/register");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      loginId: { email: "ana@exemplo.com" },
+      password: "senha-secreta",
+      captchaTokens: [{ Recaptcha: "token-do-captcha" }],
+      profile: { nickname: "Ana" },
+    });
+  });
+
+  it("dá nome à recusa do reCAPTCHA", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () =>
+      Response.json(
+        { message: "Didn't receive Captcha token", details: { applicationError: { code: "-19971" } } },
+        { status: 403 },
+      ),
+    ));
+    await expect(signUp()).rejects.toMatchObject({ code: "captchaRejected" });
   });
 });
 
