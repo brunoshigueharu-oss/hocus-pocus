@@ -24,13 +24,14 @@ export const POLICY_FACTS = {
   phone: COMPANY.phone,
   email: PRIMARY_CONTACT_EMAIL,
   /** Ex. "em até 5 dias úteis". */
-  dispatchTime: undefined,
+  dispatchTime: "em até 5 dias úteis",
   /** Ex. "março de 2027". */
   preOrderDate: undefined,
   /** Ex. "10 dias úteis". */
-  refundTime: undefined,
-  /** Quem responde pelos dados pessoais (LGPD, art. 41). */
-  privacyContact: undefined,
+  refundTime: "7 dias úteis",
+  /** Quem responde pelos dados pessoais (LGPD, art. 41). Provisório: a editora
+   * pode indicar outra pessoa depois. */
+  privacyContact: "Gustavo Ravaglio",
 } satisfies Record<string, string | undefined>;
 
 export type PolicyFact = keyof typeof POLICY_FACTS;
@@ -121,8 +122,8 @@ export const POLICIES: readonly Policy[] = policySchema.array().parse([
       "É assim que {{legalName}} trata os seus dados pessoais, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).",
       "**O que coletamos:** nome, e-mail e senha da conta, endereço de entrega e o histórico de pedidos. A página de pagamento pode pedir telefone e CPF.",
       "**Para quê:** criar a sua conta, processar e entregar os pedidos, emitir documentos fiscais, responder às suas mensagens e cumprir a lei. Não vendemos os seus dados.",
-      "**Com quem compartilhamos:** a Wix, que guarda as contas e os pedidos e pode fazer isso fora do Brasil; a empresa que processa o pagamento; os Correios; e órgãos públicos, quando a lei exigir.",
-      "**No seu navegador:** guardamos só o necessário para manter você conectado e lembrar do carrinho. Este site não usa anúncios nem rastreadores. A página de pagamento da Wix tem os cookies dela.",
+      "**Com quem compartilhamos:** a Wix, que guarda as contas e os pedidos e pode fazer isso fora do Brasil; a empresa que processa o pagamento; o Google, só na verificação contra robôs do cadastro; os Correios; e órgãos públicos, quando a lei exigir.",
+      "**No seu navegador:** guardamos só o necessário para manter você conectado e lembrar do carrinho. Este site não usa anúncios nem rastreadores de publicidade. A página de pagamento da Wix tem os cookies dela. No cadastro, a caixa “Não sou um robô” usa o reCAPTCHA, com os cookies e a política de privacidade do Google.",
       "**Por quanto tempo:** enquanto a sua conta existir e, depois, pelo prazo que a lei exige para documentos fiscais.",
       "**Os seus direitos:** você pode pedir acesso, correção, cópia ou exclusão dos seus dados. Fale com {{privacyContact}} em {{email}}.",
     ],
