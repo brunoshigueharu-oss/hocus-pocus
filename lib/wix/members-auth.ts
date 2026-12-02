@@ -362,11 +362,19 @@ async function generatePkce(): Promise<Pkce> {
   return { codeVerifier, codeChallenge: base64Url(new Uint8Array(digest)), state: randomUnreserved(24) };
 }
 
+/** Caracteres "unreserved" da RFC 3986, os que a RFC 7636 aceita no verifier. */
+const UNRESERVED = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
+/** Bytes a partir daqui são descartados: 256 não é múltiplo do alfabeto, e
+ * usar o resto direto deixaria os primeiros caracteres mais prováveis. */
+const UNBIASED_BYTE_LIMIT = 256 - (256 % UNRESERVED.length);
+
 function randomUnreserved(length: number): string {
-  const mask = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~";
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
   let out = "";
-  for (let i = 0; i < length; i++) out += mask[bytes[i] % mask.length];
+  while (out.length < length) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(length))) {
+      if (byte < UNBIASED_BYTE_LIMIT && out.length < length) out += UNRESERVED[byte % UNRESERVED.length];
+    }
+  }
   return out;
 }
 

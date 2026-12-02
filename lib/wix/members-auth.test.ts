@@ -188,6 +188,30 @@ describe("login aceito pela Wix", () => {
       callbacks: { postFlowUrl: `${ORIGIN}/login` },
     });
   });
+
+  it("sorteia o verifier e o state sem favorecer nenhum caractere", async () => {
+    stubWix({
+      "/authentication/v2/login": () => Response.json({ state: "SUCCESS", sessionToken: "sessao-1" }),
+      "/redirect-session": () => Response.json({ redirectSession: { fullUrl: AUTHORIZE_URL } }),
+    });
+    // 255 fica na sobra de 256 dividido pelo alfabeto de 66 caracteres: usado
+    // direto, cairia sempre no mesmo caractere. Tem que ser descartado.
+    const getRandomValues = vi.spyOn(crypto, "getRandomValues").mockImplementationOnce((array) => {
+      if (array instanceof Uint8Array) array.fill(255);
+      return array;
+    });
+
+    void login({ email: "ana@exemplo.com", password: "senha-secreta", returnTo: "/perfil" });
+    await vi.waitFor(() => expect(navigation.navigateAway).toHaveBeenCalled());
+
+    const pending = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? "null");
+    expect(pending.codeVerifier).toMatch(/^[A-Za-z0-9\-._~]{43}$/);
+    expect(pending.state).toMatch(/^[A-Za-z0-9\-._~]{24}$/);
+    expect(new Set(pending.codeVerifier).size).toBeGreaterThan(1);
+    // O sorteio descartado, mais ao menos um para o verifier e um para o state.
+    expect(getRandomValues.mock.calls.length).toBeGreaterThanOrEqual(3);
+    getRandomValues.mockRestore();
+  });
 });
 
 describe("login aceito num navegador que não guarda nada", () => {
