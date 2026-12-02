@@ -13,11 +13,14 @@ const ICON_LINK_CLASS =
 
 const MAX_INITIALS = 2;
 
+/** Iniciais das primeiras palavras. Espaço sobrando no começo ou entre os
+ * nomes não conta como palavra. */
 function getInitials(displayName: string) {
   return displayName
-    .split(" ")
+    .trim()
+    .split(/\s+/)
     .slice(0, MAX_INITIALS)
-    .map((part) => part[0])
+    .map((part) => part.charAt(0))
     .join("")
     .toUpperCase();
 }
@@ -47,7 +50,7 @@ export function HeaderAccountLinks() {
         aria-label="Minha conta"
         className={`${ICON_LINK_CLASS} text-xs font-medium`}
       >
-        {getInitials(member.profile?.nickname || member.loginEmail || "Conta")}
+        {getInitials(member.profile?.nickname?.trim() || member.loginEmail || "Conta")}
       </Link>
       <SignOutButton className={ICON_LINK_CLASS} aria-label="Sair">
         <LogOut className="size-[18px]" aria-hidden="true" />
