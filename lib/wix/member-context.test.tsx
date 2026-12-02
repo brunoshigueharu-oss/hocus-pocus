@@ -15,9 +15,40 @@ const TOKEN_STORAGE_KEY = `wix-visitor-token-${WIX_CLIENT_ID}`;
 let container: HTMLDivElement;
 let root: Root;
 
+/** Promessa do último `refresh()` pedido pelo botão do `Probe`. */
+const requested: { refresh: Promise<void> | null } = { refresh: null };
+
 function Probe() {
-  const { status } = useMember();
-  return <output>{status.state}</output>;
+  const { status, refresh } = useMember();
+  return (
+    <>
+      <output>{status.state}</output>
+      <button
+        onClick={() => {
+          requested.refresh = refresh();
+        }}
+      >
+        refresh
+      </button>
+    </>
+  );
+}
+
+const state = () => container.querySelector("output")!.textContent;
+
+/** O que o navegador faz nesta aba quando outra grava a sessão. */
+async function sessionChangesElsewhere(change: () => void = () => {}) {
+  await act(async () => {
+    change();
+    window.dispatchEvent(new StorageEvent("storage", { key: TOKEN_STORAGE_KEY }));
+  });
+}
+
+/** Faz a próxima checagem na Wix esperar até o teste responder. */
+function holdNextCheck(): (member: unknown) => void {
+  let answer!: (member: unknown) => void;
+  auth.getCurrentMember.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  return answer;
 }
 
 async function mount() {
@@ -50,7 +81,7 @@ describe("MemberProvider", () => {
   it("é anônimo sem token de membro, sem perguntar à Wix", async () => {
     await mount();
 
-    expect(container.textContent).toBe("anonymous");
+    expect(state()).toBe("anonymous");
     expect(auth.getCurrentMember).not.toHaveBeenCalled();
   });
 
@@ -60,7 +91,7 @@ describe("MemberProvider", () => {
 
     await mount();
 
-    expect(container.textContent).toBe("member");
+    expect(state()).toBe("member");
   });
 
   it("fica em erro, e não anônimo, quando a checagem falha", async () => {
@@ -69,22 +100,18 @@ describe("MemberProvider", () => {
 
     await mount();
 
-    expect(container.textContent).toBe("error");
+    expect(state()).toBe("error");
   });
 
   it("passa a anônimo quando a pessoa sai em outra aba", async () => {
     setSessionTokens({ accessToken: "a", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
     auth.getCurrentMember.mockResolvedValue({ id: "member-1" });
     await mount();
-    expect(container.textContent).toBe("member");
+    expect(state()).toBe("member");
 
-    // O que o navegador faz nesta aba quando outra apaga a sessão.
-    await act(async () => {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      window.dispatchEvent(new StorageEvent("storage", { key: TOKEN_STORAGE_KEY }));
-    });
+    await sessionChangesElsewhere(() => localStorage.removeItem(TOKEN_STORAGE_KEY));
 
-    expect(container.textContent).toBe("anonymous");
+    expect(state()).toBe("anonymous");
   });
 
   it("não deixa uma resposta atrasada da Wix desfazer a saída feita em outra aba", async () => {
@@ -93,20 +120,52 @@ describe("MemberProvider", () => {
     await mount();
 
     // Outra aba renova o token: esta refaz a checagem, e a Wix demora.
-    let answerSlowCheck!: (member: unknown) => void;
-    auth.getCurrentMember.mockReturnValue(new Promise((resolve) => (answerSlowCheck = resolve)));
-    await act(async () => {
-      window.dispatchEvent(new StorageEvent("storage", { key: TOKEN_STORAGE_KEY }));
-    });
+    const answerSlowCheck = holdNextCheck();
+    await sessionChangesElsewhere();
 
     // Antes da resposta, a pessoa sai na outra aba.
-    await act(async () => {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      window.dispatchEvent(new StorageEvent("storage", { key: TOKEN_STORAGE_KEY }));
-    });
-    expect(container.textContent).toBe("anonymous");
+    await sessionChangesElsewhere(() => localStorage.removeItem(TOKEN_STORAGE_KEY));
+    expect(state()).toBe("anonymous");
 
     await act(async () => answerSlowCheck({ id: "member-1" }));
-    expect(container.textContent).toBe("anonymous");
+    expect(state()).toBe("anonymous");
+  });
+
+  it("mantém a página do membro quando a checagem em segundo plano falha", async () => {
+    setSessionTokens({ accessToken: "a", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
+    auth.getCurrentMember.mockResolvedValue({ id: "member-1" });
+    await mount();
+
+    // Outra aba renova o token bem na hora de uma oscilação da rede.
+    auth.getCurrentMember.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await sessionChangesElsewhere();
+
+    expect(state()).toBe("member");
+  });
+
+  it("quem pediu a checagem espera pela que decide, não pela que foi ultrapassada", async () => {
+    setSessionTokens({ accessToken: "a", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
+    auth.getCurrentMember.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await mount();
+    expect(state()).toBe("error");
+
+    const answerRequestedCheck = holdNextCheck();
+    await act(async () => container.querySelector("button")!.click());
+    let hasRefreshSettled = false;
+    void requested.refresh!.then(() => {
+      hasRefreshSettled = true;
+    });
+
+    // Outra aba grava a sessão no meio do pedido: uma checagem nova assume.
+    const answerLatestCheck = holdNextCheck();
+    await sessionChangesElsewhere();
+
+    await act(async () => answerRequestedCheck({ id: "member-1" }));
+    expect(hasRefreshSettled).toBe(false);
+    expect(state()).toBe("error");
+
+    await act(async () => answerLatestCheck({ id: "member-1" }));
+    expect(hasRefreshSettled).toBe(true);
+    expect(state()).toBe("member");
   });
 });

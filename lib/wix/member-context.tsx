@@ -48,22 +48,39 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<MemberStatus>({ state: "loading" });
   // Só a checagem mais recente decide o status: uma resposta atrasada da Wix
   // não pode desfazer o que veio depois dela (sair, ou a sessão de outra aba).
-  const latestCheck = useRef(0);
+  // Quem espera por uma checagem que foi ultrapassada espera pela que decide.
+  const latestCheck = useRef<{ settled: Promise<void> } | null>(null);
 
-  const refresh = useCallback(async () => {
-    const check = ++latestCheck.current;
-    const checkedStatus = await checkMember();
-    if (check === latestCheck.current) setStatus(checkedStatus);
+  const check = useCallback((trigger: "requested" | "background"): Promise<void> => {
+    const thisCheck = { settled: Promise.resolve() };
+    latestCheck.current = thisCheck;
+    thisCheck.settled = (async () => {
+      const checkedStatus = await checkMember();
+      if (latestCheck.current !== thisCheck) {
+        await latestCheck.current?.settled;
+        return;
+      }
+      setStatus((current) =>
+        // Em segundo plano ninguém pediu para conferir: uma falha passageira
+        // não tira da tela a página de quem já estava reconhecido.
+        trigger === "background" && checkedStatus.state === "error" && current.state === "member"
+          ? current
+          : checkedStatus,
+      );
+    })();
+    return thisCheck.settled;
   }, []);
 
+  const refresh = useCallback(() => check("requested"), [check]);
+
   useEffect(() => {
-    void refresh();
+    void check("requested");
     // Entrar ou sair em outra aba vale para esta também.
-    return onSessionChangedElsewhere(() => void refresh());
-  }, [refresh]);
+    return onSessionChangedElsewhere(() => void check("background"));
+  }, [check]);
 
   const logout = useCallback(async () => {
-    latestCheck.current++;
+    latestCheck.current = null;
     setStatus(ANONYMOUS);
     await apiLogout();
   }, []);
