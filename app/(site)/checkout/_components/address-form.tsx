@@ -6,10 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { UF_LIST, newAddressSchema, type NewAddressInput } from "../_lib/checkout-schema";
-
-const SELECT_CLASS =
-  "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 type AddressFormProps = {
   onSubmit: (values: NewAddressInput) => void | Promise<void>;
@@ -94,9 +92,8 @@ export function AddressForm({ onSubmit, submitting }: AddressFormProps) {
           </Field>
           <Field>
             <FieldLabel htmlFor="state">UF</FieldLabel>
-            <select
+            <NativeSelect
               id="state"
-              className={SELECT_CLASS}
               defaultValue=""
               aria-invalid={errors.state ? true : undefined}
               {...register("state")}
@@ -109,7 +106,7 @@ export function AddressForm({ onSubmit, submitting }: AddressFormProps) {
                   {uf}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <FieldError errors={[errors.state]} />
           </Field>
         </Field>

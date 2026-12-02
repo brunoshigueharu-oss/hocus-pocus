@@ -13,6 +13,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormStatus, type FormResult } from "@/components/form-status";
 import { sendMessage } from "../_actions/send-message";
@@ -21,9 +22,6 @@ import {
   contactSchema,
   type ContactInput,
 } from "../_lib/contact-schema";
-
-const SELECT_CLASS =
-  "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
  * Client Component porque React Hook Form depende de hooks.
@@ -100,13 +98,13 @@ export function ContactForm() {
 
         <Field>
           <FieldLabel htmlFor="subject">Assunto</FieldLabel>
-          <select id="subject" className={SELECT_CLASS} {...register("subject")}>
+          <NativeSelect id="subject" {...register("subject")}>
             {CONTACT_SUBJECTS.map((subject) => (
               <option key={subject} value={subject}>
                 {subject}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <FieldError errors={[errors.subject]} />
         </Field>
 
