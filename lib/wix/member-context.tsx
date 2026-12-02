@@ -1,7 +1,7 @@
 // lib/wix/member-context.tsx
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { isMember, onSessionChangedElsewhere } from "./client";
 import { getCurrentMember, logout as apiLogout, type WixMember } from "./members-auth";
@@ -46,21 +46,24 @@ const MemberContext = createContext<MemberContextValue | null>(null);
 
 export function MemberProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<MemberStatus>({ state: "loading" });
+  // Só a checagem mais recente decide o status: uma resposta atrasada da Wix
+  // não pode desfazer o que veio depois dela (sair, ou a sessão de outra aba).
+  const latestCheck = useRef(0);
 
   const refresh = useCallback(async () => {
-    setStatus(await checkMember());
+    const check = ++latestCheck.current;
+    const checkedStatus = await checkMember();
+    if (check === latestCheck.current) setStatus(checkedStatus);
   }, []);
 
   useEffect(() => {
-    function check() {
-      checkMember().then(setStatus);
-    }
-    check();
+    void refresh();
     // Entrar ou sair em outra aba vale para esta também.
-    return onSessionChangedElsewhere(check);
-  }, []);
+    return onSessionChangedElsewhere(() => void refresh());
+  }, [refresh]);
 
   const logout = useCallback(async () => {
+    latestCheck.current++;
     setStatus(ANONYMOUS);
     await apiLogout();
   }, []);

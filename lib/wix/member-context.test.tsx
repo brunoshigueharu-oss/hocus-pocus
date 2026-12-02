@@ -86,4 +86,27 @@ describe("MemberProvider", () => {
 
     expect(container.textContent).toBe("anonymous");
   });
+
+  it("não deixa uma resposta atrasada da Wix desfazer a saída feita em outra aba", async () => {
+    setSessionTokens({ accessToken: "a", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
+    auth.getCurrentMember.mockResolvedValue({ id: "member-1" });
+    await mount();
+
+    // Outra aba renova o token: esta refaz a checagem, e a Wix demora.
+    let answerSlowCheck!: (member: unknown) => void;
+    auth.getCurrentMember.mockReturnValue(new Promise((resolve) => (answerSlowCheck = resolve)));
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: TOKEN_STORAGE_KEY }));
+    });
+
+    // Antes da resposta, a pessoa sai na outra aba.
+    await act(async () => {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      window.dispatchEvent(new StorageEvent("storage", { key: TOKEN_STORAGE_KEY }));
+    });
+    expect(container.textContent).toBe("anonymous");
+
+    await act(async () => answerSlowCheck({ id: "member-1" }));
+    expect(container.textContent).toBe("anonymous");
+  });
 });
