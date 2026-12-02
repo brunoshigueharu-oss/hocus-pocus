@@ -3,7 +3,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-import { isMember } from "./client";
+import { isMember, onSessionChangedElsewhere } from "./client";
 import { getCurrentMember, logout as apiLogout, type WixMember } from "./members-auth";
 
 /**
@@ -52,7 +52,12 @@ export function MemberProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    checkMember().then(setStatus);
+    function check() {
+      checkMember().then(setStatus);
+    }
+    check();
+    // Entrar ou sair em outra aba vale para esta também.
+    return onSessionChangedElsewhere(check);
   }, []);
 
   const logout = useCallback(async (returnTo?: string) => {

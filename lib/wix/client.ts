@@ -105,6 +105,24 @@ export function clearSession() {
   }
 }
 
+/**
+ * Chama `callback` quando a sessão guardada muda em OUTRA aba (entrar, sair ou
+ * renovar o token): o evento `storage` só dispara nas outras abas. A cópia em
+ * memória desta aba é descartada antes, então quem for avisado já lê o que a
+ * outra aba gravou — sem isso, sair numa aba deixava as demais usando o token
+ * antigo. Devolve a função que cancela a escuta.
+ */
+export function onSessionChangedElsewhere(callback: () => void): () => void {
+  function handleStorage(event: StorageEvent) {
+    // `key` nulo: o storage inteiro foi limpo.
+    if (event.key !== null && event.key !== TOKEN_STORAGE_KEY) return;
+    tokenCache = null;
+    callback();
+  }
+  window.addEventListener("storage", handleStorage);
+  return () => window.removeEventListener("storage", handleStorage);
+}
+
 /** true quando há um membro logado neste cliente (vs. visitante anônimo). */
 export function isMember(): boolean {
   return loadToken()?.role === "member";

@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearSession, getMemberAccessToken, isMember, setSessionTokens, wixApiRequest } from "./client";
-import { WIX_API_BASE } from "./config";
+import {
+  clearSession,
+  getMemberAccessToken,
+  isMember,
+  onSessionChangedElsewhere,
+  setSessionTokens,
+  wixApiRequest,
+} from "./client";
+import { WIX_API_BASE, WIX_CLIENT_ID } from "./config";
 
 const OAUTH_TOKEN_URL = `${WIX_API_BASE}/oauth2/token`;
 
@@ -130,6 +137,57 @@ describe("lib/wix/client", () => {
 
     await expect(requestWithToken()).resolves.toBe("visitor-access-token");
     expect(isMember()).toBe(false);
+  });
+
+  describe("onSessionChangedElsewhere()", () => {
+    const TOKEN_STORAGE_KEY = `wix-visitor-token-${WIX_CLIENT_ID}`;
+    const memberToken = { accessToken: "a", refreshToken: "r", expiresAt: Date.now() + 3_600_000 };
+
+    /** O que o navegador faz nesta aba quando outra mexe no storage. */
+    function changeInAnotherTab(key: string | null, change: () => void) {
+      change();
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    }
+
+    it("deixa de tratar como membro quando outra aba sai", () => {
+      setSessionTokens(memberToken);
+      const onChange = vi.fn();
+      const stop = onSessionChangedElsewhere(onChange);
+
+      changeInAnotherTab(TOKEN_STORAGE_KEY, () => localStorage.removeItem(TOKEN_STORAGE_KEY));
+
+      expect(onChange).toHaveBeenCalledOnce();
+      expect(isMember()).toBe(false);
+      stop();
+    });
+
+    it("passa a usar o token que outra aba gravou ao entrar", async () => {
+      stubTokenEndpoint(async () => new Response(null, { status: 500 }));
+      const stop = onSessionChangedElsewhere(() => {});
+
+      changeInAnotherTab(TOKEN_STORAGE_KEY, () =>
+        localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify({ ...memberToken, accessToken: "from-other-tab", role: "member" })),
+      );
+
+      expect(isMember()).toBe(true);
+      expect(await requestWithToken()).toBe("from-other-tab");
+      stop();
+    });
+
+    it("ignora mudanças de outras chaves e para de escutar quando cancelado", () => {
+      setSessionTokens(memberToken);
+      const onChange = vi.fn();
+      const stop = onSessionChangedElsewhere(onChange);
+
+      changeInAnotherTab("hocus-pocus:cart", () => {});
+      expect(onChange).not.toHaveBeenCalled();
+
+      stop();
+      changeInAnotherTab(TOKEN_STORAGE_KEY, () => localStorage.removeItem(TOKEN_STORAGE_KEY));
+      expect(onChange).not.toHaveBeenCalled();
+      // Sem ninguém escutando, a cópia em memória continua valendo.
+      expect(isMember()).toBe(true);
+    });
   });
 
   describe("getMemberAccessToken()", () => {
