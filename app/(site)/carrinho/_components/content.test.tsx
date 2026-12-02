@@ -122,7 +122,7 @@ describe("quantity editing", () => {
     await mount([line]);
     const [input] = inputs();
     const subtotal = container.textContent;
-    for (const draft of ["", "1.5", "-2", "0"]) {
+    for (const draft of ["", "1.5", "-2", "0", "99999999999999999999999"]) {
       await type(input, draft);
       expect(stored()).toEqual([line]);
       await blur(input);

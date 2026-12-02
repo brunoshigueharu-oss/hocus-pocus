@@ -1,5 +1,7 @@
+import { z } from "zod";
+
 import { removePurchasedLines } from "./cart-context";
-import { isCartLine, type CartLine } from "./cart-line";
+import { parseCartLines, type CartLine } from "./cart-line";
 
 const STORAGE_KEY = "hocus-pocus:pending-checkout";
 
@@ -8,16 +10,20 @@ type PendingCheckout = {
   lines: CartLine[];
 };
 
+/** O registro como está gravado; cada linha é validada à parte
+ * (`parseCartLines`). */
+const storedPendingCheckoutSchema = z.object({
+  checkoutId: z.string(),
+  lines: z.array(z.unknown()),
+});
+
 function readPendingCheckout(): PendingCheckout | null {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return null;
-    const { checkoutId, lines } = parsed as Record<string, unknown>;
-    if (typeof checkoutId !== "string" || !Array.isArray(lines)) return null;
-    return { checkoutId, lines: lines.filter(isCartLine) };
+    const stored = raw ? storedPendingCheckoutSchema.safeParse(JSON.parse(raw)).data : undefined;
+    return stored ? { checkoutId: stored.checkoutId, lines: parseCartLines(stored.lines) } : null;
   } catch {
+    // storage desabilitado ou JSON corrompido: não há checkout pendente
     return null;
   }
 }

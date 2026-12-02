@@ -2,15 +2,21 @@
 // propósito: é usado tanto pelo contexto (client) quanto por
 // `cart-catalog.ts`, que roda no servidor.
 // Só o tipo: nada aqui pode puxar `lib/data` para o bundle do navegador.
+import { z } from "zod";
+
 import type { CartAvailability } from "@/lib/data/book-availability";
 
-export type CartItemType = "book" | "combo";
+/** Linha do carrinho como fica gravada no navegador. A quantidade é um
+ * inteiro positivo: a Wix recusa o carrinho inteiro por causa de uma linha
+ * com "1,5" ou com um número grande demais para ser exato. */
+const cartLineSchema = z.object({
+  type: z.enum(["book", "combo"]),
+  slug: z.string(),
+  quantity: z.int().positive(),
+});
 
-export type CartLine = {
-  type: CartItemType;
-  slug: string;
-  quantity: number;
-};
+export type CartLine = z.infer<typeof cartLineSchema>;
+export type CartItemType = CartLine["type"];
 
 /** `wixProductId` só é `string` (sem `| undefined`) quando `available` é
  * `true` — ver `resolveCartAvailability` em `lib/data/book-availability.ts`,
@@ -31,13 +37,10 @@ export function isSameLine(line: CartLine, type: CartItemType, slug: string): bo
   return line.type === type && line.slug === slug;
 }
 
-export function isCartLine(value: unknown): value is CartLine {
-  if (typeof value !== "object" || value === null) return false;
-  const line = value as Record<string, unknown>;
-  return (
-    (line.type === "book" || line.type === "combo") &&
-    typeof line.slug === "string" &&
-    typeof line.quantity === "number" &&
-    line.quantity > 0
-  );
+/** As linhas válidas de uma lista lida do storage. O que não for uma linha
+ * (registro corrompido, formato de uma versão antiga do site) fica de fora,
+ * sem derrubar as demais. */
+export function parseCartLines(value: unknown): CartLine[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => cartLineSchema.safeParse(item).data ?? []);
 }

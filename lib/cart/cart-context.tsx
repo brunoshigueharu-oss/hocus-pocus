@@ -6,8 +6,8 @@ import { createContext, useContext, useMemo, useSyncExternalStore } from "react"
 // (ver `lib/cart/cart-catalog.ts`).
 import {
   cartLineKey,
-  isCartLine,
   isSameLine,
+  parseCartLines,
   type CartCatalog,
   type CartItemType,
   type CartLine,
@@ -35,9 +35,7 @@ const cartEmitter = typeof window !== "undefined" ? new EventTarget() : null;
 
 function parseLines(raw: string | null): CartLine[] {
   try {
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isCartLine) : [];
+    return raw ? parseCartLines(JSON.parse(raw)) : [];
   } catch {
     return [];
   }

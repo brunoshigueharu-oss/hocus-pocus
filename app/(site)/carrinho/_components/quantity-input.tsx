@@ -14,7 +14,8 @@ type QuantityInputProps = {
 function parseQuantity(text: string): number | null {
   if (!/^\d+$/.test(text.trim())) return null;
   const quantity = Number(text);
-  return quantity >= 1 ? quantity : null;
+  // Dígitos demais deixam de ser um inteiro exato ("1e+21").
+  return Number.isSafeInteger(quantity) && quantity >= 1 ? quantity : null;
 }
 
 /**
