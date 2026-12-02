@@ -74,31 +74,44 @@ export function useComboSlideAdvance(isSelfAdvancing: boolean): () => void {
  *   (`useComboSlideAdvance`) — e só se for o slide em cena: um banner que
  *   ainda terminasse uma faixa fora de vista não pode arrastar o atual.
  *
+ * O avanço para enquanto o ponteiro ou o foco do teclado estão no carousel:
+ * o botão de compra fica no mesmo lugar em todos os slides, e um combo que
+ * trocasse sozinho na hora do clique poria o outro no carrinho.
+ *
  * Sem o plugin de autoplay do embla: com delay fixo ele trocava de combo no
  * meio de uma faixa.
  */
 export function CombosCarousel({ slides }: { slides: readonly CombosCarouselSlide[] }) {
   const [api, setApi] = useState<CarouselApi>();
   const selectedIndex = useCarouselSelectedIndex(api);
-  const hasMultipleSlides = slides.length > 1;
+  const [isHovered, setIsHovered] = useState(false);
+  const [hasFocus, setHasFocus] = useState(false);
+  const canAdvance = slides.length > 1 && !isHovered && !hasFocus;
   const advance = useCallback(() => api?.scrollNext(), [api]);
 
   return (
-    <Carousel opts={{ loop: hasMultipleSlides }} setApi={setApi} className="w-full">
+    <Carousel
+      opts={{ loop: slides.length > 1 }}
+      setApi={setApi}
+      className="w-full"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setHasFocus(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
+      }}
+    >
       <CarouselContent>
         {slides.map((slide, index) => (
           <CarouselItem key={slide.key}>
-            <ComboSlide
-              isSelected={index === selectedIndex}
-              onAdvance={hasMultipleSlides ? advance : undefined}
-            >
+            <ComboSlide isSelected={index === selectedIndex} onAdvance={canAdvance ? advance : undefined}>
               {slide.content}
             </ComboSlide>
           </CarouselItem>
         ))}
       </CarouselContent>
 
-      {hasMultipleSlides ? (
+      {slides.length > 1 ? (
         <>
           <CarouselPrevious className="left-4" />
           <CarouselNext className="right-4" />
@@ -109,7 +122,7 @@ export function CombosCarousel({ slides }: { slides: readonly CombosCarouselSlid
 }
 
 /** Um slide: aplica as duas regras do avanço ao seu conteúdo. Sem
- *  `onAdvance` (combo único), nada avança. */
+ *  `onAdvance` (combo único, ou avanço em pausa), nada avança. */
 function ComboSlide({
   isSelected,
   onAdvance,
