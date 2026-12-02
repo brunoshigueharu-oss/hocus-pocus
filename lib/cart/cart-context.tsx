@@ -43,12 +43,30 @@ function parseLines(raw: string | null): CartLine[] {
   }
 }
 
+/**
+ * O carrinho como está gravado. Navegador que bloqueia os dados do site lança
+ * só de tocar em `localStorage`: vale como carrinho vazio. O `CartProvider`
+ * fica no layout raiz, e sem isso o erro derrubaria todas as páginas.
+ */
+function readRawLines(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 function readLines(): CartLine[] {
-  return parseLines(window.localStorage.getItem(STORAGE_KEY));
+  return parseLines(readRawLines());
 }
 
 function writeLines(lines: CartLine[]) {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+  } catch {
+    // Storage bloqueado ou cheio: nada foi gravado, então nada mudou.
+    return;
+  }
   cartEmitter?.dispatchEvent(new Event(CART_EVENT));
 }
 
@@ -106,7 +124,7 @@ let cachedRaw: string | null = null;
 let cachedLines: readonly CartLine[] = EMPTY_LINES;
 
 function getSnapshot(): readonly CartLine[] {
-  const raw = window.localStorage.getItem(STORAGE_KEY);
+  const raw = readRawLines();
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     cachedLines = parseLines(raw);
