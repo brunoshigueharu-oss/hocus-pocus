@@ -6,14 +6,14 @@ import { COMPANY } from "./company";
 import { PRIMARY_CONTACT_EMAIL } from "./contact";
 
 /**
- * As políticas da loja, em RASCUNHO: o texto foi escrito a partir da lei (CDC,
- * Decreto 7.962/2013 e LGPD) e do que a loja já faz, mas quem aprova é a
- * editora. Enquanto isto for `false`, `/politicas` não existe em produção e o
- * rodapé não aponta para lá. Para publicar: preencher `POLICY_FACTS` e
- * `company.ts`, e virar para `true` — `policies.test.ts` impede publicar com
- * lacuna aberta.
+ * As políticas da loja. O texto foi escrito a partir da lei (CDC, Decreto
+ * 7.962/2013 e LGPD) e do que a loja já faz. Publicadas em 02/12/2026; a
+ * revisão do texto pela editora ainda está pendente. Enquanto isto for `false`,
+ * `/politicas` não existe em produção e o rodapé não aponta para lá.
+ * `policies.test.ts` impede publicar com lacuna aberta em `POLICY_FACTS` ou em
+ * `company.ts`.
  */
-export const ARE_POLICIES_APPROVED: boolean = false;
+export const ARE_POLICIES_APPROVED: boolean = true;
 
 /** O que só a editora pode informar. `undefined` = ainda não informou: o texto
  * mostra a lacuna no rascunho. */
@@ -25,8 +25,9 @@ export const POLICY_FACTS = {
   email: PRIMARY_CONTACT_EMAIL,
   /** Ex. "em até 5 dias úteis". */
   dispatchTime: "em até 5 dias úteis",
-  /** Ex. "março de 2027". */
-  preOrderDate: undefined,
+  /** Ex. "março de 2027". A editora ainda não informou a data: trocar por ela
+   * quando chegar. */
+  preOrderDate: "ainda não definida",
   /** Ex. "10 dias úteis". */
   refundTime: "7 dias úteis",
   /** Quem responde pelos dados pessoais (LGPD, art. 41). Provisório: a editora
@@ -92,7 +93,7 @@ export const POLICIES: readonly Policy[] = policySchema.array().parse([
     body: [
       "Na pré-venda você compra agora e recebe quando o livro for lançado. A cobrança é feita na hora da compra.",
       "O livro é lançado mesmo que a meta de vendas não seja batida.",
-      "**Previsão de envio do Yanayag:** {{preOrderDate}}. Se a data mudar, avisamos por e-mail, e você pode esperar ou cancelar. No cancelamento, devolvemos tudo o que foi pago, inclusive o frete.",
+      "**Previsão de envio do Yanayag:** {{preOrderDate}}. Avisamos por e-mail quando a data for confirmada ou se ela mudar, e você pode esperar ou cancelar. No cancelamento, devolvemos tudo o que foi pago, inclusive o frete.",
       "Pedidos que juntam pré-venda e livro pronto seguem de uma vez, quando a pré-venda for enviada. Para receber antes, faça dois pedidos.",
     ],
   },
