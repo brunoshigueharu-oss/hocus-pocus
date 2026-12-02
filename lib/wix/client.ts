@@ -226,32 +226,27 @@ export class WixApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "DELETE";
   body?: unknown;
-  query?: Record<string, string | string[] | undefined>;
+  query?: Record<string, string>;
 };
 
 /**
- * Chama a API REST da Wix com o token do cliente atual. Toda resposta não-2xx
- * lança `WixApiError`. O corpo volta como `unknown` (`undefined` num 204):
- * quem chama valida o recorte que usa com um schema Zod.
+ * Chama a API REST da Wix com o token do cliente atual. `path` é sempre um
+ * caminho da API (`/ecom/v1/...`): o token nunca sai para outro host. Toda
+ * resposta não-2xx lança `WixApiError`. O corpo volta como `unknown`
+ * (`undefined` num 204): quem chama valida o recorte que usa com um schema Zod.
  */
 export async function wixApiRequest(path: string, options: RequestOptions = {}): Promise<unknown> {
   const { method = "POST", body, query } = options;
-  const token = await getAccessToken();
 
-  const url = new URL(path.startsWith("http") ? path : `${WIX_API_BASE}${path}`);
-  if (query) {
-    for (const [k, v] of Object.entries(query)) {
-      if (v === undefined) continue;
-      if (Array.isArray(v)) {
-        for (const item of v) url.searchParams.append(k, item);
-      } else {
-        url.searchParams.set(k, v);
-      }
-    }
+  const url = new URL(`${WIX_API_BASE}${path}`);
+  if (url.origin !== WIX_API_BASE) {
+    throw new Error("wixApiRequest only calls paths of the Wix API.");
   }
+  for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
 
+  const token = await getAccessToken();
   const res = await fetch(url.toString(), {
     method,
     headers: {
@@ -267,9 +262,10 @@ export async function wixApiRequest(path: string, options: RequestOptions = {}):
 }
 
 /** Recorte da resposta de uma Redirect Session: a URL para onde mandar o
- * navegador. */
+ * navegador. Só `https`: a página inteira vai para esse endereço, e nada além
+ * de uma página da Wix deveria chegar aqui. */
 const redirectSessionResponseSchema = z.object({
-  redirectSession: z.object({ fullUrl: z.string().min(1) }),
+  redirectSession: z.object({ fullUrl: z.url({ protocol: /^https$/ }) }),
 });
 
 /**

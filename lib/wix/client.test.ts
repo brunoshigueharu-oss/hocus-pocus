@@ -4,6 +4,7 @@ import {
   getMemberAccessToken,
   isMember,
   onSessionChangedElsewhere,
+  requestRedirectUrl,
   setSessionTokens,
   wixApiRequest,
 } from "./client";
@@ -137,6 +138,42 @@ describe("lib/wix/client", () => {
 
     await expect(requestWithToken()).resolves.toBe("visitor-access-token");
     expect(isMember()).toBe(false);
+  });
+
+  it("wixApiRequest() não leva o token para fora da API da Wix", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    // Sem a barra inicial, o que vem depois de "@" viraria o host do pedido.
+    await expect(wixApiRequest("@evil.example/roubo")).rejects.toThrow("only calls paths of the Wix API");
+    await expect(wixApiRequest(".evil.example/roubo")).rejects.toThrow("only calls paths of the Wix API");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  describe("requestRedirectUrl()", () => {
+    function stubRedirectSession(fullUrl: unknown) {
+      vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+        if (String(input) === OAUTH_TOKEN_URL) {
+          return Response.json({ access_token: "visitor", refresh_token: "r", expires_in: 3600 });
+        }
+        return Response.json({ redirectSession: { fullUrl } });
+      });
+    }
+
+    it("devolve a página da Wix para onde mandar o navegador", async () => {
+      stubRedirectSession("https://www.exemplo.com.br/_api/oauth2/authorize?state=abc");
+
+      expect(await requestRedirectUrl({ logout: {} })).toBe("https://www.exemplo.com.br/_api/oauth2/authorize?state=abc");
+    });
+
+    it.each(["javascript:alert(1)", "http://www.exemplo.com.br/pagar", "/caminho-relativo", "", undefined])(
+      "recusa um destino que não é uma página https: %s",
+      async (fullUrl) => {
+        stubRedirectSession(fullUrl);
+
+        await expect(requestRedirectUrl({ logout: {} })).rejects.toThrow();
+      },
+    );
   });
 
   describe("onSessionChangedElsewhere()", () => {
