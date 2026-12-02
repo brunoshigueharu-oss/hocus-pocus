@@ -132,9 +132,8 @@ export function ContactForm() {
         <div className="flex flex-wrap items-center gap-4">
           <Button
             type="submit"
-            size="lg"
+            size="pill"
             disabled={isSubmitting}
-            className="h-11 rounded-full px-7"
           >
             {isSubmitting ? "Enviando…" : "Enviar mensagem"}
           </Button>

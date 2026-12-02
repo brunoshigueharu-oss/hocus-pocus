@@ -87,7 +87,7 @@ export function useAuthFlow({
   }
 
   const restartButton = (
-    <Button type="button" variant="outline" size="lg" onClick={handleRestart} className="h-11 rounded-full px-7">
+    <Button type="button" variant="outline" size="pill" onClick={handleRestart}>
       {restartLabel}
     </Button>
   );

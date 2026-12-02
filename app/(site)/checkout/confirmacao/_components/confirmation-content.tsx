@@ -25,10 +25,7 @@ type Confirmation =
   /** Não deu para consultar (rede, instabilidade) — nada se sabe ainda. */
   | { status: "error" };
 
-const LINK_CLASSNAME = cn(
-  buttonVariants({ variant: "brand", size: "lg" }),
-  "mt-8 h-11 rounded-full px-7",
-);
+const LINK_CLASSNAME = cn(buttonVariants({ variant: "brand", size: "pill" }), "mt-8");
 
 /**
  * O `orderId` da URL não prova nada sozinho: ele fica no histórico do
@@ -114,7 +111,7 @@ export function ConfirmationContent({ orderId }: ConfirmationContentProps) {
           Seu carrinho não foi alterado. Se o pagamento foi concluído, a
           confirmação chega por e-mail.
         </p>
-        <Button type="button" variant="brand" size="lg" onClick={handleRetry} className="mt-8 h-11 rounded-full px-7">
+        <Button type="button" variant="brand" size="pill" onClick={handleRetry} className="mt-8">
           Tentar novamente
         </Button>
       </Shell>

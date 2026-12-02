@@ -125,9 +125,9 @@ export function AddressForm({ onSubmit, submitting }: AddressFormProps) {
 
         <Button
           type="submit"
-          size="lg"
+          size="pill"
           disabled={submitting}
-          className="h-11 w-full rounded-full px-7"
+          className="w-full"
         >
           {submitting ? "Processando…" : "Ir para pagamento"}
         </Button>

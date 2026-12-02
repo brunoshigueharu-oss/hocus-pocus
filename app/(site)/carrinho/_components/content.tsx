@@ -97,8 +97,8 @@ export function CarrinhoContent() {
         <span
           aria-disabled="true"
           className={cn(
-            buttonVariants({ variant: "brand", size: "lg" }),
-            "mt-6 h-11 w-full cursor-not-allowed justify-center rounded-full px-7 opacity-50",
+            buttonVariants({ variant: "brand", size: "pill" }),
+            "mt-6 w-full cursor-not-allowed justify-center opacity-50",
           )}
         >
           Finalizar pedido
@@ -107,8 +107,8 @@ export function CarrinhoContent() {
         <Link
           href="/checkout"
           className={cn(
-            buttonVariants({ variant: "brand", size: "lg" }),
-            "mt-6 h-11 w-full justify-center rounded-full px-7",
+            buttonVariants({ variant: "brand", size: "pill" }),
+            "mt-6 w-full justify-center",
           )}
         >
           Finalizar pedido

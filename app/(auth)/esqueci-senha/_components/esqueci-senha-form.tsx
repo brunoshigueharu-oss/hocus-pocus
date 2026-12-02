@@ -74,7 +74,7 @@ export function EsqueciSenhaForm() {
         </Field>
 
         <div className="flex flex-wrap items-center gap-4">
-          <Button type="submit" size="lg" disabled={isSubmitting} className="h-11 rounded-full px-7">
+          <Button type="submit" size="pill" disabled={isSubmitting}>
             {isSubmitting ? "Enviando…" : "Enviar link"}
           </Button>
           <FormStatus result={result} />

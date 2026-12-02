@@ -65,8 +65,8 @@ export function UniverseSection({ universe, book }: UniverseSectionProps) {
                 <Link
                   href="/contato"
                   className={cn(
-                    buttonVariants({ variant: "outline", size: "lg" }),
-                    "h-11 gap-2 rounded-full border-foreground/25 px-7 text-foreground hover:border-primary hover:bg-primary/5 hover:text-primary",
+                    buttonVariants({ variant: "outline", size: "pill" }),
+                    "gap-2 border-foreground/25 text-foreground hover:border-primary hover:bg-primary/5 hover:text-primary",
                   )}
                 >
                   <Bell className="size-4" aria-hidden="true" />

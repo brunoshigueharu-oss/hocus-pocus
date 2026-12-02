@@ -76,8 +76,8 @@ export function AddToCartButton({
           type="button"
           onClick={handleClick}
           className={cn(
-            buttonVariants({ variant, size: "lg" }),
-            "h-11 gap-2 rounded-full px-7",
+            buttonVariants({ variant, size: "pill" }),
+            "gap-2",
             isFullWidth && "h-12 w-full text-base",
             className,
           )}

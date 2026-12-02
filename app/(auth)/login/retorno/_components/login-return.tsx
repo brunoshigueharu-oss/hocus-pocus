@@ -52,7 +52,7 @@ export function LoginReturn({ code, state, error, errorDescription }: LoginRetur
         </p>
         <Link
           href="/login"
-          className={cn(buttonVariants({ size: "lg" }), "mt-8 h-11 rounded-full px-7")}
+          className={cn(buttonVariants({ size: "pill" }), "mt-8")}
         >
           Voltar ao login
         </Link>

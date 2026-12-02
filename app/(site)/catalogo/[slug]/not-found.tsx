@@ -16,10 +16,7 @@ export default function BookNotFound() {
       </p>
       <Link
         href="/catalogo"
-        className={cn(
-          buttonVariants({ size: "lg" }),
-          "mt-10 h-11 rounded-full px-7",
-        )}
+        className={cn(buttonVariants({ size: "pill" }), "mt-10")}
       >
         Voltar ao catálogo
       </Link>

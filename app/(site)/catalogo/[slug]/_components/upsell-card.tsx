@@ -52,12 +52,7 @@ export function UpsellCard({ book }: { book: Book }) {
               <span className="font-mono text-2xl font-bold text-foreground tabular-nums">
                 + {formatPrice(upsell.price.amount)}
               </span>
-              <span
-                className={cn(
-                  buttonVariants({ variant: "brand", size: "lg" }),
-                  "h-11 rounded-full px-7",
-                )}
-              >
+              <span className={cn(buttonVariants({ variant: "brand", size: "pill" }))}>
                 {upsell.ctaLabel}
               </span>
             </div>

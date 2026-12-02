@@ -96,7 +96,7 @@ export function VerifyEmailForm({ stateToken, getReturnTo, onVerified, restartBu
           <FieldError errors={[errors.code]} />
         </Field>
         <div className="flex flex-wrap items-center gap-4">
-          <Button type="submit" size="lg" disabled={isSubmitting} className="h-11 rounded-full px-7">
+          <Button type="submit" size="pill" disabled={isSubmitting}>
             {isSubmitting ? "Confirmando…" : "Confirmar"}
           </Button>
           {restartButton}

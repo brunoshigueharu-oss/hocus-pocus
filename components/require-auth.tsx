@@ -59,10 +59,10 @@ function MemberCheckFailed({ onRetry }: { onRetry: () => Promise<void> }) {
       <Button
         type="button"
         variant="outline"
-        size="lg"
+        size="pill"
         disabled={isRetrying}
         onClick={handleRetry}
-        className="mt-6 h-11 rounded-full px-7"
+        className="mt-6"
       >
         {isRetrying ? "Tentando…" : "Tentar de novo"}
       </Button>

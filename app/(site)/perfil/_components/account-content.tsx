@@ -48,7 +48,7 @@ export function AccountContent() {
           {name && email ? <p className="mt-0.5 break-all text-sm text-muted-foreground">{email}</p> : null}
         </div>
         <SignOutButton
-          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 shrink-0 rounded-full px-7")}
+          className={cn(buttonVariants({ variant: "outline", size: "pill" }), "shrink-0")}
         >
           <LogOut aria-hidden="true" />
           Sair

@@ -8,8 +8,6 @@ import { cn } from "@/lib/utils";
 import { OrderCard } from "./order-card";
 import { useMemberOrders } from "./use-member-orders";
 
-const PILL_CLASSNAME = "mt-6 h-11 rounded-full px-7";
-
 /** Login que volta para a conta. */
 const SIGN_IN_AGAIN_HREF = "/login?redirect=%2Fperfil";
 
@@ -32,7 +30,7 @@ export function MemberOrders() {
         <p role="status" className="font-serif text-muted-foreground">
           Sua sessão expirou. Entre de novo para ver seus pedidos.
         </p>
-        <Link href={SIGN_IN_AGAIN_HREF} className={cn(buttonVariants({ variant: "outline", size: "lg" }), PILL_CLASSNAME)}>
+        <Link href={SIGN_IN_AGAIN_HREF} className={cn(buttonVariants({ variant: "outline", size: "pill" }), "mt-6")}>
           Entrar
         </Link>
       </Notice>
@@ -56,7 +54,7 @@ export function MemberOrders() {
         <p role="status" className="font-serif text-muted-foreground">
           Não conseguimos carregar seus pedidos agora.
         </p>
-        <Button type="button" variant="outline" size="lg" onClick={retry} className={PILL_CLASSNAME}>
+        <Button type="button" variant="outline" size="pill" onClick={retry} className="mt-6">
           Tentar de novo
         </Button>
       </Notice>
@@ -70,7 +68,7 @@ export function MemberOrders() {
         <p className="mt-2 font-serif text-muted-foreground">
           Quando você comprar um livro, o pedido aparece aqui.
         </p>
-        <Link href="/catalogo" className={cn(buttonVariants({ variant: "brand", size: "lg" }), PILL_CLASSNAME)}>
+        <Link href="/catalogo" className={cn(buttonVariants({ variant: "brand", size: "pill" }), "mt-6")}>
           Ver catálogo
         </Link>
       </Notice>
