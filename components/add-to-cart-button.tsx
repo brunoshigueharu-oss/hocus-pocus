@@ -43,6 +43,7 @@ export function AddToCartButton({
   const [justAdded, setJustAdded] = useState(false);
 
   const [hasAdded, setHasAdded] = useState(false);
+  const [hasSaveFailed, setHasSaveFailed] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const line = resolvedLines.find((item) => item.type === type && item.slug === slug);
 
@@ -53,7 +54,10 @@ export function AddToCartButton({
   }, []);
 
   function handleClick() {
-    addItem(type, slug, 1);
+    // Nunca confirmar o que não entrou no carrinho.
+    const wasSaved = addItem(type, slug, 1);
+    setHasSaveFailed(!wasSaved);
+    if (!wasSaved) return;
     setJustAdded(true);
     setHasAdded(true);
     if (resetTimer.current) clearTimeout(resetTimer.current);
@@ -91,7 +95,11 @@ export function AddToCartButton({
         {secondaryAction}
       </div>
       <p role="status" aria-atomic="true" className="text-sm leading-relaxed text-foreground/80">
-        {hasAdded && line ? (
+        {hasSaveFailed ? (
+          <span className="mt-2 block text-destructive">
+            Seu navegador não deixou guardar o carrinho. Libere os dados do site e tente de novo.
+          </span>
+        ) : hasAdded && line ? (
           <span className="mt-2 block">
             <span className="font-medium">{line.title}</span> adicionado ao carrinho.
             <span className="sr-only"> Quantidade no carrinho: {line.quantity}.</span>

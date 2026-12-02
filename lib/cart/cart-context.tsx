@@ -21,7 +21,9 @@ type CartContextValue = {
   /** Algum item não pode seguir para o checkout (esgotado ou sem produto
    * Wix) — o pedido só anda depois de removê-lo. */
   hasUnavailableLine: boolean;
-  addItem: (type: CartItemType, slug: string, quantity?: number) => void;
+  /** `false` quando o navegador não deixou gravar (dados do site bloqueados
+   * ou sem espaço): o item não entrou no carrinho. */
+  addItem: (type: CartItemType, slug: string, quantity?: number) => boolean;
   removeItem: (type: CartItemType, slug: string) => void;
   setQuantity: (type: CartItemType, slug: string, quantity: number) => void;
 };
@@ -58,14 +60,16 @@ function readLines(): CartLine[] {
   return parseLines(readRawLines());
 }
 
-function writeLines(lines: CartLine[]) {
+/** Grava o carrinho e avisa quem o lê. `false` quando o navegador recusa
+ * (storage bloqueado ou cheio): nada foi gravado, então nada mudou. */
+function writeLines(lines: CartLine[]): boolean {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
   } catch {
-    // Storage bloqueado ou cheio: nada foi gravado, então nada mudou.
-    return;
+    return false;
   }
   cartEmitter?.dispatchEvent(new Event(CART_EVENT));
+  return true;
 }
 
 /**
@@ -90,9 +94,9 @@ export function removePurchasedLines(purchased: readonly CartLine[]) {
 // altera e grava de forma síncrona, então não há estado intermediário.
 
 /** Soma `quantity` à linha existente (inclusive a criada em outra aba) ou cria uma. */
-function addItem(type: CartItemType, slug: string, quantity = 1) {
+function addItem(type: CartItemType, slug: string, quantity = 1): boolean {
   const current = readLines();
-  writeLines(
+  return writeLines(
     current.some((line) => isSameLine(line, type, slug))
       ? current.map((line) =>
           isSameLine(line, type, slug) ? { ...line, quantity: line.quantity + quantity } : line,

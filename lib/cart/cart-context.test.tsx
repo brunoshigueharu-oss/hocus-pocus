@@ -79,10 +79,11 @@ describe("CartProvider", () => {
     await mount();
     expect(count()).toBe("0");
 
-    // Nada é gravado, e o clique em "comprar" não vira erro na página.
+    // O clique em "comprar" não vira erro na página, e nada entra no carrinho.
     await click("add one");
+    expect(Storage.prototype.setItem).toHaveBeenCalled();
+    expect(count()).toBe("0");
     await click("set four");
-    await click("remove");
     expect(count()).toBe("0");
   });
 });
