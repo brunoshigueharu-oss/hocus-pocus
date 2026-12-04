@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { COMPANY, isCompanyComplete } from "@/lib/data/company";
 import { PRIMARY_CONTACT_EMAIL } from "@/lib/data/contact";
 import { ARE_POLICIES_APPROVED } from "@/lib/data/policies";
 import { NAV_LINKS } from "@/lib/nav-links";
@@ -76,15 +75,7 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-col items-start justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center">
-          <div className="flex flex-col gap-1">
-            <p>© {new Date().getFullYear()} Hocus Pocus. Todos os direitos reservados.</p>
-            {isCompanyComplete(COMPANY) ? (
-              <p>
-                {COMPANY.legalName}, CNPJ {COMPANY.cnpj}. {COMPANY.address}. Telefone{" "}
-                {COMPANY.phone}.
-              </p>
-            ) : null}
-          </div>
+          <p>© {new Date().getFullYear()} Hocus Pocus. Todos os direitos reservados.</p>
           <div className="flex items-center gap-4">
             <span>Visa</span>
             <span>Mastercard</span>
