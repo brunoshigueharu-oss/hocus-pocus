@@ -2,7 +2,7 @@ import type { BookInput } from "../schemas";
 import { ALCATENA_E_MAZZITELLI } from "./shared";
 
 export const yanayagNoite = {
-  // A Capa da Lua ("Especial dos Editores"): variante de capa do Yanayag, a
+  // A Capa Lunar ("Especial dos Editores"): variante de capa do Yanayag, a
   // mesma obra numa tiragem de 400 exemplares numerados, com a lua no lugar do
   // sol. O nome antigo, "Edição Noite", ficou no slug e nos nomes de arquivo —
   // o slug é a identidade do item no carrinho de quem já o adicionou. Existe
@@ -10,14 +10,14 @@ export const yanayagNoite = {
   // inclui títulos `hidden`); a vitrine dela é a seção da edição especial de
   // `/campanhas`, e por isso `hidden` — sem página em `/catalogo/yanayag-noite`.
   slug: "yanayag-noite",
-  title: "Yanayag: Capa da Lua",
+  title: "Yanayag: Capa Lunar",
   subtitle: "Especial dos Editores",
   visibility: "hidden",
   status: "pre-venda",
   universeSlug: "yanayag",
   author: ALCATENA_E_MAZZITELLI,
   coverAlt:
-    "Capa da Lua de Yanayag: o bruxo sentado no cubo de símbolos diante de uma lua vermelha",
+    "Capa Lunar de Yanayag: o bruxo sentado no cubo de símbolos diante de uma lua vermelha",
   coverTone: "forest",
   coverVideo: {
     src: "/videos/livros/yanayag-noite.mp4",

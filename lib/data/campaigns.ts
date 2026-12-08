@@ -34,8 +34,8 @@ const RAW_CAMPAIGN = {
   endsAt: null,
   status: "ativa",
   tone: "forest",
-  ctaLabel: "Reservar Capa do Sol",
-  editionName: "Capa do Sol",
+  ctaLabel: "Reservar Capa Solar",
+  editionName: "Capa Solar",
   bookSlug: "yanayag",
   banner: {
     kind: "video",
@@ -88,7 +88,7 @@ const RAW_CAMPAIGN = {
   },
   // Os banners da Home do título, que lá não aparecem enquanto ele é
   // `unlisted` (ver lib/data/home-banners.ts): aqui são respiro entre os
-  // blocos de texto. "Solar e Eclipse" são a frente e o verso da Capa do Sol.
+  // blocos de texto. "Solar e Eclipse" são a frente e o verso da Capa Solar.
   interlude: {
     videoSrc: "/videos/home/yanayag-solar-v2.mp4",
     videoSrcHevc: "/videos/home/yanayag-solar-v2.hevc.mp4",
@@ -151,9 +151,9 @@ const RAW_CAMPAIGN = {
   },
   specialEdition: {
     bookSlug: "yanayag-noite",
-    name: "Capa da Lua",
+    name: "Capa Lunar",
     kicker: "Especial dos Editores",
-    headline: "A Capa da Lua",
+    headline: "A Capa Lunar",
     tagline: "400 exemplares. Uma capa especial. Uma edição para colecionadores.",
     badge: "400 exemplares numerados",
     banner: {
@@ -165,33 +165,33 @@ const RAW_CAMPAIGN = {
     preview: 2,
     body: [
       "Há algo diferente reservado para quem quiser levar Yanayag para casa de uma maneira ainda mais especial.",
-      "A edição regular da HQ terá sua Capa do Sol, concebida para apresentar ao leitor o universo fantástico criado por Enrique Alcatena e Eduardo Mazzitelli.",
+      "A edição regular da HQ terá sua Capa Solar, concebida para apresentar ao leitor o universo fantástico criado por Enrique Alcatena e Eduardo Mazzitelli.",
       "Mas nós, os editores, quisemos ir um pouco além.",
-      "Por isso, criamos uma edição especial e rigorosamente limitada a apenas 400 exemplares numerados, com uma capa exclusiva: a Capa da Lua.",
+      "Por isso, criamos uma edição especial e rigorosamente limitada a apenas 400 exemplares numerados, com uma capa exclusiva: a Capa Lunar.",
       "O conteúdo da HQ é o mesmo, mas a edição que você terá em mãos será diferente.",
-      "Cada exemplar da Capa da Lua receberá uma numeração individual, tornando cada uma das 400 cópias parte de uma tiragem limitada e definida desde sua origem. Não haverá uma quantidade indefinida dessa versão especial circulando posteriormente: serão 400 exemplares numerados.",
+      "Cada exemplar da Capa Lunar receberá uma numeração individual, tornando cada uma das 400 cópias parte de uma tiragem limitada e definida desde sua origem. Não haverá uma quantidade indefinida dessa versão especial circulando posteriormente: serão 400 exemplares numerados.",
     ],
-    ctaLabel: "Reservar Capa da Lua",
+    ctaLabel: "Reservar Capa Lunar",
     chapters: [
       {
-        heading: "Por que a Capa da Lua?",
+        heading: "Por que a Capa Lunar?",
         body: [
           "Porque Yanayag é uma história sobre atravessar fronteiras.",
           "É sobre entrar em territórios desconhecidos, encontrar mundos que parecem existir além da realidade que conhecemos e descobrir aquilo que se esconde para além dos mapas.",
           "E talvez não exista imagem melhor para representar esse outro lado de Yanayag do que a Lua.",
-          "Se a Capa do Sol representa a entrada no mundo de Yanayag, a Capa da Lua representa aquilo que encontramos quando avançamos ainda mais para dentro dele: o desconhecido, o misterioso, o fantástico.",
+          "Se a Capa Solar representa a entrada no mundo de Yanayag, a Capa Lunar representa aquilo que encontramos quando avançamos ainda mais para dentro dele: o desconhecido, o misterioso, o fantástico.",
           "É a mesma obra.\nÉ o mesmo universo.\nMas é uma outra porta de entrada.",
         ],
         media: {
           kind: "video",
           src: "/videos/faixas/yanayag-noite-v2.mp4",
-          alt: "A Capa da Lua de Yanayag em detalhe: a lua branca de um lado, a lua vermelha do outro",
+          alt: "A Capa Lunar de Yanayag em detalhe: a lua branca de um lado, a lua vermelha do outro",
         },
       },
       {
         heading: "Para quem gosta de colecionar",
         body: [
-          "A Capa da Lua, Especial dos Editores, foi pensada especialmente para quem não quer apenas ler Yanayag, mas também guardar uma edição diferenciada dessa obra.",
+          "A Capa Lunar, Especial dos Editores, foi pensada especialmente para quem não quer apenas ler Yanayag, mas também guardar uma edição diferenciada dessa obra.",
           "São somente 400 exemplares numerados.",
           "Isso significa que cada leitor que adquirir essa edição terá em mãos um exemplar pertencente a uma tiragem limitada, concebida desde o início como uma edição especial.",
           "Para quem acompanha o trabalho de Enrique Alcatena, para quem aprecia quadrinhos autorais e, principalmente, para quem gosta de edições especiais, numeradas e limitadas, essa é uma oportunidade de ter uma versão diferente de Yanayag.",
@@ -199,17 +199,17 @@ const RAW_CAMPAIGN = {
         media: {
           kind: "image",
           src: "/images/campanha/yanayag/lombada.jpg",
-          alt: "Lombada e quina da Capa da Lua de Yanayag, com o selo da Hocus Pocus",
+          alt: "Lombada e quina da Capa Lunar de Yanayag, com o selo da Hocus Pocus",
         },
       },
     ],
     choice: {
       heading: "Sol ou Lua?",
       body: [
-        "A edição regular traz a Capa do Sol.\nA edição especial traz a Capa da Lua.",
+        "A edição regular traz a Capa Solar.\nA edição especial traz a Capa Lunar.",
         "Duas capas para uma mesma jornada.\nUma iluminada pelo dia.\nOutra guardada pela noite.",
         "E somente 400 exemplares terão essa segunda capa.",
-        "Se você quer fazer parte dessa tiragem especial, a Capa da Lua é a sua oportunidade.",
+        "Se você quer fazer parte dessa tiragem especial, a Capa Lunar é a sua oportunidade.",
         "Yanayag, Especial dos Editores.\n400 exemplares numerados.\nUma capa exclusiva.",
         "Uma edição feita para quem gosta de guardar histórias, e também de guardar a história de suas próprias coleções.",
       ],

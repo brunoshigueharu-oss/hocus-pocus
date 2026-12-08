@@ -37,7 +37,7 @@ import { yanayagNoite } from "./yanayag-noite";
  * à venda: `originalPrice` é a coluna "Cortado" e `price` a "Preço com frete
  * grátis", com `freeShipping`. A terceira coluna, "Preço normal depois frete
  * grátis", vale quando a promoção acabar: aí cada título fica só com `price`
- * (Capa do Sol 135,90; Capa da Lua 159,90; Mr. Plant 169,90; Robô de Madeira
+ * (Capa Solar 135,90; Capa Lunar 159,90; Mr. Plant 169,90; Robô de Madeira
  * 189,90; Art Edition 439,90; Caixa de Relíquias 359,90; Necroplanta 169,90;
  * Contos 1 119,90; Contos 2 149,90), sem `originalPrice` nem `freeShipping`,
  * e a Wix desfaz o mesmo nos produtos e na tabela de frete.

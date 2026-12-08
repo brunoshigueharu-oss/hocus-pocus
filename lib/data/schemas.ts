@@ -449,7 +449,7 @@ export const campaignSchema = z.object({
   /** Rótulo dos botões de compra do título principal na página. */
   ctaLabel: z.string().min(1),
   /** Opcional: como a edição do título principal é chamada quando há outra ao
-   * lado para escolher (ex. "Capa do Sol"). Sem ele, vale o título do livro. */
+   * lado para escolher (ex. "Capa Solar"). Sem ele, vale o título do livro. */
   editionName: z.string().min(1).optional(),
   /** Título principal da campanha: dele saem a vitrine, a ficha técnica, o
    * autor, o parallax e (sem `gallery` própria) as páginas internas — sem
@@ -539,7 +539,7 @@ export const campaignSchema = z.object({
   specialEdition: z
     .object({
       bookSlug: slug,
-      /** Como a edição é chamada nos botões e na escolha (ex. "Capa da Lua"). */
+      /** Como a edição é chamada nos botões e na escolha (ex. "Capa Lunar"). */
       name: z.string().min(1),
       kicker: z.string().min(1),
       headline: z.string().min(1),

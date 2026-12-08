@@ -14,7 +14,7 @@ import { StoryBlocks } from "./story-blocks";
 
 /**
  * Edição especial do título da campanha (`campaign.specialEdition`) — hoje a
- * Capa da Lua do Yanayag, variante de capa em tiragem numerada.
+ * Capa Lunar do Yanayag, variante de capa em tiragem numerada.
  *
  * Repete de propósito a vitrine de `campaign-showcase` (o mesmo
  * `BookShowcase`): mesma capa em vídeo tocando com controle de pausa e botão

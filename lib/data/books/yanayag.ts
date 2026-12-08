@@ -17,7 +17,7 @@ export const yanayag = {
   excerpt:
     "Yanayag não é uma fantasia medieval convencional: não espere apenas castelos, cavaleiros e dragões. Aqui, a imaginação pode assumir qualquer forma: bruxos e confrarias misteriosas, seres de aparência impossível, criaturas grotescas, entidades sobrenaturais e povos estranhos habitam um mundo influenciado pelo universo fantástico de Lord Dunsany, com ecos de Clark Ashton Smith e do primeiro H. P. Lovecraft.\n\nÉ a primeira colaboração de Enrique Alcatena e Eduardo Mazzitelli publicada pela Hocus Pocus, e inaugura um universo autoral independente do restante do catálogo.",
   coverAlt:
-    "Capa do Sol de Yanayag: o bruxo sentado no cubo de símbolos diante de um sol dourado",
+    "Capa Solar de Yanayag: o bruxo sentado no cubo de símbolos diante de um sol dourado",
   coverTone: "forest",
   coverVideo: {
     src: "/videos/livros/yanayag.mp4",
@@ -115,7 +115,7 @@ export const yanayag = {
     edition: "1ª edição",
     publishedAt: "2026-10-01",
   },
-  // Edição regular, a Capa do Sol. A Capa da Lua tem preço próprio, em
+  // Edição regular, a Capa Solar. A Capa Lunar tem preço próprio, em
   // `yanayag-noite.ts`. O valor cobrado é o do produto na Wix: mudou aqui,
   // mudar lá.
   price: { amount: 14590, currency: "BRL" },

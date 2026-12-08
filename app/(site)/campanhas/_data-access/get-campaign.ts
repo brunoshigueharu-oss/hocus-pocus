@@ -8,7 +8,7 @@ type SpecialEdition = NonNullable<Campaign["specialEdition"]>;
 /** Uma edição à venda na campanha, pronta para virar botão. */
 export type CampaignOffer = {
   book: Book;
-  /** Como a edição é chamada na página ("Capa do Sol"). */
+  /** Como a edição é chamada na página ("Capa Solar"). */
   name: string;
   /** Linha de apoio sob o nome, na escolha entre as edições. */
   note: string | undefined;
