@@ -77,7 +77,7 @@ export const POLICIES: readonly Policy[] = policySchema.array().parse([
     id: "entrega",
     title: "Entrega",
     body: [
-      "Enviamos pelos Correios, só para endereços no Brasil. O frete aparece no checkout, antes do pagamento.",
+      "Enviamos pelos Correios, só para endereços no Brasil, com frete grátis.",
       "**Postagem:** {{dispatchTime}} depois da aprovação do pagamento.",
       "**Prazo total de entrega:** {{deliveryTime}} depois da aprovação do pagamento, já contando o transporte dos Correios.",
       "Se o pacote voltar por endereço errado ou ausência, o reenvio tem novo frete.",

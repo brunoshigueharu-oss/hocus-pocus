@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { bookSchema, campaignSchema } from "./schemas";
+import { bookSchema, campaignSchema, isOriginalPriceAbovePrice } from "./schemas";
+
+describe("preço \"de\"", () => {
+  const price = { amount: 12990, currency: "BRL" as const };
+
+  it("aceita item sem preço \"de\" e item com ele acima do preço", () => {
+    expect(isOriginalPriceAbovePrice({ price })).toBe(true);
+    expect(
+      isOriginalPriceAbovePrice({ price, originalPrice: { amount: 16090, currency: "BRL" } }),
+    ).toBe(true);
+  });
+
+  it("recusa preço \"de\" igual ou abaixo do preço, que anunciaria um desconto falso", () => {
+    expect(isOriginalPriceAbovePrice({ price, originalPrice: price })).toBe(false);
+    expect(
+      isOriginalPriceAbovePrice({ price, originalPrice: { amount: 9990, currency: "BRL" } }),
+    ).toBe(false);
+  });
+});
 
 describe("texto com ênfase", () => {
   it("aceita ênfase fechada na sinopse", () => {

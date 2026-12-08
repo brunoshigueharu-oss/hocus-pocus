@@ -1,5 +1,5 @@
 import { BOOKS_BY_SLUG } from "./books";
-import { comboSchema, type Combo } from "./schemas";
+import { comboSchema, isOriginalPriceAbovePrice, type Combo } from "./schemas";
 
 /**
  * Combos do catálogo, como a editora enviou em "combos e precos.XLSX"
@@ -85,4 +85,7 @@ export const COMBOS: readonly Combo[] = comboSchema
       ),
     { message: "Combo aponta para um livro que não existe em lib/data/books" },
   )
+  .refine((combos) => combos.every(isOriginalPriceAbovePrice), {
+    message: 'Preço "de" (originalPrice) de combo tem que ficar acima do preço (price)',
+  })
   .parse(RAW_COMBOS);

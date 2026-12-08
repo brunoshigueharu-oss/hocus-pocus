@@ -1,9 +1,10 @@
 import { BookShowcase } from "@/components/book-showcase";
 import { BookStatusBadge } from "@/components/book-status-badge";
 import { EmphasizedText } from "@/components/emphasized-text";
+import { FreeShippingTag } from "@/components/free-shipping-tag";
+import { ShowcasePrice } from "@/components/showcase-price";
 import { Badge } from "@/components/ui/badge";
 import type { Book, Campaign } from "@/lib/data/schemas";
-import { formatPrice } from "@/lib/format-price";
 
 import { CampaignCta } from "./campaign-cta";
 
@@ -55,14 +56,16 @@ export function CampaignShowcase({ campaign, book, isClosed }: CampaignShowcaseP
             </p>
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <span className="font-mono text-2xl font-bold text-foreground tabular-nums">
-              {formatPrice(book.price.amount)}
-            </span>
+          <ShowcasePrice
+            amount={book.price.amount}
+            originalAmount={book.originalPrice?.amount}
+            className="mt-6"
+          >
             {campaign.kind === "lancamento" ? <Badge>Lançamento</Badge> : null}
             {book.status === "pre-venda" ? <BookStatusBadge status={book.status} /> : null}
             {campaign.editionName ? <Badge variant="secondary">{campaign.editionName}</Badge> : null}
-          </div>
+            {book.freeShipping ? <FreeShippingTag /> : null}
+          </ShowcasePrice>
 
           <div className="mt-6 flex flex-wrap items-center gap-5">
             <CampaignCta book={book} label={campaign.ctaLabel} isClosed={isClosed} />

@@ -5,10 +5,11 @@ import { BookShowcase } from "@/components/book-showcase";
 import { BreadcrumbTrail } from "@/components/breadcrumb-trail";
 import { BookStatusBadge } from "@/components/book-status-badge";
 import { BookSynopsis } from "@/components/book-synopsis";
+import { FreeShippingTag } from "@/components/free-shipping-tag";
 import { LanguageFlag } from "@/components/language-flag";
+import { ShowcasePrice } from "@/components/showcase-price";
 import { getPurchaseLabel } from "@/lib/data/book-availability";
 import type { Book, Universe } from "@/lib/data/schemas";
-import { formatPrice } from "@/lib/format-price";
 
 import { BookGallery } from "./book-gallery";
 
@@ -62,12 +63,14 @@ export function BookHero({ book, universe }: BookHeroProps) {
 
           {book.synopsis ? <BookSynopsis text={book.synopsis} /> : null}
 
-          <div className="mt-6 flex flex-wrap items-center gap-4">
-            <span className="font-mono text-2xl font-bold text-foreground tabular-nums">
-              {formatPrice(book.price.amount)}
-            </span>
+          <ShowcasePrice
+            amount={book.price.amount}
+            originalAmount={book.originalPrice?.amount}
+            className="mt-6"
+          >
             <BookStatusBadge status={book.status} />
-          </div>
+            {book.freeShipping ? <FreeShippingTag /> : null}
+          </ShowcasePrice>
 
           <div className="mt-6 flex flex-wrap items-center gap-5">
             <BookPurchaseAction

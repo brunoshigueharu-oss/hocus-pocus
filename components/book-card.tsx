@@ -4,11 +4,12 @@ import { useRef } from "react";
 import Link from "next/link";
 
 import type { Book, BookStatus } from "@/lib/data/schemas";
-import { formatPrice } from "@/lib/format-price";
 import { CoverFrame } from "./book-cover/cover-frame";
 import { HoverCoverVideo, type HoverCoverVideoHandle } from "./book-cover/hover-cover-video";
 import { BookStatusBadge } from "./book-status-badge";
+import { FreeShippingTag } from "./free-shipping-tag";
 import { LanguageFlag } from "./language-flag";
+import { Price } from "./price";
 
 type BookCardProps = {
   book: Book;
@@ -73,12 +74,15 @@ export function BookCard({ book }: BookCardProps) {
           </p>
         ) : null}
 
-        <div className="mt-3 flex items-center justify-center gap-3">
-          <span className="font-mono text-sm text-foreground tabular-nums">
-            {formatPrice(book.price.amount)}
-          </span>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <Price
+            amount={book.price.amount}
+            originalAmount={book.originalPrice?.amount}
+            className="text-sm"
+          />
           {SHOWS_STATUS_BADGE[book.status] ? <BookStatusBadge status={book.status} /> : null}
         </div>
+        {book.freeShipping ? <FreeShippingTag className="mt-2" /> : null}
       </div>
     </article>
   );

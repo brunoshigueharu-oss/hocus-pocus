@@ -97,7 +97,9 @@ export const osContosDoPlanta2 = {
     edition: "1a. edição",
     publishedAt: "2023-08-01",
   },
-  price: { amount: 14999, currency: "BRL" },
+  price: { amount: 14990, currency: "BRL" },
+  originalPrice: { amount: 18090, currency: "BRL" },
+  freeShipping: true,
   wixProductId: "8c934c49-de32-404a-abb2-63b2a3085b0e",
   status: "disponivel",
   featuredCardImage: {

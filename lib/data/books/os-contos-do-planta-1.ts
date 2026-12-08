@@ -76,7 +76,9 @@ export const osContosDoPlanta1 = {
     edition: "Tiragem Única, 2a. edição",
     publishedAt: "2023-11-01",
   },
-  price: { amount: 11999, currency: "BRL" },
+  price: { amount: 12990, currency: "BRL" },
+  originalPrice: { amount: 16090, currency: "BRL" },
+  freeShipping: true,
   wixProductId: "e80b58a4-d293-4446-9f8b-e87dc200c04e",
   status: "disponivel",
   featuredCardImage: {

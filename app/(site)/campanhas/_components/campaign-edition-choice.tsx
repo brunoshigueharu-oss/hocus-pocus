@@ -1,7 +1,8 @@
 import { CoverFrame } from "@/components/book-cover/cover-frame";
 import { StillCoverVideo } from "@/components/book-cover/still-cover-video";
+import { FreeShippingTag } from "@/components/free-shipping-tag";
+import { Price } from "@/components/price";
 import type { Campaign } from "@/lib/data/schemas";
-import { formatPrice } from "@/lib/format-price";
 
 import type { CampaignOffer } from "../_data-access/get-campaign";
 import { CampaignCta } from "./campaign-cta";
@@ -60,9 +61,15 @@ export function CampaignEditionChoice({ choice, offers, isClosed }: CampaignEdit
               {/* `mt-auto`: a linha de apoio tem alturas diferentes em cada
                   cartão, e preço e botão têm que ficar alinhados. */}
               <div className="mt-auto w-full pt-5">
-                <p className="mb-5 font-mono text-2xl font-bold text-foreground tabular-nums">
-                  {formatPrice(offer.book.price.amount)}
-                </p>
+                <div className="mb-5 flex flex-col items-center gap-2">
+                  <Price
+                    layout="stacked"
+                    amount={offer.book.price.amount}
+                    originalAmount={offer.book.originalPrice?.amount}
+                    className="text-2xl font-bold"
+                  />
+                  {offer.book.freeShipping ? <FreeShippingTag /> : null}
+                </div>
                 <CampaignCta
                   book={offer.book}
                   label={offer.ctaLabel}

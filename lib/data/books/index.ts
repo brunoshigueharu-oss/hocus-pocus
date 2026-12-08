@@ -1,4 +1,4 @@
-import { bookSchema, type Book } from "../schemas";
+import { bookSchema, isOriginalPriceAbovePrice, type Book } from "../schemas";
 import { UNIVERSES, UNIVERSE_SLUGS } from "../universes";
 import { mrPlantABipedAmongPlants } from "./mr-plant-a-biped-among-plants";
 import { necroplanta } from "./necroplanta";
@@ -32,6 +32,15 @@ import { yanayagNoite } from "./yanayag-noite";
  *
  * Um arquivo por título, nesta pasta; a ordem do array abaixo é a ordem de
  * exibição no catálogo.
+ *
+ * Preços em promoção (planilha "PREÇOS SITE.XLSX", dez/2026) nos nove títulos
+ * à venda: `originalPrice` é a coluna "Cortado" e `price` a "Preço com frete
+ * grátis", com `freeShipping`. A terceira coluna, "Preço normal depois frete
+ * grátis", vale quando a promoção acabar: aí cada título fica só com `price`
+ * (Capa do Sol 135,90; Capa da Lua 159,90; Mr. Plant 169,90; Robô de Madeira
+ * 189,90; Art Edition 439,90; Caixa de Relíquias 359,90; Necroplanta 169,90;
+ * Contos 1 119,90; Contos 2 149,90), sem `originalPrice` nem `freeShipping`,
+ * e a Wix desfaz o mesmo nos produtos e na tabela de frete.
  */
 const RAW_BOOKS = [
   mrPlantABipedAmongPlants,
@@ -72,6 +81,9 @@ export const BOOKS: readonly Book[] = bookSchema
   // Slug duplicado sobrescreveria silenciosamente uma entrada em BOOKS_BY_SLUG.
   .refine((books) => new Set(books.map((book) => book.slug)).size === books.length, {
     message: "Slug de livro duplicado em lib/data/books",
+  })
+  .refine((books) => books.every(isOriginalPriceAbovePrice), {
+    message: 'Preço "de" (originalPrice) de livro tem que ficar acima do preço (price)',
   })
   .parse(RAW_BOOKS);
 

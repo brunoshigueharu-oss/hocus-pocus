@@ -71,9 +71,9 @@ export const necroplanta = {
     edition: "1a. Edição, Tiragem Única Numerada",
     publishedAt: "2024-10-01",
   },
-  // PLACEHOLDER: preço não veio na ficha da editora — mantido o valor já
-  // cadastrado até a confirmação.
-  price: { amount: 16999, currency: "BRL" },
+  price: { amount: 18190, currency: "BRL" },
+  originalPrice: { amount: 20390, currency: "BRL" },
+  freeShipping: true,
   wixProductId: "4ffede71-97be-4b6f-b434-57acb965c09e",
   status: "disponivel",
   compareEdition: {

@@ -118,6 +118,8 @@ export const yanayag = {
   // Edição regular, a Capa do Sol. A Capa da Lua tem preço próprio, em
   // `yanayag-noite.ts`. O valor cobrado é o do produto na Wix: mudou aqui,
   // mudar lá.
-  price: { amount: 13590, currency: "BRL" },
+  price: { amount: 14590, currency: "BRL" },
+  originalPrice: { amount: 16590, currency: "BRL" },
+  freeShipping: true,
   wixProductId: "ffc30d80-98ba-48f3-a646-bafd59954633",
 } satisfies BookInput;

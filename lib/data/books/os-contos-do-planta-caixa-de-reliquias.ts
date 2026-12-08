@@ -131,7 +131,9 @@ export const osContosDoPlantaCaixaDeReliquias = {
       },
     ],
   },
-  price: { amount: 35999, currency: "BRL" },
+  price: { amount: 36990, currency: "BRL" },
+  originalPrice: { amount: 41090, currency: "BRL" },
+  freeShipping: true,
   wixProductId: "31186e71-4a54-4e84-b244-0b66f0f51975",
   status: "disponivel",
   featuredCardImage: {

@@ -66,7 +66,9 @@ export const mrPlantABipedAmongPlants = {
     edition: "1a. edição",
     publishedAt: "2019-11-01",
   },
-  price: { amount: 16999, currency: "BRL" },
+  price: { amount: 18990, currency: "BRL" },
+  originalPrice: { amount: 19090, currency: "BRL" },
+  freeShipping: true,
   wixProductId: "d8562fa9-53ef-44ac-97ec-6babc709fc4d",
   status: "disponivel",
   upsell: signedSketchUpsell({

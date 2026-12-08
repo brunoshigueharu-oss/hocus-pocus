@@ -1,8 +1,9 @@
 import { BookShowcase } from "@/components/book-showcase";
 import { BookStatusBadge } from "@/components/book-status-badge";
+import { FreeShippingTag } from "@/components/free-shipping-tag";
+import { ShowcasePrice } from "@/components/showcase-price";
 import { Badge } from "@/components/ui/badge";
 import { VideoBanner } from "@/components/video-banner";
-import { formatPrice } from "@/lib/format-price";
 
 import type { CampaignDetail } from "../_data-access/get-campaign";
 import { CampaignCta } from "./campaign-cta";
@@ -73,13 +74,15 @@ export function CampaignSpecialEdition({
                 className="mt-4 max-w-xl text-foreground/70"
               />
 
-              <div className="mt-6 flex flex-wrap items-center gap-4">
-                <span className="font-mono text-2xl font-bold text-foreground tabular-nums">
-                  {formatPrice(book.price.amount)}
-                </span>
+              <ShowcasePrice
+                amount={book.price.amount}
+                originalAmount={book.originalPrice?.amount}
+                className="mt-6"
+              >
                 {book.status === "pre-venda" ? <BookStatusBadge status={book.status} /> : null}
                 <Badge variant="secondary">{specialEdition.badge}</Badge>
-              </div>
+                {book.freeShipping ? <FreeShippingTag /> : null}
+              </ShowcasePrice>
 
               <div className="mt-6">
                 <CampaignCta book={book} label={specialEdition.ctaLabel} isClosed={isClosed} />

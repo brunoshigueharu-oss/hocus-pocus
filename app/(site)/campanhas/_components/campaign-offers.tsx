@@ -1,4 +1,4 @@
-import { formatPrice } from "@/lib/format-price";
+import { Price } from "@/components/price";
 import { cn } from "@/lib/utils";
 
 import type { CampaignOffer } from "../_data-access/get-campaign";
@@ -32,7 +32,11 @@ export function CampaignOffers({ offers, isClosed, className }: CampaignOffersPr
         <li key={offer.book.slug}>
           <p className="mb-2 flex items-baseline justify-between gap-4 px-1 text-sm text-foreground">
             <span className="font-medium">{offer.name}</span>
-            <span className="font-bold tabular-nums">{formatPrice(offer.book.price.amount)}</span>
+            <Price
+              amount={offer.book.price.amount}
+              originalAmount={offer.book.originalPrice?.amount}
+              className="font-bold"
+            />
           </p>
           <CampaignCta book={offer.book} label={offer.ctaLabel} isClosed={false} isFullWidth />
         </li>

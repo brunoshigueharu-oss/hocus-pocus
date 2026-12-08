@@ -21,6 +21,14 @@ const money = z.object({
   amount: z.number().int().nonnegative(),
   currency: z.literal("BRL"),
 });
+type Money = z.infer<typeof money>;
+
+/** Preço "de" (riscado) só faz sentido acima do preço cobrado: igual ou
+ * abaixo, a vitrine anunciaria um desconto que não existe. Vale para livro e
+ * para combo. */
+export function isOriginalPriceAbovePrice(item: { price: Money; originalPrice?: Money }): boolean {
+  return item.originalPrice === undefined || item.originalPrice.amount > item.price.amount;
+}
 
 const image = z.object({ src: z.string().min(1), alt: z.string().min(1) });
 
@@ -342,6 +350,15 @@ export const bookSchema = z.object({
     })
     .optional(),
   price: money,
+  /** Opcional: preço "de" (riscado), em centavos, quando o título está em
+   * promoção. Sai cortado antes de `price` em toda vitrine do livro. Na Wix é
+   * o "preço comparativo" (`compareAtPrice`) do produto: mudou aqui, mudar lá.
+   * Tem que ficar acima de `price` (ver `isOriginalPriceAbovePrice`). */
+  originalPrice: money.optional(),
+  /** Frete grátis incluso: vira um selo junto do preço, como nos combos. O
+   * selo só anuncia; quem cobra o frete é a tabela de frete da Wix, que
+   * precisa estar zerada para o checkout cumprir o que o site promete. */
+  freeShipping: z.boolean().default(false),
   /** Opcional: ID do produto correspondente no Wix Stores (Catalog V3).
    * Sem ele, o título não pode ser comprado: o botão mostra "Em breve" —
    * ver `resolveCartAvailability` em `lib/data/book-availability.ts`.

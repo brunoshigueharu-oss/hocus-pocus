@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Star, Truck } from "lucide-react";
+import { Star } from "lucide-react";
 
 import { CoverFrame } from "@/components/book-cover/cover-frame";
 import { StillCoverVideo } from "@/components/book-cover/still-cover-video";
+import { FreeShippingTag } from "@/components/free-shipping-tag";
 import { PurchaseAction } from "@/components/purchase-action";
 import { resolveCartAvailability } from "@/lib/data/book-availability";
 import type { Book, Combo } from "@/lib/data/schemas";
@@ -122,12 +123,7 @@ function ComboOffer({ combo, books }: Pick<ComboBannerProps, "combo" | "books">)
             </span>
           </div>
 
-          {combo.freeShipping ? (
-            <span className="flex items-center gap-1.5 pb-1 text-xs font-bold tracking-[0.08em] text-primary uppercase">
-              <Truck aria-hidden="true" className="size-4" />
-              Frete grátis
-            </span>
-          ) : null}
+          {combo.freeShipping ? <FreeShippingTag className="pb-1" /> : null}
         </div>
 
         <PurchaseAction

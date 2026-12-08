@@ -93,7 +93,9 @@ export const roboDeMadeiraAtlasCianusArtEdition = {
     edition: "1a. edição",
     publishedAt: "2022-06-01",
   },
-  price: { amount: 43999, currency: "BRL" },
+  price: { amount: 43990, currency: "BRL" },
+  originalPrice: { amount: 64990, currency: "BRL" },
+  freeShipping: true,
   wixProductId: "9d1a6081-7973-46f1-9539-33bf432686c6",
   status: "disponivel",
   featuredCardImage: {

@@ -54,6 +54,8 @@ export const yanayagNoite = {
   videoBannerSrc: "/videos/faixas/yanayag-noite-v2.mp4",
   // O valor cobrado é o do produto na Wix: mudou aqui, mudar lá. É lá também
   // que a tiragem de 400 vira limite de venda (estoque do produto).
-  price: { amount: 15990, currency: "BRL" },
+  price: { amount: 16990, currency: "BRL" },
+  originalPrice: { amount: 20990, currency: "BRL" },
+  freeShipping: true,
   wixProductId: "86210da1-2e87-46ed-81fe-5e5d7a89a031",
 } satisfies BookInput;
