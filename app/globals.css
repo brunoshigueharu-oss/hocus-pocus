@@ -97,15 +97,6 @@
       transform-origin: right center;
     }
   }
-  /* Esconde a pilha do "Sobre" até o papel amassado começar a abrir. Sem
-     fill-mode: o repouso é a arte visível, então sem JS ela aparece ao fim da
-     espera, e com reduced-motion na hora. */
-  --animate-paper-wait: paper-wait 2.5s step-end;
-  @keyframes paper-wait {
-    from {
-      opacity: 0;
-    }
-  }
   /* Folha da frente da pilha do "Sobre" indo para o fundo: sai pelo lado e
      volta por trás das outras. O repouso é a posição já no fundo. */
   --animate-sheet-to-back: sheet-to-back 650ms ease-in-out;
