@@ -22,6 +22,8 @@ export const POLICY_FACTS = {
   email: PRIMARY_CONTACT_EMAIL,
   /** Ex. "em até 5 dias úteis". */
   dispatchTime: "em até 5 dias úteis",
+  /** Do pagamento aprovado até a entrega, já com os Correios. */
+  deliveryTime: "em até 7 dias úteis",
   /** Ex. "março de 2027". A editora ainda não informou a data: trocar por ela
    * quando chegar. */
   preOrderDate: "ainda não definida",
@@ -39,6 +41,7 @@ export const POLICY_FACT_LABELS: Record<PolicyFact, string> = {
   legalName: "razão social",
   email: "e-mail",
   dispatchTime: "prazo de postagem",
+  deliveryTime: "prazo total de entrega",
   preOrderDate: "previsão de envio",
   refundTime: "prazo de reembolso",
   privacyContact: "responsável pelos dados",
@@ -75,7 +78,8 @@ export const POLICIES: readonly Policy[] = policySchema.array().parse([
     title: "Entrega",
     body: [
       "Enviamos pelos Correios, só para endereços no Brasil. O frete aparece no checkout, antes do pagamento.",
-      "**Postagem:** {{dispatchTime}} depois da aprovação do pagamento. A partir daí vale o prazo dos Correios.",
+      "**Postagem:** {{dispatchTime}} depois da aprovação do pagamento.",
+      "**Prazo total de entrega:** {{deliveryTime}} depois da aprovação do pagamento, já contando o transporte dos Correios.",
       "Se o pacote voltar por endereço errado ou ausência, o reenvio tem novo frete.",
     ],
   },
