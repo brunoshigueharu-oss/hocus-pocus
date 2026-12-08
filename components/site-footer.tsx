@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { PRIMARY_CONTACT_EMAIL } from "@/lib/data/contact";
 import { ARE_POLICIES_APPROVED } from "@/lib/data/policies";
 import { NAV_LINKS } from "@/lib/nav-links";
 import { Seal } from "./seal";
@@ -57,18 +56,11 @@ export function SiteFooter() {
               Contato
             </h3>
             <div className="flex flex-col gap-3 text-muted-foreground">
-              {/* Sem endereço publicado ainda (ver `lib/data/contact.ts`), o
-                  rodapé leva só à página de contato. */}
-              {PRIMARY_CONTACT_EMAIL ? (
-                <a
-                  href={`mailto:${PRIMARY_CONTACT_EMAIL}`}
-                  className="font-mono transition-colors hover:text-foreground"
-                >
-                  {PRIMARY_CONTACT_EMAIL}
-                </a>
-              ) : null}
+              {/* Sem e-mail à vista, a pedido do usuário (2026-12-08): o
+                  contato é pelo formulário da página de Contato. O endereço
+                  fica só na página de Políticas, que a lei exige. */}
               <Link href="/contato" className="transition-colors hover:text-foreground">
-                {PRIMARY_CONTACT_EMAIL ? "Ver todos os canais" : "Fale com a editora"}
+                Fale com a editora
               </Link>
             </div>
           </div>
