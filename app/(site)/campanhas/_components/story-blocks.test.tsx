@@ -23,8 +23,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function render(blocks: readonly StoryBlock[]) {
-  act(() => root.render(<StoryBlocks blocks={blocks} />));
+function render(blocks: readonly StoryBlock[], preview?: number) {
+  act(() => root.render(<StoryBlocks blocks={blocks} label="Trecho" preview={preview} />));
 }
 
 describe("StoryBlocks", () => {
@@ -34,17 +34,26 @@ describe("StoryBlocks", () => {
     expect(container.textContent).toBe("Lança 19 maldições mortais sobre seu filho.");
   });
 
-  it("separa as linhas da frase em destaque", () => {
-    render([{ highlight: "Abra o livro.\nAtravesse o portal." }]);
-    const lines = [...container.querySelectorAll("p > span")].map((line) => line.textContent);
-    expect(lines).toEqual(["Abra o livro.", "Atravesse o portal."]);
-  });
-
   it("monta a lista com um item por linha", () => {
     render([{ list: ["Fantasia heroica", "Quadrinhos autorais"] }]);
     expect([...container.querySelectorAll("ul > li")].map((item) => item.textContent)).toEqual([
       "Fantasia heroica",
       "Quadrinhos autorais",
     ]);
+  });
+
+  it("recolhe o que passa do preview, com o botão no fim do texto", () => {
+    render(["Começo.", "Meio um.", "Fim."], 1);
+    const hidden = container.querySelector("[inert]")!;
+    expect(hidden.textContent).toBe("Meio um.Fim.");
+    const button = container.querySelector("button")!;
+    expect(button.getAttribute("aria-label")).toBe("Leia mais: Trecho");
+    expect(button.compareDocumentPosition(hidden) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it.each([undefined, 2, 9])("não põe botão quando não há o que esconder (preview %s)", (preview) => {
+    render(["Começo.", "Fim."], preview);
+    expect(container.textContent).toBe("Começo.Fim.");
+    expect(container.querySelector("button")).toBeNull();
   });
 });

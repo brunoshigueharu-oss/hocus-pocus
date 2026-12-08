@@ -13,7 +13,7 @@ export const yanayag = {
   universeSlug: "yanayag",
   author: ALCATENA_E_MAZZITELLI,
   synopsis:
-    "Em um mundo dominado por castas de feiticeiros renegados e ordens secretas, uma vingança ritualística altera para sempre o destino de um jovem: ao ser rejeitado por uma princesa, um influente bruxo lança **19 maldições mortais** sobre seu filho, o jovem **Yanayag**. Para sobreviver e romper esse fardo terrível, Yanayag é forçado a cruzar territórios hostis e enfrentar, um a um, os 19 mestres das artes sombrias que sustentam seu suplício.",
+    "Em um mundo dominado por castas de feiticeiros renegados e ordens secretas, uma vingança ritualística altera para sempre o destino de um jovem: ao ser rejeitado por uma princesa, um influente bruxo lança 19 maldições mortais sobre seu filho, o jovem Yanayag. Para sobreviver e romper esse fardo terrível, Yanayag é forçado a cruzar territórios hostis e enfrentar, um a um, os 19 mestres das artes sombrias que sustentam seu suplício.",
   excerpt:
     "Yanayag não é uma fantasia medieval convencional: não espere apenas castelos, cavaleiros e dragões. Aqui, a imaginação pode assumir qualquer forma: bruxos e confrarias misteriosas, seres de aparência impossível, criaturas grotescas, entidades sobrenaturais e povos estranhos habitam um mundo influenciado pelo universo fantástico de Lord Dunsany, com ecos de Clark Ashton Smith e do primeiro H. P. Lovecraft.\n\nÉ a primeira colaboração de Enrique Alcatena e Eduardo Mazzitelli publicada pela Hocus Pocus, e inaugura um universo autoral independente do restante do catálogo.",
   coverAlt:

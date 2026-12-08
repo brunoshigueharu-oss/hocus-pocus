@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
 import { AddToCartButton } from "@/components/add-to-cart-button";
-import { isPurchasable } from "@/lib/data/book-availability";
+import { PurchaseNotice } from "@/components/purchase-notice";
+import { isPurchasable, UNAVAILABLE_LABEL } from "@/lib/data/book-availability";
 import type { Book } from "@/lib/data/schemas";
-import { cn } from "@/lib/utils";
 
 type BookPurchaseActionProps = {
   book: Book;
@@ -26,7 +26,7 @@ export function BookPurchaseAction({
   book,
   label,
   addedLabel = "Adicionado!",
-  soldOutLabel = "Tiragem esgotada",
+  soldOutLabel = UNAVAILABLE_LABEL.esgotado,
   secondaryAction,
   isFullWidth = false,
   className,
@@ -47,13 +47,9 @@ export function BookPurchaseAction({
 
   return (
     <>
-      <span className={cn(
-          "rounded-full border border-border px-7 py-3 text-sm font-medium text-muted-foreground",
-          isFullWidth && "block w-full text-center text-base",
-          className,
-        )}>
+      <PurchaseNotice isFullWidth={isFullWidth} className={className}>
         {soldOutLabel}
-      </span>
+      </PurchaseNotice>
       {secondaryAction}
     </>
   );

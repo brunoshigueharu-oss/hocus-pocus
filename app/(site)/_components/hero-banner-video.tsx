@@ -3,17 +3,14 @@
 import { useEffect, useRef } from "react";
 
 import type { HomeBanner } from "@/lib/data/schemas";
+import {
+  HEVC_VIDEO_TYPE,
+  MOBILE_BANNER_MEDIA,
+  pickBannerVideoSource,
+} from "@/lib/use-banner-video-source";
 import { usePlayback } from "@/lib/use-playback";
 import { cn } from "@/lib/utils";
 import { SLIDE_TRANSITION_CLASS, type SlideOffset } from "../_lib/slide-transition";
-
-/** Breakpoint do vídeo quadrado — o mesmo `sm:` em que o container do
- * banner deixa de ser quadrado e vira a faixa 1785/650. */
-const MOBILE_BANNER_MEDIA = "(max-width: 639px)";
-
-/** Tipo do `videoSrcHevc`: HEVC Main, nível 5.0 (o 2560×932 gerado pelo
- * `hevc_videotoolbox`). A tag `hvc1` é a que o Safari exige. */
-const HEVC_VIDEO_TYPE = 'video/mp4; codecs="hvc1.1.6.L150.B0"';
 
 const OFFSET_CLASS: Record<SlideOffset, string> = {
   [-1]: "-translate-x-full",
@@ -56,12 +53,10 @@ export function HeroBannerVideo({ banner, offset, isActive, onPlaying }: HeroBan
       // `canPlayType` devolve "" quando não (ex.: Chrome sem decodificação
       // HEVC por hardware); aí fica o H.264. É a mesma escolha que o `type`
       // do <source> faz sozinho, então não força um segundo `load()`.
-      const desktopSrc =
-        banner.videoSrcHevc && video.canPlayType(HEVC_VIDEO_TYPE) !== ""
-          ? banner.videoSrcHevc
-          : banner.videoSrc;
-      const wanted =
-        query.matches && banner.videoSrcMobile ? banner.videoSrcMobile : desktopSrc;
+      const wanted = pickBannerVideoSource(banner, {
+        isMobile: query.matches,
+        canPlayHevc: video.canPlayType(HEVC_VIDEO_TYPE) !== "",
+      });
       const current = video.currentSrc ? new URL(video.currentSrc).pathname : "";
       if (current === wanted) return;
 

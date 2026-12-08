@@ -3,6 +3,7 @@ import type { Book, StorySection } from "@/lib/data/schemas";
 import { cn } from "@/lib/utils";
 
 import { StoryBlocks } from "./story-blocks";
+import { StoryHeading } from "./story-heading";
 
 type CampaignEditionProps = {
   /** A edição e para quem ela é (`campaign.edition`). */
@@ -36,10 +37,13 @@ export function CampaignEdition({ section, book, isSpecsEstimated }: CampaignEdi
       >
         {section ? (
           <div>
-            <h2 className="text-balance font-display text-2xl text-foreground sm:text-3xl">
-              {section.heading}
-            </h2>
-            <StoryBlocks blocks={section.body} className="mt-6" />
+            <StoryHeading>{section.heading}</StoryHeading>
+            <StoryBlocks
+              blocks={section.body}
+              label={section.heading}
+              preview={section.preview}
+              className="mt-6"
+            />
           </div>
         ) : null}
 

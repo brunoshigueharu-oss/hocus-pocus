@@ -6,20 +6,29 @@ import { Maximize, Minimize, Moon, Sun } from "lucide-react";
 import { LazyVideo } from "@/components/lazy-video";
 import { MediaControlButton } from "@/components/media-control-button";
 import { PlayPauseButton } from "@/components/play-pause-button";
+import { useBannerVideoSource } from "@/lib/use-banner-video-source";
 import { useVideoStack } from "@/lib/use-video-stack";
 import { cn } from "@/lib/utils";
 
-type VideoBannerLayout = "default" | "hero" | "fullscreen";
+type VideoBannerSize = "default" | "hero" | "wide" | "inline";
+type VideoBannerLayout = VideoBannerSize | "fullscreen";
 
 const SECTION_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
   default: "border-t border-border bg-background",
   hero: "aspect-[16/9] border-t border-border bg-background sm:aspect-[1440/540]",
+  // Os banners da Home (2560×932): têm texto na arte, então nada de recorte —
+  // no celular entra a versão quadrada, e o quadro acompanha.
+  wide: "aspect-square border-t border-border bg-muted sm:aspect-[2560/932]",
+  // Dentro de uma coluna, ao lado de um texto.
+  inline: "aspect-[4/3] overflow-hidden rounded-2xl bg-muted",
   fullscreen: "h-screen w-screen bg-black",
 };
 
 const VIDEO_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
   default: "h-56 w-full object-cover sm:h-72 md:h-80 lg:h-96",
   hero: "absolute inset-0 size-full object-cover",
+  wide: "absolute inset-0 size-full object-cover",
+  inline: "absolute inset-0 size-full object-cover",
   fullscreen: "absolute inset-0 size-full object-contain",
 };
 
@@ -31,9 +40,12 @@ const VIDEO_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
  * capa (ver `components/book-cover-flip.tsx`).
  *
  * `size="hero"` troca a altura fixa pelo mesmo `aspect-[16/9] sm:aspect-
- * [1440/540]` da faixa de abertura da campanha (`campaign-banner.tsx`): é o
- * usado por `campaign-special-edition.tsx`, onde a faixa da edição especial
- * precisa ler como um segundo hero (a arte da variante), não como divisor.
+ * [1440/540]` da faixa de abertura da campanha (`campaign-banner.tsx`); `wide`
+ * é a proporção dos banners da Home, com `hevcSrc`/`mobileSrc` escolhidos por
+ * tela e navegador; `inline` é um quadro arredondado dentro de uma coluna.
+ *
+ * `label` é para a faixa cuja arte informa algo (texto no vídeo): vira texto
+ * para leitor de tela. Sem ele, o vídeo é só decorativo.
  *
  * Com `nightSrc`, os dois vídeos ficam empilhados e sempre tocando (ambos
  * mudos, custo de decode desprezível numa faixa desse tamanho) — alternar só
@@ -43,12 +55,23 @@ const VIDEO_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
 export function VideoBanner({
   src,
   nightSrc,
+  mobileSrc,
+  hevcSrc,
+  label,
   size = "default",
 }: {
   src: string;
   nightSrc?: string;
-  size?: "default" | "hero";
+  mobileSrc?: string;
+  hevcSrc?: string;
+  label?: string;
+  size?: VideoBannerSize;
 }) {
+  const daySrc = useBannerVideoSource({
+    videoSrc: src,
+    videoSrcMobile: mobileSrc,
+    videoSrcHevc: hevcSrc,
+  });
   const containerRef = useRef<HTMLElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState("");
@@ -101,10 +124,14 @@ export function VideoBanner({
     >
       {/* Faixa fica no meio da página: só baixa quando o usuário chega nela. */}
       <LazyVideo
+        // Trocar o `src` de um vídeo em curso o deixa parado; com a `key`, a
+        // troca de fonte (girar o aparelho) remonta o elemento e ele volta a
+        // tocar pela regra de sempre.
+        key={daySrc}
         ref={dayRef}
         aria-hidden="true"
         className={cn(videoClassName, isNight && "opacity-0")}
-        src={src}
+        src={daySrc}
         autoPlay
         loop
         muted
@@ -122,6 +149,7 @@ export function VideoBanner({
           playsInline
         />
       ) : null}
+      {label ? <span className="sr-only">{label}</span> : null}
       <div className="absolute right-3 top-3 z-10 flex items-center gap-2">
         <PlayPauseButton
           isPlaying={isPlaying}

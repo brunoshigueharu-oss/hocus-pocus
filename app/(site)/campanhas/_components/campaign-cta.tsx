@@ -1,6 +1,6 @@
 import { BookPurchaseAction } from "@/components/book-purchase-action";
+import { PurchaseNotice } from "@/components/purchase-notice";
 import type { Book } from "@/lib/data/schemas";
-import { cn } from "@/lib/utils";
 
 type CampaignCtaProps = {
   book: Book;
@@ -35,14 +35,8 @@ export function CampaignClosedNotice({
   className?: string;
 }) {
   return (
-    <p
-      className={cn(
-        "flex h-11 items-center justify-center rounded-full border border-border px-7 text-sm font-medium text-muted-foreground",
-        isFullWidth && "h-12 w-full text-base",
-        className,
-      )}
-    >
+    <PurchaseNotice isFullWidth={isFullWidth} className={className}>
       Campanha encerrada
-    </p>
+    </PurchaseNotice>
   );
 }

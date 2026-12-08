@@ -25,13 +25,12 @@ type CampaignShowcaseProps = {
  *
  * A premissa é a sinopse do título (ou a `description`, se ele ainda não tiver
  * uma), sob a chamada da campanha (`synopsisHeading`). Ao contrário da página
- * de livro, aqui ela aparece inteira, sem "Leia mais": é o gancho da campanha,
- * e recolhida esconderia justamente as frases que a editora enfatiza.
+ * de livro, aqui ela aparece inteira, sem "Leia mais": é o gancho da campanha.
  */
 export function CampaignShowcase({ campaign, book, isClosed }: CampaignShowcaseProps) {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-      <BookShowcase book={book} className="lg:gap-16">
+    <section className="border-t border-border">
+      <BookShowcase book={book} className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
         <div>
           {/* Kicker + título ocupam o lugar do breadcrumb + H1 da página de livro. */}
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
@@ -47,14 +46,14 @@ export function CampaignShowcase({ campaign, book, isClosed }: CampaignShowcaseP
 
           <p className="mt-1 font-serif text-base italic text-primary">Por {book.author.name}</p>
 
-          {campaign.synopsisHeading ? (
-            <h2 className="mt-6 max-w-xl text-balance font-display text-lg leading-snug text-foreground sm:text-xl">
-              {campaign.synopsisHeading}
-            </h2>
-          ) : null}
-          <p className="mt-4 max-w-xl whitespace-pre-line font-serif leading-relaxed text-foreground/70">
-            <EmphasizedText text={book.synopsis ?? campaign.description} />
-          </p>
+          <div className="mt-4 max-w-xl font-serif leading-relaxed">
+            {campaign.synopsisHeading ? (
+              <h2 className="mb-2 font-semibold text-foreground">{campaign.synopsisHeading}</h2>
+            ) : null}
+            <p className="whitespace-pre-line text-foreground/70">
+              <EmphasizedText text={book.synopsis ?? campaign.description} />
+            </p>
+          </div>
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <span className="font-mono text-2xl font-bold text-foreground tabular-nums">

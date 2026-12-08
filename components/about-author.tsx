@@ -1,3 +1,4 @@
+import { ReadMore } from "@/components/read-more";
 import type { Book } from "@/lib/data/schemas";
 import { cn } from "@/lib/utils";
 
@@ -6,15 +7,16 @@ import { cn } from "@/lib/utils";
  * em dupla (`author.people`) vira "Sobre os Autores", com uma bio para cada
  * pessoa sob o nome dela; sem bio nenhuma, fica só a linha de crédito.
  *
- * `isWide`: o bloco ocupa a largura da página (campanha) em vez de uma coluna
- * dela (livro), e as bios da dupla cabem lado a lado.
+ * `isCollapsed`: da bio de cada pessoa da dupla aparece só o primeiro parágrafo,
+ * com o resto atrás do "Leia mais". É o caso da campanha, que já é longa e onde
+ * elas são apoio, não o assunto.
  */
 export function AboutAuthor({
   author,
-  isWide = false,
+  isCollapsed = false,
 }: {
   author: Book["author"];
-  isWide?: boolean;
+  isCollapsed?: boolean;
 }) {
   const { name, bio, people } = author;
 
@@ -25,11 +27,15 @@ export function AboutAuthor({
       </h2>
 
       {people ? (
-        <div className={cn("mt-6 grid gap-10", isWide && "lg:grid-cols-2 lg:gap-16")}>
+        <div className={cn("mt-6 grid", isCollapsed ? "gap-7" : "gap-10")}>
           {people.map((person) => (
             <div key={person.name}>
               <h3 className="font-display text-lg text-foreground">{person.name}</h3>
-              <AuthorBio text={person.bio} className="mt-3" />
+              {isCollapsed ? (
+                <CollapsedBio name={person.name} text={person.bio} />
+              ) : (
+                <AuthorBio text={person.bio} className="mt-3" />
+              )}
             </div>
           ))}
         </div>
@@ -39,6 +45,23 @@ export function AboutAuthor({
         <p className="mt-6 font-serif text-muted-foreground">{name}</p>
       )}
     </div>
+  );
+}
+
+const PARAGRAPH_BREAK = "\n\n";
+
+function CollapsedBio({ name, text }: { name: string; text: string }) {
+  const [lead, ...rest] = text.split(PARAGRAPH_BREAK);
+
+  return (
+    <>
+      <AuthorBio text={lead} className="mt-3" />
+      {rest.length > 0 ? (
+        <ReadMore label={name}>
+          <AuthorBio text={rest.join(PARAGRAPH_BREAK)} className="pt-6" />
+        </ReadMore>
+      ) : null}
+    </>
   );
 }
 

@@ -6,6 +6,7 @@ import { formatPrice } from "@/lib/format-price";
 import type { CampaignOffer } from "../_data-access/get-campaign";
 import { CampaignCta } from "./campaign-cta";
 import { StoryBlocks } from "./story-blocks";
+import { StoryHeading } from "./story-heading";
 
 type EditionChoice = NonNullable<NonNullable<Campaign["specialEdition"]>["choice"]>;
 
@@ -16,27 +17,31 @@ type CampaignEditionChoiceProps = {
 };
 
 /**
- * "Sol ou Lua?": as duas edições lado a lado, cada cartão com a capa, o preço
- * e o botão dela — quem leu as duas histórias decide aqui, sem voltar ao topo
- * da página. As capas ficam paradas no quadro frontal (`StillCoverVideo`): as
- * duas já giram nas vitrines acima, e aqui servem para comparar.
+ * "Sol ou Lua?": o texto de um lado e, do outro, as duas edições em cartões,
+ * cada um com a capa, o preço e o botão dela — quem leu as duas histórias
+ * decide aqui, sem voltar ao topo da página. As capas ficam paradas no quadro
+ * frontal (`StillCoverVideo`): as duas já giram nas vitrines acima, e aqui
+ * servem para comparar.
  */
 export function CampaignEditionChoice({ choice, offers, isClosed }: CampaignEditionChoiceProps) {
   return (
     <section className="border-t border-border">
-      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="text-balance font-display text-2xl text-foreground sm:text-3xl">
-            {choice.heading}
-          </h2>
-          <StoryBlocks blocks={choice.body} highlightAlign="center" className="mt-8 text-balance" />
+      <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[2fr_3fr] lg:items-center lg:gap-16">
+        <div>
+          <StoryHeading>{choice.heading}</StoryHeading>
+          <StoryBlocks
+            blocks={choice.body}
+            label={choice.heading}
+            preview={choice.preview}
+            className="mt-6"
+          />
         </div>
 
-        <ul className="mx-auto mt-12 grid max-w-3xl gap-6 sm:grid-cols-2">
+        <ul className="grid gap-6 sm:grid-cols-2">
           {offers.map((offer) => (
             <li
               key={offer.book.slug}
-              className="flex flex-col items-center rounded-xl border border-border bg-card p-6 text-center sm:p-8"
+              className="flex flex-col items-center rounded-[28px] border border-border bg-card p-6 text-center shadow-sm"
             >
               <CoverFrame
                 title={offer.book.title}
@@ -47,7 +52,7 @@ export function CampaignEditionChoice({ choice, offers, isClosed }: CampaignEdit
                 {(video) => <StillCoverVideo video={video} />}
               </CoverFrame>
 
-              <h3 className="mt-6 font-display text-xl text-foreground">{offer.name}</h3>
+              <h3 className="mt-4 font-display text-xl text-foreground">{offer.name}</h3>
               {offer.note ? (
                 <p className="mt-1 whitespace-pre-line text-sm text-foreground/60">{offer.note}</p>
               ) : null}
@@ -68,14 +73,6 @@ export function CampaignEditionChoice({ choice, offers, isClosed }: CampaignEdit
             </li>
           ))}
         </ul>
-
-        {choice.outro.length > 0 ? (
-          <StoryBlocks
-            blocks={choice.outro}
-            highlightAlign="center"
-            className="mx-auto mt-12 max-w-3xl text-balance text-center"
-          />
-        ) : null}
       </div>
     </section>
   );

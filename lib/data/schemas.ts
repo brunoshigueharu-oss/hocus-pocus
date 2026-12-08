@@ -32,21 +32,50 @@ const emphasizedText = z
 
 /**
  * Um bloco de texto da editora: parágrafo (string; `\n` quebra a linha dentro
- * dele), frase solta em corpo maior (`highlight`) ou lista com marcadores.
+ * dele) ou lista de itens curtos, que vira etiquetas (`list`).
  */
 const storyBlock = z.union([
   emphasizedText,
-  z.object({ highlight: z.string().min(1) }),
   z.object({ list: z.array(z.string().min(1)).min(1) }),
 ]);
 export type StoryBlock = z.infer<typeof storyBlock>;
+
+/** Quantos blocos do texto ficam à mostra; o resto vai para trás do "Leia
+ * mais". Sem ele, o texto aparece inteiro. */
+const storyPreview = z.number().int().positive();
 
 /** Trecho de texto com título próprio, como vem no documento da editora. */
 const storySection = z.object({
   heading: z.string().min(1),
   body: z.array(storyBlock).min(1),
+  preview: storyPreview.optional(),
+  /** Opcional: imagem ou vídeo (mudo, loop) ao lado do texto. Sem ela, o
+   * título fica numa coluna e o texto na outra. */
+  media: z
+    .object({ kind: z.enum(["image", "video"]), src: z.string().min(1), alt: z.string().min(1) })
+    .optional(),
 });
+export type StoryMedia = NonNullable<z.infer<typeof storySection>["media"]>;
 export type StorySection = z.infer<typeof storySection>;
+
+/** Vídeos de um banner (Hero da Home, faixas de campanha) — mudo/loop/autoplay,
+ * sem texto sobreposto. */
+const bannerVideo = z.object({
+  videoSrc: z.string().min(1),
+  /** Opcional: recorte quadrado (1080x1080) do mesmo plano, usado no lugar de
+   * `videoSrc` em telas mobile (abaixo do breakpoint `sm`). Sem ele, o hero
+   * cai no vídeo widescreen também no mobile. */
+  videoSrcMobile: z.string().min(1).optional(),
+  /** Opcional: o mesmo `videoSrc` em HEVC (tag `hvc1`), mais nítido no mesmo
+   * peso. Só é usado onde o navegador decodifica HEVC (`canPlayType`) —
+   * nos demais, e no mobile, fica o `videoSrc` H.264 de sempre. */
+  videoSrcHevc: z.string().min(1).optional(),
+});
+
+/** Faixa de vídeo entre as seções de uma campanha. O `alt` diz o que está
+ * escrito na arte. */
+const campaignVideoBanner = bannerVideo.extend({ alt: z.string().min(1) });
+export type CampaignVideoBanner = z.infer<typeof campaignVideoBanner>;
 
 /** Tonalidades dos universos. Vira classe literal no componente (ver nota abaixo). */
 export const toneSchema = z.enum(["garnet", "navy", "brown", "forest"]);
@@ -440,15 +469,18 @@ export const campaignSchema = z.object({
   /* Os textos do projeto, na ordem em que a página os mostra — cada um com o
    * título e as ênfases do documento da editora. Todos opcionais: a seção sem
    * texto some ou fica só com o que tira do título principal. */
-  /** Chamada que abre a leitura, logo abaixo dos botões da barra de
-   * arrecadação. Sem ela, vale a `description`. */
+  /** O texto de "O Livro", depois da vitrine: o `heading` é a chamada que abre
+   * a leitura. Sem ele, vale a `description`. */
   opening: storySection.optional(),
-  /** Título da premissa na vitrine "Sobre o projeto". A premissa em si é a
+  /** Chamada da premissa na vitrine "Sobre o projeto". A premissa em si é a
    * sinopse do título principal, lida de `lib/data/books`. */
   synopsisHeading: z.string().min(1).optional(),
-  /** Quem são os autores e o que a obra representa para eles, acima das bios
-   * (que vêm de `lib/data/books`). */
+  /** O que a obra representa para os autores. As bios são outro texto, e vêm de
+   * `lib/data/books`. */
   authors: storySection.optional(),
+  /** Faixa de vídeo entre os autores e o resto do texto: um respiro no trecho
+   * mais longo da página. */
+  interlude: campaignVideoBanner.optional(),
   /** De onde vem a obra e que tipo de leitura ela é. */
   world: storySection.optional(),
   /** O que olhar no miolo: abre a fileira de páginas internas. */
@@ -458,8 +490,18 @@ export const campaignSchema = z.object({
    * origem, porque a ficha da brasileira fica na coluna ao lado e dois números
    * de páginas soltos confundiriam quem está comprando. */
   edition: storySection.optional(),
-  /** Fecham a página, na ordem; o último termina nos botões de compra. */
+  /** Os textos que vêm depois das edições, na ordem. */
   closing: z.array(storySection).default([]),
+  /** Opcional: o convite que fecha a página, terminando nos botões de compra. */
+  finale: z
+    .object({
+      heading: z.string().min(1),
+      /** Um parágrafo para cada leitor a quem a obra fala ("Se você é fã…"). */
+      reasons: z.array(z.string().min(1)).min(1),
+      /** A chamada acima dos botões; `\n` quebra a linha. */
+      call: z.string().min(1),
+    })
+    .optional(),
   /** Opcional: amostras do miolo ("Visualização das páginas internas"). Sem
    * elas, a seção cai na galeria do título principal. */
   gallery: z.array(image).optional(),
@@ -478,11 +520,17 @@ export const campaignSchema = z.object({
       name: z.string().min(1),
       kicker: z.string().min(1),
       headline: z.string().min(1),
+      /** Opcional: linha de apoio sob o título, como o subtítulo de um livro. */
+      tagline: z.string().min(1).optional(),
       /** Selo ao lado do preço (ex. o tamanho da tiragem). */
       badge: z.string().min(1),
+      /** Opcional: faixa de vídeo que anuncia a edição. Sem ela, vale a faixa
+       * do título (`videoBannerSrc`). */
+      banner: campaignVideoBanner.optional(),
       body: z.array(storyBlock).min(1),
+      preview: storyPreview.optional(),
       ctaLabel: z.string().min(1).default("Reservar exemplar"),
-      /** Textos que aprofundam a edição, lado a lado abaixo da vitrine dela. */
+      /** Textos que aprofundam a edição, abaixo da vitrine dela. */
       chapters: z.array(storySection).default([]),
       /** Opcional: a escolha entre a edição regular e esta, com as duas capas,
        * os dois preços e os dois botões lado a lado. */
@@ -491,28 +539,12 @@ export const campaignSchema = z.object({
           /** Linha de apoio sob o nome de cada edição. */
           regularNote: z.string().min(1),
           specialNote: z.string().min(1),
-          /** Texto depois dos dois botões. */
-          outro: z.array(storyBlock).default([]),
         })
         .optional(),
     })
     .optional(),
 });
 export type Campaign = z.infer<typeof campaignSchema>;
-
-/** Vídeos de um banner do Hero da Home — mudo/loop/autoplay, sem texto
- * sobreposto. */
-const homeBannerVideo = z.object({
-  videoSrc: z.string().min(1),
-  /** Opcional: recorte quadrado (1080x1080) do mesmo plano, usado no lugar de
-   * `videoSrc` em telas mobile (abaixo do breakpoint `sm`). Sem ele, o hero
-   * cai no vídeo widescreen também no mobile. */
-  videoSrcMobile: z.string().min(1).optional(),
-  /** Opcional: o mesmo `videoSrc` em HEVC (tag `hvc1`), mais nítido no mesmo
-   * peso. Só é usado onde o navegador decodifica HEVC (`canPlayType`) —
-   * nos demais, e no mobile, fica o `videoSrc` H.264 de sempre. */
-  videoSrcHevc: z.string().min(1).optional(),
-});
 
 /**
  * Banner como é cadastrado em `lib/data/home-banners.ts`:
@@ -521,8 +553,8 @@ const homeBannerVideo = z.object({
  * - `link` é uma chamada avulsa (ex. campanha), com destino e rótulo próprios.
  */
 export const homeBannerInputSchema = z.discriminatedUnion("kind", [
-  homeBannerVideo.extend({ kind: z.literal("book"), bookSlug: slug }),
-  homeBannerVideo.extend({
+  bannerVideo.extend({ kind: z.literal("book"), bookSlug: slug }),
+  bannerVideo.extend({
     kind: z.literal("link"),
     href: z.string().min(1),
     /** Rótulo acessível do link no hero ("Ver <label>"). */
@@ -531,4 +563,4 @@ export const homeBannerInputSchema = z.discriminatedUnion("kind", [
 ]);
 
 /** Banner pronto para o Hero: destino e rótulo acessível já resolvidos. */
-export type HomeBanner = z.infer<typeof homeBannerVideo> & { href: string; label: string };
+export type HomeBanner = z.infer<typeof bannerVideo> & { href: string; label: string };

@@ -16,7 +16,7 @@ describe("texto com ênfase", () => {
 
   it("recusa bloco de texto com campo digitado errado", () => {
     expect(
-      campaignSchema.shape.world.safeParse({ heading: "Título", body: [{ higlight: "Frase" }] }).success,
+      campaignSchema.shape.world.safeParse({ heading: "Título", body: [{ lista: ["Item"] }] }).success,
     ).toBe(false);
   });
 });

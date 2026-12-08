@@ -1,33 +1,75 @@
-import type { ReactNode } from "react";
+import Image from "next/image";
 
-import type { StorySection } from "@/lib/data/schemas";
+import { VideoBanner } from "@/components/video-banner";
+import type { StoryMedia, StorySection } from "@/lib/data/schemas";
+import { cn } from "@/lib/utils";
 
 import { StoryBlocks } from "./story-blocks";
+import { StoryHeading } from "./story-heading";
+import { StoryIntro } from "./story-intro";
+
+type MediaSide = "start" | "end";
 
 type CampaignStorySectionProps = {
   section: StorySection;
-  /** O que fecha a seção, abaixo do texto (ex.: os botões de compra). */
-  children?: ReactNode;
+  /** De que lado fica a mídia do trecho, quando ele tem uma. A página alterna
+   * os lados para o olho não descer sempre pela mesma coluna. */
+  mediaSide?: MediaSide;
 };
 
 /**
- * Trecho do texto da campanha numa coluna só: o título no eixo da página e o
- * texto abaixo, na medida de leitura — o mesmo desenho da abertura da galeria.
- * O título é centralizado; os parágrafos não: várias linhas com as duas
- * margens soltas custam caro para ler.
+ * Trecho do texto da campanha, na grade de duas colunas da página de livro: com
+ * mídia (`section.media`), texto de um lado e imagem ou vídeo do outro; sem
+ * mídia, o título de um lado e o texto do outro (`StoryIntro`).
  */
-export function CampaignStorySection({ section, children }: CampaignStorySectionProps) {
+export function CampaignStorySection({ section, mediaSide = "end" }: CampaignStorySectionProps) {
+  const { heading, body, preview, media } = section;
+
   return (
     <section className="border-t border-border">
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mx-auto max-w-3xl">
-          <h2 className="text-balance text-center font-display text-2xl text-foreground sm:text-3xl">
-            {section.heading}
-          </h2>
-          <StoryBlocks blocks={section.body} highlightAlign="center" className="mt-8" />
-          {children}
-        </div>
+        {media ? (
+          <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
+            <div>
+              <StoryHeading>{heading}</StoryHeading>
+              <StoryBlocks blocks={body} label={heading} preview={preview} className="mt-6" />
+            </div>
+            <SectionMedia
+              media={media}
+              className={mediaSide === "start" ? "lg:order-first" : undefined}
+            />
+          </div>
+        ) : (
+          <StoryIntro section={section} />
+        )}
       </div>
     </section>
+  );
+}
+
+/**
+ * A mídia do trecho, sempre no mesmo quadro 4:3. Fica presa no topo enquanto o
+ * texto ao lado está aberto e passa da altura dela — sem isso, abrir o "Leia
+ * mais" empurraria a imagem para o meio da coluna.
+ */
+function SectionMedia({ media, className }: { media: StoryMedia; className?: string }) {
+  return (
+    <div className={cn("lg:sticky lg:top-24 lg:self-start", className)}>
+      {media.kind === "video" ? (
+        <VideoBanner src={media.src} size="inline" label={media.alt} />
+      ) : (
+        // O fio em volta: parte das artes é traço preto sobre branco e, sem
+        // ele, a imagem não teria borda contra a página.
+        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-foreground/10">
+          <Image
+            src={media.src}
+            alt={media.alt}
+            fill
+            sizes="(min-width: 1152px) 544px, (min-width: 1024px) 45vw, 100vw"
+            className="object-cover"
+          />
+        </div>
+      )}
+    </div>
   );
 }

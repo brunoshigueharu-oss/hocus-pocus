@@ -8,7 +8,6 @@ import { CampaignCountdown } from "./campaign-countdown";
 import { CampaignOffers } from "./campaign-offers";
 import { CampaignPreOrder } from "./campaign-pre-order";
 import { CampaignProgressBar } from "./campaign-progress-bar";
-import { StoryBlocks } from "./story-blocks";
 
 /**
  * Barra de arrecadação + CTA (node 211:1411 do Figma, diagramação revisada
@@ -22,7 +21,9 @@ import { StoryBlocks } from "./story-blocks";
  * Tudo — valor arrecadado, barra, meta/prazo e CTA — vive numa coluna
  * centralizada e mais estreita (`max-w-3xl`) que o container da seção, e
  * cada linha ocupa a largura cheia dessa coluna (`w-full`) para não ficar
- * desalinhada com o botão abaixo. A barra é fina (estilo Apple, não o bloco
+ * desalinhada com o botão abaixo. O valor arrecadado tem o corpo do preço do
+ * combo, o maior número das páginas de livro: acima disso ele disputava com o
+ * H1 e era a maior letra do site. A barra é fina (estilo Apple, não o bloco
  * grosso da v1), mas com um pouco mais de altura que a primeira revisão —
  * fina demais sumia visualmente. A porcentagem vem depois dela, não ao
  * lado — colocar os dois na mesma linha forçava a barra a encolher para
@@ -40,13 +41,6 @@ import { StoryBlocks } from "./story-blocks";
  * Sem `funding`, o lado esquerdo da linha mostra o intervalo de datas.
  *
  * Os CTAs são as pílulas largas do site, uma por edição (`CampaignOffers`).
- *
- * Fecha a seção a chamada de abertura da campanha (`opening`): é o convite do
- * projeto, e lido logo abaixo dos botões funciona como argumento da reserva,
- * não como introdução de uma seção que vem depois. O corpo é alinhado à
- * esquerda — texto corrido de várias linhas centralizado fica ruim de ler; a
- * largura acompanha a dos botões para o bloco não parecer solto. A frase de
- * abertura é um `<p>`, não um heading: ela vem antes do H1 (na vitrine).
  */
 export function CampaignProgress({
   campaign,
@@ -63,10 +57,7 @@ export function CampaignProgress({
   const hasSchedule = !isPreOrder || campaign.endsAt !== null;
 
   return (
-    <section
-      aria-label="Situação da campanha"
-      className="border-b border-border bg-card"
-    >
+    <section aria-label="Situação da campanha" className="bg-card">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
         <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-8 text-center">
           {isPreOrderOpen ? <CampaignPreOrder progress={progress} /> : null}
@@ -74,10 +65,10 @@ export function CampaignProgress({
           {progress && !isPreOrder ? (
             <>
               <div>
-                <p className="font-display text-4xl font-bold leading-none text-foreground tabular-nums sm:text-5xl lg:text-[56px]">
+                <p className="font-display text-3xl font-bold leading-none text-foreground tabular-nums sm:text-4xl">
                   {formatPrice(progress.raised)}
                 </p>
-                <p className="mt-2 text-base text-foreground/60">
+                <p className="mt-2 text-sm text-foreground/60">
                   {progress.backers === undefined ? (
                     "arrecadados até agora"
                   ) : (
@@ -122,19 +113,6 @@ export function CampaignProgress({
           ) : null}
 
           <CampaignOffers offers={offers} isClosed={isClosed} />
-
-          {campaign.opening ? (
-            <div className="w-full pt-8">
-              <p className="text-balance font-display text-2xl text-foreground sm:text-3xl">
-                {campaign.opening.heading}
-              </p>
-              <StoryBlocks blocks={campaign.opening.body} className="mt-8 text-left" />
-            </div>
-          ) : (
-            <p className="w-full text-left font-serif leading-relaxed text-foreground/70">
-              {campaign.description}
-            </p>
-          )}
         </div>
       </div>
     </section>

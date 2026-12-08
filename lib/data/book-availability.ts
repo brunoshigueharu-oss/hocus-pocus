@@ -20,6 +20,13 @@ export function getPurchaseLabel(status: BookStatus): string {
  * do livro para cada unidade dele — ver `resolveCartLines`. */
 export type UnavailableReason = "esgotado" | "sem-produto-wix" | "sem-livro";
 
+/** O que aparece no lugar do botão de compra de um item indisponível. */
+export const UNAVAILABLE_LABEL: Record<UnavailableReason, string> = {
+  esgotado: "Tiragem esgotada",
+  "sem-produto-wix": "Em breve",
+  "sem-livro": "Indisponível",
+};
+
 export type CartAvailability =
   | { available: true; wixProductId: string }
   | { available: false; unavailableReason: UnavailableReason };
@@ -40,3 +47,4 @@ export function resolveCartAvailability(
   if (!wixProductId) return { available: false, unavailableReason: "sem-produto-wix" };
   return { available: true, wixProductId };
 }
+

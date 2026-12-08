@@ -7,6 +7,8 @@ import { formatPrice } from "@/lib/format-price";
 import type { CampaignDetail } from "../_data-access/get-campaign";
 import { CampaignCta } from "./campaign-cta";
 import { CampaignEditionChoice } from "./campaign-edition-choice";
+import { CampaignStorySection } from "./campaign-story-section";
+import { CampaignVideoDivider } from "./campaign-video-divider";
 import { StoryBlocks } from "./story-blocks";
 
 /**
@@ -20,14 +22,9 @@ import { StoryBlocks } from "./story-blocks";
  * mesmo exemplar com outra capa, então mudar o layout aqui só sugeriria um
  * produto de outra natureza. O que separa as duas é o kicker e a posição.
  *
- * Antes do bloco vem a faixa de vídeo da edição (`book.videoBannerSrc`), na
- * mesma altura da faixa de abertura da campanha (`size="hero"` do
- * `VideoBanner`) — é a arte da variante noturna anunciando a seção, com o
- * mesmo peso visual do hero que abre a página. Some junto com o resto quando
- * o título não tem o asset.
- *
- * Depois da vitrine, os textos que aprofundam a edição (`chapters`) lado a
- * lado e, fechando, a escolha entre as duas capas.
+ * Antes do bloco vem a faixa de vídeo que anuncia a edição. Depois da vitrine,
+ * os textos que a aprofundam (`chapters`), com a mídia trocando de lado, e,
+ * fechando, a escolha entre as duas capas.
  */
 export function CampaignSpecialEdition({
   specialEdition,
@@ -42,17 +39,21 @@ export function CampaignSpecialEdition({
     return null;
   }
 
-  const { book, chapters, choice } = specialEdition;
+  const { book, banner, chapters, choice } = specialEdition;
 
   return (
     <>
-      {book.videoBannerSrc ? (
+      {banner ? (
+        <CampaignVideoDivider banner={banner} />
+      ) : book.videoBannerSrc ? (
         <VideoBanner src={book.videoBannerSrc} size="hero" />
       ) : null}
 
       <section className="border-t border-border">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <BookShowcase book={book} className="lg:gap-16">
+          {/* `items-start`: centralizada, a capa desceria junto quando o
+              "Leia mais" abre. */}
+          <BookShowcase book={book} className="lg:items-start">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">
                 {specialEdition.kicker}
@@ -60,9 +61,19 @@ export function CampaignSpecialEdition({
               <h2 className="mt-4 text-balance font-display text-2xl text-foreground sm:text-3xl">
                 {specialEdition.headline}
               </h2>
-              <StoryBlocks blocks={specialEdition.body} className="mt-6" />
+              {specialEdition.tagline ? (
+                <p className="mt-2 max-w-xl font-serif text-lg text-foreground/60">
+                  {specialEdition.tagline}
+                </p>
+              ) : null}
+              <StoryBlocks
+                blocks={specialEdition.body}
+                label={specialEdition.headline}
+                preview={specialEdition.preview}
+                className="mt-4 max-w-xl text-foreground/70"
+              />
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
+              <div className="mt-6 flex flex-wrap items-center gap-4">
                 <span className="font-mono text-2xl font-bold text-foreground tabular-nums">
                   {formatPrice(book.price.amount)}
                 </span>
@@ -75,21 +86,17 @@ export function CampaignSpecialEdition({
               </div>
             </div>
           </BookShowcase>
-
-          {chapters.length > 0 ? (
-            <div className="mt-20 grid gap-16 lg:grid-cols-2">
-              {chapters.map((chapter) => (
-                <div key={chapter.heading}>
-                  <h3 className="text-balance font-display text-xl text-foreground sm:text-2xl">
-                    {chapter.heading}
-                  </h3>
-                  <StoryBlocks blocks={chapter.body} className="mt-6" />
-                </div>
-              ))}
-            </div>
-          ) : null}
         </div>
       </section>
+
+      {/* A vitrine acima tem a capa à esquerda; daqui a mídia alterna. */}
+      {chapters.map((chapter, index) => (
+        <CampaignStorySection
+          key={chapter.heading}
+          section={chapter}
+          mediaSide={index % 2 === 0 ? "end" : "start"}
+        />
+      ))}
 
       {choice ? (
         <CampaignEditionChoice choice={choice} offers={offers} isClosed={isClosed} />

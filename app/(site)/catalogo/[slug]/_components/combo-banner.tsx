@@ -2,9 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { Star, Truck } from "lucide-react";
 
-import { AddToCartButton } from "@/components/add-to-cart-button";
 import { CoverFrame } from "@/components/book-cover/cover-frame";
 import { StillCoverVideo } from "@/components/book-cover/still-cover-video";
+import { PurchaseAction } from "@/components/purchase-action";
+import { resolveCartAvailability } from "@/lib/data/book-availability";
 import type { Book, Combo } from "@/lib/data/schemas";
 import { formatPrice } from "@/lib/format-price";
 
@@ -129,12 +130,11 @@ function ComboOffer({ combo, books }: Pick<ComboBannerProps, "combo" | "books">)
           ) : null}
         </div>
 
-        <AddToCartButton
+        <PurchaseAction
           type="combo"
           slug={combo.slug}
           label={combo.ctaLabel}
-          addedLabel="Adicionado!"
-          variant="brand"
+          availability={resolveCartAvailability(combo.wixProductId)}
           isFullWidth
         />
       </div>
