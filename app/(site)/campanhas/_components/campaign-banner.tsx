@@ -4,6 +4,7 @@ import { BreadcrumbTrail } from "@/components/breadcrumb-trail";
 import type { Campaign } from "@/lib/data/schemas";
 import { TONE_BACKGROUND_SOFT } from "@/lib/tone";
 import { cn } from "@/lib/utils";
+import { CampaignBannerVideo } from "./campaign-banner-video";
 
 /**
  * Faixa de abertura da campanha (node 211:1366 do Figma).
@@ -47,14 +48,11 @@ export function CampaignBanner({ campaign }: { campaign: Campaign }) {
       >
         {banner?.kind === "video" ? (
           <>
-            <video
-              aria-hidden="true"
-              className="absolute inset-0 size-full object-cover"
+            <CampaignBannerVideo
               src={banner.src}
-              autoPlay
-              loop
-              muted
-              playsInline
+              srcMobile={banner.srcMobile}
+              srcHevc={banner.srcHevc}
+              poster={banner.poster}
             />
             <span className="sr-only">{banner.alt}</span>
           </>

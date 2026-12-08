@@ -39,7 +39,12 @@ const RAW_CAMPAIGN = {
   bookSlug: "yanayag",
   banner: {
     kind: "video",
-    src: "/videos/faixas/yanayag-v2.mp4",
+    // v3: o mesmo vídeo da v2 (18 MB), recomprimido — 5,9 MB no computador,
+    // 5,2 MB em HEVC e 3 MB no celular, com o primeiro quadro como capa.
+    src: "/videos/faixas/yanayag-v3.mp4",
+    srcHevc: "/videos/faixas/yanayag-v3.hevc.mp4",
+    srcMobile: "/videos/faixas/yanayag-v3-mobile.mp4",
+    poster: "/videos/faixas/yanayag-v3-poster.jpg",
     alt: "Faixa animada do universo de Yanayag",
   },
   // Meta de vendas informada pela editora em 2026-11-29. `raised` é o que já foi

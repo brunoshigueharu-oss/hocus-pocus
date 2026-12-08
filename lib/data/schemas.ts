@@ -448,6 +448,12 @@ export const campaignSchema = z.object({
       kind: z.enum(["image", "video"]),
       src: z.string().min(1),
       alt: z.string().min(1),
+      /** Só para vídeo, todos opcionais: versão menor para telas abaixo de
+       * `sm`, o mesmo vídeo em HEVC (onde o navegador decodifica) e o
+       * primeiro quadro em JPG, que aparece enquanto o vídeo carrega. */
+      srcMobile: z.string().min(1).optional(),
+      srcHevc: z.string().min(1).optional(),
+      poster: z.string().min(1).optional(),
     })
     .optional(),
   /**

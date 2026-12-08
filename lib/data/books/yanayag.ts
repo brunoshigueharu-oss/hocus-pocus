@@ -57,7 +57,7 @@ export const yanayag = {
       phase: 0.5,
     },
   },
-  videoBannerSrc: "/videos/faixas/yanayag-v2.mp4",
+  videoBannerSrc: "/videos/faixas/yanayag-v3.mp4",
   videoBannerNightSrc: "/videos/faixas/yanayag-noite-v2.mp4",
   gallery: [
     { src: "/images/galeria/yanayag/01.jpg", alt: "Página de abertura do Capítulo 2 de Yanayag" },
