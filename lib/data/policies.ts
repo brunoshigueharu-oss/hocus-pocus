@@ -19,9 +19,6 @@ export const ARE_POLICIES_APPROVED: boolean = true;
  * mostra a lacuna no rascunho. */
 export const POLICY_FACTS = {
   legalName: COMPANY.legalName,
-  cnpj: COMPANY.cnpj,
-  address: COMPANY.address,
-  phone: COMPANY.phone,
   email: PRIMARY_CONTACT_EMAIL,
   /** Ex. "em até 5 dias úteis". */
   dispatchTime: "em até 5 dias úteis",
@@ -40,9 +37,6 @@ export type PolicyFact = keyof typeof POLICY_FACTS;
 /** Como cada lacuna aparece no rascunho. */
 export const POLICY_FACT_LABELS: Record<PolicyFact, string> = {
   legalName: "razão social",
-  cnpj: "CNPJ",
-  address: "endereço",
-  phone: "telefone",
   email: "e-mail",
   dispatchTime: "prazo de postagem",
   preOrderDate: "previsão de envio",
@@ -120,15 +114,6 @@ export const POLICIES: readonly Policy[] = policySchema.array().parse([
       "**No seu navegador:** guardamos só o necessário para manter você conectado e lembrar do carrinho. A página de pagamento da Wix tem os cookies dela. No cadastro, a caixa “Não sou um robô” usa o reCAPTCHA, com os cookies e a política de privacidade do Google.",
       "**Por quanto tempo:** enquanto a sua conta existir e, depois, pelo prazo que a lei exige para documentos fiscais.",
       "**Os seus direitos:** você pode pedir acesso, correção, cópia ou exclusão dos seus dados. Fale com {{privacyContact}} em {{email}}.",
-    ],
-  },
-  {
-    id: "quem-somos",
-    title: "Quem somos",
-    body: [
-      "{{legalName}}, CNPJ {{cnpj}}.",
-      "{{address}}.",
-      "Telefone {{phone}}. E-mail {{email}}.",
     ],
   },
 ]);

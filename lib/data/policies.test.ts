@@ -23,7 +23,6 @@ describe("POLICIES", () => {
       "trocas",
       "pagamento",
       "privacidade",
-      "quem-somos",
     ]);
   });
 
