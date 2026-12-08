@@ -13,14 +13,16 @@ const contactChannelSchema = z.object({
 /** Canal pronto para aparecer no site: com endereço. */
 export type ContactChannel = z.infer<typeof contactChannelSchema> & { email: string };
 
-const EDITORA_EMAIL = "hocusp1r1studio@gmail.com";
+const EDITORA_EMAIL = "hocuspocuseditora@gmail.com";
 
 /**
  * Canais diretos da editora, na ordem da página de Contato. Único lugar onde
  * os endereços aparecem: rodapé, página de Contato e os avisos do formulário
  * leem daqui — trocar de domínio é mexer só neste arquivo.
  *
- * Um endereço só para todos os canais, informado pela editora em 2026-12-01.
+ * Um endereço só para todos os canais. Trocado em 2026-12-08, a pedido do
+ * usuário, de hocusp1r1studio@gmail.com (o login da conta Wix) para o
+ * e-mail de contato da editora.
  */
 const ALL_CHANNELS = contactChannelSchema.array().parse([
   {
