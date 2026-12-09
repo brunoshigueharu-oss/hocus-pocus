@@ -20,6 +20,11 @@ export const WIX_CURRENT_MEMBER_PATH = "/members/v1/members/my";
 // limite, uma Wix travada prenderia a requisição do visitante junto.
 export const WIX_SERVER_TIMEOUT_MS = 10_000;
 
+// Quanto o navegador espera uma resposta da Wix. Mais folgado que o do
+// servidor (rede de celular, e criar o checkout demora), mas com fim: uma
+// conexão pendurada deixaria a tela em "Carregando…" até recarregar.
+export const WIX_BROWSER_TIMEOUT_MS = 30_000;
+
 // Chave pública do reCAPTCHA visível ("Não sou um robô") que a Wix mantém para
 // os sites headless. Não é segredo, e tem que ser a da Wix: ela recusa token
 // emitido com outra chave. Ver

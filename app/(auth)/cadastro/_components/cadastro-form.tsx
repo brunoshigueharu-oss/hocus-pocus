@@ -37,6 +37,7 @@ export function CadastroForm() {
       captchaRejected: "A verificação contra robôs não valeu. Marque a caixa de novo e tente outra vez.",
       loginInterrupted:
         "Sua conta foi criada, mas o navegador não deixou concluir a entrada. Libere os dados do site e entre pelo login.",
+      handoffFailed: "Sua conta foi criada, mas não foi possível concluir a entrada agora. Entre pelo login.",
     },
     fallbackError: "Não foi possível criar sua conta. Tente novamente.",
   });

@@ -3,6 +3,7 @@ import {
   clearSession,
   getMemberAccessToken,
   isMember,
+  isTransientWixFailure,
   onSessionChangedElsewhere,
   requestRedirectUrl,
   setSessionTokens,
@@ -103,6 +104,49 @@ describe("lib/wix/client", () => {
     }));
 
     await expect(requestWithToken()).rejects.toThrow("Failed to fetch");
+    expect(isMember()).toBe(true);
+  });
+
+  it("wixApiRequest() mantém o membro logado quando a Wix não responde no prazo", async () => {
+    expireMemberSession();
+    const timeout = new DOMException("The operation timed out.", "TimeoutError");
+    stubTokenEndpoint(vi.fn(async () => {
+      throw timeout;
+    }));
+
+    await expect(requestWithToken()).rejects.toBe(timeout);
+    expect(isTransientWixFailure(timeout)).toBe(true);
+    expect(isMember()).toBe(true);
+  });
+
+  it("todo pedido à Wix sai com prazo", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      void init;
+      return tokenResponse("visitor-access-token");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await requestWithToken();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetchMock.mock.calls) expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("não rebaixa a sessão quando outra aba já renovou o token recusado", async () => {
+    expireMemberSession();
+    const renewedElsewhere = {
+      accessToken: "from-other-tab",
+      refreshToken: "rotated-refresh",
+      expiresAt: Date.now() + 3_600_000,
+      role: "member",
+    };
+    stubTokenEndpoint(vi.fn(async () => {
+      // A outra aba ganhou a corrida: girou o refresh token e guardou o novo.
+      localStorage.setItem(`wix-visitor-token-${WIX_CLIENT_ID}`, JSON.stringify(renewedElsewhere));
+      return new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 });
+    }));
+
+    await expect(requestWithToken()).resolves.toBe("from-other-tab");
     expect(isMember()).toBe(true);
   });
 

@@ -88,4 +88,9 @@ export const COMBOS: readonly Combo[] = comboSchema
   .refine((combos) => combos.every(isOriginalPriceAbovePrice), {
     message: 'Preço "de" (originalPrice) de combo tem que ficar acima do preço (price)',
   })
+  // O slug é a identidade do combo no carrinho e nas listas: repetido, um
+  // sobrescreveria o outro em silêncio.
+  .refine((combos) => new Set(combos.map((combo) => combo.slug)).size === combos.length, {
+    message: "Slug de combo duplicado em lib/data/combos",
+  })
   .parse(RAW_COMBOS);

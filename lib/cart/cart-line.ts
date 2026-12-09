@@ -58,19 +58,39 @@ export function addToCartLines(
   slug: string,
   quantity: number,
 ): CartLine[] {
-  if (lines.some((line) => isSameLine(line, type, slug))) {
-    return lines.map((line) =>
-      isSameLine(line, type, slug)
-        ? { ...line, quantity: Math.min(line.quantity + quantity, MAX_LINE_QUANTITY) }
-        : line,
-    );
+  const isNewUpsellMissingItsBook =
+    type === "upsell" &&
+    !lines.some((line) => isSameLine(line, "upsell", slug)) &&
+    !lines.some((line) => isSameLine(line, "book", slug));
+  return restoreToCartLines(
+    isNewUpsellMissingItsBook ? [...lines, { type: "book", slug, quantity }] : lines,
+    type,
+    slug,
+    quantity,
+  );
+}
+
+/**
+ * As linhas depois de devolver `quantity` de um item que saiu do carrinho
+ * ("desfazer"): soma na linha que já existe, até `MAX_LINE_QUANTITY`, ou numa
+ * nova — e só. Diferente de `addToCartLines`, o extra não traz o livro junto:
+ * quem removeu os dois tem um "desfazer" para cada, e trazer o livro aqui o
+ * deixaria em dobro quando a remoção dele também fosse desfeita.
+ */
+export function restoreToCartLines(
+  lines: readonly CartLine[],
+  type: CartItemType,
+  slug: string,
+  quantity: number,
+): CartLine[] {
+  if (!lines.some((line) => isSameLine(line, type, slug))) {
+    return [...lines, { type, slug, quantity }];
   }
-  const isMissingItsBook = type === "upsell" && !lines.some((line) => isSameLine(line, "book", slug));
-  return [
-    ...lines,
-    ...(isMissingItsBook ? [{ type: "book" as const, slug, quantity }] : []),
-    { type, slug, quantity },
-  ];
+  return lines.map((line) =>
+    isSameLine(line, type, slug)
+      ? { ...line, quantity: Math.min(line.quantity + quantity, MAX_LINE_QUANTITY) }
+      : line,
+  );
 }
 
 /**

@@ -3,6 +3,7 @@ import { Nunito_Sans, Poppins } from "next/font/google";
 
 import { buildCartCatalog } from "@/lib/cart/cart-catalog";
 import { CartProvider } from "@/lib/cart/cart-context";
+import { SITE_URL } from "@/lib/site-url";
 import { MemberProvider } from "@/lib/wix/member-context";
 import "./globals.css";
 
@@ -18,11 +19,14 @@ const nunitoSans = Nunito_Sans({
 });
 
 export const metadata: Metadata = {
+  // Base das URLs absolutas do `<head>` (canonical, imagem de compartilhamento).
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Hocus Pocus",
     template: "%s · Hocus Pocus",
   },
   description: "Editora de ficção sombria ilustrada.",
+  openGraph: { siteName: "Hocus Pocus", locale: "pt_BR", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

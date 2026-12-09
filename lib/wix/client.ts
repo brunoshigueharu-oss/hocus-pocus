@@ -1,10 +1,13 @@
 // lib/wix/client.ts
-// Transporte REST client-only pro Wix headless — porta de
+// Transporte REST pro Wix headless — porta de
 // wix-vibe-headless/references/shared/app/rest/wix-client.js. Plain fetch,
-// sem SDK. Guarda `typeof window` pra nunca rodar em Server Component.
+// sem SDK. A sessão (token guardado, `wixApiRequest` e o que depende dele) é
+// só do navegador: no servidor o token ficaria na memória do módulo, dividido
+// entre os pedidos de todo mundo. O servidor usa daqui só o que não toca
+// nela: `mintToken`, `WixApiError` e `isTransientWixFailure`.
 import { z } from "zod";
 
-import { WIX_API_BASE, WIX_CLIENT_ID } from "./config";
+import { WIX_API_BASE, WIX_BROWSER_TIMEOUT_MS, WIX_CLIENT_ID } from "./config";
 
 const OAUTH_TOKEN_URL = `${WIX_API_BASE}/oauth2/token`;
 const REDIRECT_SESSION_PATH = "/_api/redirects-api/v1/redirect-session";
@@ -40,6 +43,12 @@ function loadToken(): StoredToken | null {
   return tokenCache;
 }
 
+/** O token como está guardado agora, sem a cópia em memória desta aba. */
+function reloadToken(): StoredToken | null {
+  tokenCache = null;
+  return loadToken();
+}
+
 function saveToken(t: StoredToken) {
   tokenCache = t;
   if (typeof window === "undefined") return;
@@ -72,12 +81,19 @@ type MintBody =
     };
 
 /** Emite tokens no endpoint OAuth da Wix. Resposta não-2xx lança
- * `WixApiError`; uma 2xx que não seja um token lança erro de validação. */
-export async function mintToken(body: MintBody): Promise<MintedToken> {
+ * `WixApiError`; uma 2xx que não seja um token lança erro de validação.
+ * Sem `signal` vale o prazo do navegador; o servidor passa o dele (ver
+ * `WIX_SERVER_TIMEOUT_MS`). Sem prazo, uma conexão pendurada prenderia a
+ * renovação do token — e, com ela, toda chamada seguinte (`pendingToken`). */
+export async function mintToken(
+  body: MintBody,
+  signal: AbortSignal = AbortSignal.timeout(WIX_BROWSER_TIMEOUT_MS),
+): Promise<MintedToken> {
   const res = await fetch(OAUTH_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    signal,
   });
   if (!res.ok) throw await WixApiError.fromResponse(res);
   const data = tokenResponseSchema.parse(await res.json());
@@ -130,12 +146,14 @@ export function isMember(): boolean {
 
 /**
  * Falha que não diz nada sobre o pedido em si: sem resposta (rede fora — o
- * `fetch` lança `TypeError`), limite de requisições ou instabilidade da Wix.
+ * `fetch` lança `TypeError` — ou prazo esgotado, um `DOMException`
+ * `TimeoutError`), limite de requisições ou instabilidade da Wix.
  * Tentar de novo mais tarde pode dar certo; qualquer outra recusa é a
  * resposta da Wix ao pedido.
  */
 export function isTransientWixFailure(error: unknown): boolean {
   if (error instanceof TypeError) return true;
+  if (error instanceof DOMException && error.name === "TimeoutError") return true;
   return (
     error instanceof WixApiError &&
     (error.status === HTTP_TOO_MANY_REQUESTS || error.status >= HTTP_SERVER_ERROR)
@@ -144,6 +162,10 @@ export function isTransientWixFailure(error: unknown): boolean {
 
 /** Margem antes do vencimento em que o token já é tratado como vencido. */
 const TOKEN_EXPIRY_MARGIN_MS = 60_000;
+
+function isFresh(token: StoredToken): boolean {
+  return token.expiresAt > Date.now() + TOKEN_EXPIRY_MARGIN_MS;
+}
 
 let pendingToken: Promise<string> | null = null;
 
@@ -157,9 +179,7 @@ let pendingToken: Promise<string> | null = null;
  */
 function getAccessToken(): Promise<string> {
   const cached = loadToken();
-  if (cached && cached.expiresAt > Date.now() + TOKEN_EXPIRY_MARGIN_MS) {
-    return Promise.resolve(cached.accessToken);
-  }
+  if (cached && isFresh(cached)) return Promise.resolve(cached.accessToken);
   pendingToken ??= renewToken(cached).finally(() => {
     pendingToken = null;
   });
@@ -183,6 +203,14 @@ async function renewToken(cached: StoredToken | null): Promise<string> {
       // token — significa que esta sessão não tem mais como ser renovada, e o
       // cliente recomeça como visitante.
       if (isTransientWixFailure(e)) throw e;
+      // A não ser que outra aba já tenha renovado: se a Wix gira o refresh
+      // token, quem perde a corrida é recusado com um token que só ficou
+      // velho. Vale o que a outra aba guardou, em vez de gravar um visitante
+      // por cima da sessão dela.
+      const stored = reloadToken();
+      if (stored && stored.refreshToken !== cached.refreshToken) {
+        return isFresh(stored) ? stored.accessToken : renewToken(stored);
+      }
     }
   }
   const fresh = await mintToken({ clientId: WIX_CLIENT_ID, grantType: "anonymous" });
@@ -234,7 +262,8 @@ type RequestOptions = {
 /**
  * Chama a API REST da Wix com o token do cliente atual. `path` é sempre um
  * caminho da API (`/ecom/v1/...`): o token nunca sai para outro host. Toda
- * resposta não-2xx lança `WixApiError`. O corpo volta como `unknown`
+ * resposta não-2xx lança `WixApiError`, e sem resposta em
+ * `WIX_BROWSER_TIMEOUT_MS` o `fetch` desiste e lança. O corpo volta como `unknown`
  * (`undefined` num 204): quem chama valida o recorte que usa com um schema Zod.
  */
 export async function wixApiRequest(path: string, options: RequestOptions = {}): Promise<unknown> {
@@ -254,6 +283,7 @@ export async function wixApiRequest(path: string, options: RequestOptions = {}):
       Authorization: token, // Wix espera o token cru, sem prefixo "Bearer"
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(WIX_BROWSER_TIMEOUT_MS),
   });
 
   if (!res.ok) throw await WixApiError.fromResponse(res);

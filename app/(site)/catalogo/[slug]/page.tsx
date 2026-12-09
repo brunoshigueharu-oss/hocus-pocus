@@ -92,9 +92,27 @@ export async function generateMetadata(
     return { title: "Livro não encontrado" };
   }
 
+  const { book } = detail;
+  const description = book.synopsis && stripEmphasis(book.synopsis).slice(0, 155);
+  // A arte que aparece ao compartilhar o link (WhatsApp, redes): a da
+  // prateleira da Home, senão a primeira foto da galeria.
+  const shareImage = book.featuredCardImage ?? book.gallery?.[0];
+
   return {
-    title: detail.book.title,
-    description: detail.book.synopsis && stripEmphasis(detail.book.synopsis).slice(0, 155),
+    title: book.title,
+    description,
+    alternates: { canonical: `/catalogo/${book.slug}` },
+    // Declarar `openGraph` aqui substitui o do layout raiz: os campos do site
+    // vêm repetidos.
+    openGraph: {
+      title: book.title,
+      description,
+      url: `/catalogo/${book.slug}`,
+      siteName: "Hocus Pocus",
+      locale: "pt_BR",
+      type: "website",
+      images: shareImage ? [{ url: shareImage.src, alt: shareImage.alt }] : undefined,
+    },
   };
 }
 

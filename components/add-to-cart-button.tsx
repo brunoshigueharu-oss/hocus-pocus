@@ -40,7 +40,7 @@ export function AddToCartButton({
   secondaryAction,
 }: AddToCartButtonProps) {
   const { addItem, resolvedLines } = useCart();
-  const [justAdded, setJustAdded] = useState(false);
+  const [hasJustAdded, setHasJustAdded] = useState(false);
 
   const [hasAdded, setHasAdded] = useState(false);
   const [hasSaveFailed, setHasSaveFailed] = useState(false);
@@ -57,11 +57,11 @@ export function AddToCartButton({
     // Nunca confirmar o que não entrou no carrinho.
     const isSaved = addItem(type, slug, 1);
     setHasSaveFailed(!isSaved);
-    setJustAdded(isSaved);
+    setHasJustAdded(isSaved);
     if (resetTimer.current) clearTimeout(resetTimer.current);
     if (!isSaved) return;
     setHasAdded(true);
-    resetTimer.current = setTimeout(() => setJustAdded(false), ADDED_LABEL_MS);
+    resetTimer.current = setTimeout(() => setHasJustAdded(false), ADDED_LABEL_MS);
   }
 
   return (
@@ -83,10 +83,10 @@ export function AddToCartButton({
           )}
         >
           <span className="grid">
-            <span className={cn("col-start-1 row-start-1", justAdded && "invisible")} aria-hidden={justAdded}>
+            <span className={cn("col-start-1 row-start-1", hasJustAdded && "invisible")} aria-hidden={hasJustAdded}>
               {label}
             </span>
-            <span className={cn("col-start-1 row-start-1 inline-flex items-center justify-center gap-2", !justAdded && "invisible")} aria-hidden={!justAdded}>
+            <span className={cn("col-start-1 row-start-1 inline-flex items-center justify-center gap-2", !hasJustAdded && "invisible")} aria-hidden={!hasJustAdded}>
               <Check className="size-4" aria-hidden="true" />
               {addedLabel}
             </span>

@@ -38,6 +38,8 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
   const dragOrigin = useRef({ x: 0, scrollLeft: 0 });
   const dragDistance = useRef(0);
   const isDragging = useRef(false);
+  /** Encerra o arrasto em curso (tira os ouvintes da janela), se houver um. */
+  const endDrag = useRef<(() => void) | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
@@ -80,6 +82,9 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
     return () => track.removeEventListener("scroll", updateActiveIndex);
   }, [updateActiveIndex]);
 
+  // Sair da página no meio de um arrasto não deixa ouvintes na janela.
+  useEffect(() => () => endDrag.current?.(), []);
+
   // Arrasto só para mouse — toque já ganha scroll nativo com inércia, e
   // simular o drag também para touch tiraria essa inércia. Importante: NÃO
   // usar `setPointerCapture` aqui — capturar o ponteiro no <ul> redireciona
@@ -98,11 +103,15 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
     const track = trackRef.current;
     if (!track) return;
 
+    // Um arrasto que ficou sem `pointerup` não deixa ouvintes em dobro.
+    // Antes de marcar o novo: encerrar o antigo desmarca `isDragging`.
+    endDrag.current?.();
     isDragging.current = true;
     dragOrigin.current = { x: event.clientX, scrollLeft: track.scrollLeft };
 
     window.addEventListener("pointermove", handleWindowPointerMove);
     window.addEventListener("pointerup", handleWindowPointerUp);
+    endDrag.current = handleWindowPointerUp;
   }
 
   function handleWindowPointerMove(event: globalThis.PointerEvent) {
@@ -122,6 +131,7 @@ export function BookGallery({ images, bookTitle }: BookGalleryProps) {
 
   function handleWindowPointerUp() {
     isDragging.current = false;
+    endDrag.current = null;
     window.removeEventListener("pointermove", handleWindowPointerMove);
     window.removeEventListener("pointerup", handleWindowPointerUp);
   }

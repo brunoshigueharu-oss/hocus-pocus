@@ -7,5 +7,10 @@ build
 !.env.example
 *.md
 .playwright-mcp
-.claude/dev-server.log
+.claude
+.agents
+docs
+plans
+scripts
+*.tsbuildinfo
 Hocus Pocus Arquivos

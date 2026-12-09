@@ -9,6 +9,7 @@ import {
   isSameLine,
   parseCartLines,
   resolveCartLines,
+  restoreToCartLines,
   type CartCatalog,
   type CartItemType,
   type CartLine,
@@ -25,6 +26,9 @@ type CartContextValue = {
   /** `false` quando o navegador não deixou gravar (dados do site bloqueados
    * ou sem espaço): o item não entrou no carrinho. */
   addItem: (type: CartItemType, slug: string, quantity?: number) => boolean;
+  /** Devolve ao carrinho um item removido ("desfazer"), sem trazer mais nada
+   * junto. `false` quando o navegador não deixou gravar. */
+  restoreItem: (type: CartItemType, slug: string, quantity: number) => boolean;
   removeItem: (type: CartItemType, slug: string) => void;
   setQuantity: (type: CartItemType, slug: string, quantity: number) => void;
 };
@@ -97,6 +101,11 @@ export function removePurchasedLines(purchased: readonly CartLine[]) {
 /** Soma `quantity` ao item — as regras estão em `addToCartLines`. */
 function addItem(type: CartItemType, slug: string, quantity = 1): boolean {
   return writeLines(addToCartLines(readLines(), type, slug, quantity));
+}
+
+/** Devolve um item removido — as regras estão em `restoreToCartLines`. */
+function restoreItem(type: CartItemType, slug: string, quantity: number): boolean {
+  return writeLines(restoreToCartLines(readLines(), type, slug, quantity));
 }
 
 function removeItem(type: CartItemType, slug: string) {
@@ -174,6 +183,7 @@ export function CartProvider({
       ),
       hasUnavailableLine: resolvedLines.some((line) => !line.available),
       addItem,
+      restoreItem,
       removeItem,
       setQuantity,
     };

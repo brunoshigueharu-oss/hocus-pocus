@@ -41,7 +41,7 @@ export function useUndoableRemoval(): {
   undoRemoval: (line: RemovedLine) => void;
   undoRegionRef: RefObject<HTMLDivElement | null>;
 } {
-  const { addItem, removeItem } = useCart();
+  const { restoreItem, removeItem } = useCart();
   const [removed, setRemoved] = useState<RemovedLine[]>([]);
   const nextRemovalId = useRef(0);
   /** Remoções em andamento, por linha — o segundo clique na mesma linha é ignorado. */
@@ -85,8 +85,8 @@ export function useUndoableRemoval(): {
   function undoRemoval(line: RemovedLine) {
     if (restored.current.has(line.removalId)) return;
     restored.current.add(line.removalId);
-    // `addItem` soma por tipo + slug, inclusive com item adicionado em outra aba.
-    if (!addItem(line.type, line.slug, line.quantity)) {
+    // Soma por tipo + slug, inclusive com item adicionado em outra aba.
+    if (!restoreItem(line.type, line.slug, line.quantity)) {
       // O navegador não gravou: o item não voltou, e o "desfazer" continua valendo.
       restored.current.delete(line.removalId);
       return;

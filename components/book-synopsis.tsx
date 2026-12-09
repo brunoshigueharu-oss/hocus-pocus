@@ -84,7 +84,7 @@ export function BookSynopsis({ text }: BookSynopsisProps) {
 
   return (
     <div className="mt-4 max-w-xl [overflow-anchor:none]">
-      <div ref={viewportRef} className="max-h-[6.5em] overflow-hidden">
+      <div ref={viewportRef} className="max-h-[6.5em] overflow-hidden [@media(scripting:none)]:max-h-none">
         <p
           id={contentId}
           ref={paragraphRef}

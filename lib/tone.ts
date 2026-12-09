@@ -26,10 +26,3 @@ export const TONE_BACKGROUND_SOFT: Record<Tone, string> = {
   brown: "bg-universe-brown/20",
   forest: "bg-universe-forest/20",
 };
-
-export const TONE_TEXT: Record<Tone, string> = {
-  garnet: "text-universe-garnet",
-  navy: "text-universe-navy",
-  brown: "text-universe-brown",
-  forest: "text-universe-forest",
-};

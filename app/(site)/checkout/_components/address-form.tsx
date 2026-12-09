@@ -11,7 +11,7 @@ import { UF_LIST, newAddressSchema, type NewAddressInput } from "../_lib/checkou
 
 type AddressFormProps = {
   onSubmit: (values: NewAddressInput) => void | Promise<void>;
-  submitting: boolean;
+  isSubmitting: boolean;
 };
 
 /**
@@ -19,7 +19,7 @@ type AddressFormProps = {
  * nem trata erro de rede — isso é responsabilidade de `checkout-content.tsx`,
  * que centraliza o fluxo do checkout inteiro.
  */
-export function AddressForm({ onSubmit, submitting }: AddressFormProps) {
+export function AddressForm({ onSubmit, isSubmitting }: AddressFormProps) {
   const {
     register,
     handleSubmit,
@@ -126,10 +126,10 @@ export function AddressForm({ onSubmit, submitting }: AddressFormProps) {
         <Button
           type="submit"
           size="pill"
-          disabled={submitting}
+          disabled={isSubmitting}
           className="w-full"
         >
-          {submitting ? "Processando…" : "Ir para pagamento"}
+          {isSubmitting ? "Processando…" : "Ir para pagamento"}
         </Button>
       </FieldGroup>
     </form>

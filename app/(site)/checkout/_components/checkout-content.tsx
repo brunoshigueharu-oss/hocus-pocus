@@ -16,7 +16,7 @@ import { toWixAddress } from "../_lib/to-wix-address";
 
 export function CheckoutContent() {
   const { resolvedLines, subtotalCents, hasUnavailableLine } = useCart();
-  const [submitting, setSubmitting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<FormResult | null>(null);
 
   // Quem volta do pagamento pelo botão do navegador pode receber esta página
@@ -24,7 +24,7 @@ export function CheckoutContent() {
   // endereço digitado continua no formulário; só o envio volta a valer.
   useEffect(() => {
     function handlePageShow(event: PageTransitionEvent) {
-      if (event.persisted) setSubmitting(false);
+      if (event.persisted) setIsSubmitting(false);
     }
     window.addEventListener("pageshow", handlePageShow);
     return () => window.removeEventListener("pageshow", handlePageShow);
@@ -40,7 +40,7 @@ export function CheckoutContent() {
 
   async function handleSubmit(address: NewAddressInput) {
     setResult(null);
-    setSubmitting(true);
+    setIsSubmitting(true);
     try {
       const origin = window.location.origin;
       await startWixCheckout(
@@ -55,7 +55,7 @@ export function CheckoutContent() {
     } catch (e) {
       console.error(e);
       setResult({ ok: false, message: "Não foi possível iniciar o pagamento. Tente novamente." });
-      setSubmitting(false);
+      setIsSubmitting(false);
     }
   }
 
@@ -98,7 +98,7 @@ export function CheckoutContent() {
         </div>
       ) : (
         <div className="mt-8">
-          <AddressForm onSubmit={handleSubmit} submitting={submitting} />
+          <AddressForm onSubmit={handleSubmit} isSubmitting={isSubmitting} />
           <div className="mt-4">
             <FormStatus result={result} />
           </div>

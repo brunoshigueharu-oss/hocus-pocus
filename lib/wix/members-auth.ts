@@ -84,7 +84,10 @@ export type MemberAuthErrorCode =
   | "invalidCredentials"
   | "captchaRejected"
   | "authorizationFailed"
-  | "loginInterrupted";
+  | "loginInterrupted"
+  /** A Wix aceitou a entrada (senha, cadastro ou código), mas a página não
+   * conseguiu sair para ela: a sessão não foi aberta. */
+  | "handoffFailed";
 
 export class MemberAuthError extends Error {
   constructor(
@@ -175,7 +178,15 @@ async function runCredentialFlow(path: string, body: unknown, returnTo: string):
   }
   const response = authStateResponseSchema.parse(res);
   if (response.state !== "SUCCESS") return response;
-  return continueLoginAtWix(response.sessionToken, returnTo);
+  try {
+    return await continueLoginAtWix(response.sessionToken, returnTo);
+  } catch (e) {
+    // Daqui em diante o pedido já foi aceito: uma falha (rede, Wix fora do
+    // ar) não pode chegar ao formulário parecendo senha ou código errado.
+    if (e instanceof MemberAuthError) throw e;
+    console.error(e);
+    throw new MemberAuthError("handoffFailed", "Wix accepted the sign-in, but the redirect to it failed.");
+  }
 }
 
 // ─────────────────────────── ida e volta pela Wix ───────────────────────────

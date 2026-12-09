@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { addToCartLines, parseCartLines, resolveCartLines, type CartCatalog } from "./cart-line";
+import {
+  addToCartLines,
+  parseCartLines,
+  resolveCartLines,
+  restoreToCartLines,
+  type CartCatalog,
+} from "./cart-line";
 
 const book = { type: "book", slug: "a", quantity: 2 };
 const combo = { type: "combo", slug: "b", quantity: 1 };
@@ -69,6 +75,26 @@ describe("addToCartLines", () => {
       { type: "combo", slug: "a", quantity: 1 },
       { type: "book", slug: "a", quantity: 1 },
       upsell,
+    ]);
+  });
+});
+
+describe("restoreToCartLines", () => {
+  it("devolve o extra sem trazer o livro junto", () => {
+    expect(restoreToCartLines([], "upsell", "a", 1)).toEqual([{ type: "upsell", slug: "a", quantity: 1 }]);
+  });
+
+  it("desfazer extra e livro, nessa ordem, não deixa o livro em dobro", () => {
+    const afterUpsell = restoreToCartLines([], "upsell", "a", 1);
+    expect(restoreToCartLines(afterUpsell, "book", "a", 1)).toEqual([
+      { type: "upsell", slug: "a", quantity: 1 },
+      { type: "book", slug: "a", quantity: 1 },
+    ]);
+  });
+
+  it("soma na linha que já existe, até o teto", () => {
+    expect(restoreToCartLines([{ type: "book", slug: "a", quantity: 998 }], "book", "a", 5)).toEqual([
+      { type: "book", slug: "a", quantity: 999 },
     ]);
   });
 });

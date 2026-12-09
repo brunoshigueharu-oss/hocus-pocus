@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import Image from "next/image";
 
+import { LazyVideo } from "@/components/lazy-video";
 import { usePointerTilt } from "@/lib/use-pointer-tilt";
 import { cn } from "@/lib/utils";
 
@@ -60,8 +61,10 @@ export function PaperTiltEffect() {
 
       {/* Folha da frente, em primeiro plano */}
       <Sheet className="bottom-0 left-0 [--sheet-rotate:-6deg]" shadowClassName="drop-shadow-xl">
-        {/* clip-path corta a coluna preta de 1px nas bordas laterais do vídeo */}
-        <video
+        {/* clip-path corta a coluna preta de 1px nas bordas laterais do vídeo.
+            `LazyVideo`: o card fica no meio da página, então o arquivo só
+            baixa perto da tela e o vídeo para quando sai dela. */}
+        <LazyVideo
           src="/videos/upsell/paper-sketch.mp4"
           autoPlay
           loop

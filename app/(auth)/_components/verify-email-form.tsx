@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FormStatus, type FormResult } from "@/components/form-status";
+import { isTransientWixFailure } from "@/lib/wix/client";
 import { MemberAuthError, verifyEmail, type AuthResult } from "@/lib/wix/members-auth";
 
 const CODE_LENGTH = 6;
@@ -27,11 +28,29 @@ const INVALID_CODE: FormResult = {
   message: "Código inválido ou expirado. Confira e tente novamente.",
 };
 
+/** Sem resposta da Wix (rede, instabilidade): nada se sabe sobre o código. */
+const CHECK_FAILED: FormResult = {
+  ok: false,
+  message: "Não foi possível conferir o código agora. Tente novamente em instantes.",
+};
+
 const STORAGE_BLOCKED: FormResult = {
   ok: false,
   message:
     "E-mail confirmado, mas o navegador não deixou concluir a entrada. Libere os dados do site e entre pelo login.",
 };
+
+const HANDOFF_FAILED: FormResult = {
+  ok: false,
+  message: "E-mail confirmado, mas não foi possível concluir a entrada agora. Entre pelo login.",
+};
+
+function getFailureResult(error: unknown): FormResult {
+  // Nestes dois o código já foi aceito: dizer que ele é inválido confundiria.
+  if (error instanceof MemberAuthError && error.code === "loginInterrupted") return STORAGE_BLOCKED;
+  if (error instanceof MemberAuthError && error.code === "handoffFailed") return HANDOFF_FAILED;
+  return isTransientWixFailure(error) ? CHECK_FAILED : INVALID_CODE;
+}
 
 type VerifyEmailFormProps = {
   /** Token devolvido pelo Wix junto com `REQUIRE_EMAIL_VERIFICATION`. */
@@ -69,9 +88,7 @@ export function VerifyEmailForm({ stateToken, getReturnTo, onVerified, restartBu
       onVerified(response);
     } catch (error) {
       console.error(error);
-      // O código já foi aceito: dizer que ele é inválido confundiria.
-      const isStorageBlocked = error instanceof MemberAuthError && error.code === "loginInterrupted";
-      setResult(isStorageBlocked ? STORAGE_BLOCKED : INVALID_CODE);
+      setResult(getFailureResult(error));
     }
   }
 

@@ -214,6 +214,30 @@ describe("login aceito pela Wix", () => {
   });
 });
 
+describe("login aceito, mas a ida à Wix falha", () => {
+  afterEach(() => {
+    clearSession();
+    window.sessionStorage.clear();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("avisa que a entrada não foi concluída, sem parecer senha errada", async () => {
+    setSessionTokens({ accessToken: "token", refreshToken: "r", expiresAt: Date.now() + 3_600_000 });
+    navigation.navigateAway.mockClear();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    stubWix({
+      "/authentication/v2/login": () => Response.json({ state: "SUCCESS", sessionToken: "sessao-1" }),
+      "/redirect-session": () => new Response("indisponível", { status: 503 }),
+    });
+
+    await expect(
+      login({ email: "ana@exemplo.com", password: "senha-secreta", returnTo: "/perfil" }),
+    ).rejects.toMatchObject({ code: "handoffFailed" });
+    expect(navigation.navigateAway).not.toHaveBeenCalled();
+  });
+});
+
 describe("login aceito num navegador que não guarda nada", () => {
   afterEach(() => {
     clearSession();

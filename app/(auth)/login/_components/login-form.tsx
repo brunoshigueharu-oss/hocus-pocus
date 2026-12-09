@@ -31,6 +31,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
         "A Wix pediu uma verificação contra robôs que este formulário ainda não tem. Avise a editora.",
       loginInterrupted:
         "Seu navegador não deixou o site guardar a entrada. Saia da janela anônima ou libere os dados do site e tente de novo.",
+      handoffFailed: "E-mail e senha conferem, mas não foi possível concluir a entrada agora. Tente de novo em instantes.",
     },
     fallbackError: "Não foi possível entrar. Tente novamente.",
   });

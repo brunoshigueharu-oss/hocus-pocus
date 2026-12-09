@@ -90,6 +90,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: campaign.title,
     description: campaign.description.slice(0, 155),
+    alternates: { canonical: "/campanhas" },
   };
 }
 

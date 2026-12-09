@@ -48,7 +48,7 @@ export const POLICY_FACT_LABELS: Record<PolicyFact, string> = {
 };
 
 export function isPolicyFact(key: string): key is PolicyFact {
-  return key in POLICY_FACTS;
+  return Object.hasOwn(POLICY_FACTS, key);
 }
 
 const policyTextSchema = z

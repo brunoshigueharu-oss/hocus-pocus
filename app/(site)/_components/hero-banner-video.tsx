@@ -6,7 +6,7 @@ import type { HomeBanner } from "@/lib/data/schemas";
 import {
   HEVC_VIDEO_TYPE,
   MOBILE_BANNER_MEDIA,
-  pickBannerVideoSource,
+  useBannerSourceSync,
 } from "@/lib/use-banner-video-source";
 import { usePlayback } from "@/lib/use-playback";
 import { cn } from "@/lib/utils";
@@ -34,42 +34,8 @@ type HeroBannerVideoProps = {
 export function HeroBannerVideo({ banner, offset, isActive, onPlaying }: HeroBannerVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // O <video> escolhe a fonte UMA vez, quando entra no documento, e nunca
-  // reavalia o `media` dos <source>. No Safari do iPhone o primeiro slide (o
-  // único que vem pronto no HTML do servidor) caía no vídeo widescreen mesmo
-  // com o CSS já em modo mobile — provavelmente porque a media query é testada
-  // antes de o `meta viewport` valer, contra os 980px iniciais. Chrome,
-  // Firefox e Safari do macOS acertam. Aqui a escolha é refeita no cliente com
-  // `matchMedia`, sem depender do `media`, e repetida quando o breakpoint muda
-  // (girar o aparelho).
-  useEffect(() => {
-    const query = window.matchMedia(MOBILE_BANNER_MEDIA);
-
-    function syncVideoSource() {
-      const video = videoRef.current;
-      if (!video) return;
-
-      // No desktop, a versão HEVC entra só onde o navegador diz que toca —
-      // `canPlayType` devolve "" quando não (ex.: Chrome sem decodificação
-      // HEVC por hardware); aí fica o H.264. É a mesma escolha que o `type`
-      // do <source> faz sozinho, então não força um segundo `load()`.
-      const wanted = pickBannerVideoSource(banner, {
-        isMobile: query.matches,
-        canPlayHevc: video.canPlayType(HEVC_VIDEO_TYPE) !== "",
-      });
-      const current = video.currentSrc ? new URL(video.currentSrc).pathname : "";
-      if (current === wanted) return;
-
-      // `src` no elemento tem precedência sobre os <source> filhos, então não
-      // depende mais do `media` ter sido avaliado na viewport certa.
-      video.src = wanted;
-      video.load();
-    }
-
-    syncVideoSource();
-    query.addEventListener("change", syncVideoSource);
-    return () => query.removeEventListener("change", syncVideoSource);
-  }, [banner]);
+  // A escolha da fonte é refeita no navegador: ver `useBannerSourceSync`.
+  useBannerSourceSync(videoRef, banner);
 
   // Ao entrar em cena, o banner recomeça do primeiro quadro — ele desliza
   // para dentro já contando a cena do início, como uma página virada.
@@ -101,7 +67,7 @@ export function HeroBannerVideo({ banner, offset, isActive, onPlaying }: HeroBan
       muted
       playsInline
       onPlaying={onPlaying}
-      // Trocar a fonte (`load()` acima) interrompe a reprodução; retoma aqui.
+      // Trocar a fonte (`load()` de `useBannerSourceSync`) interrompe a reprodução; retoma aqui.
       onLoadedData={(event) => {
         if (isActive) event.currentTarget.play().catch(() => {});
       }}

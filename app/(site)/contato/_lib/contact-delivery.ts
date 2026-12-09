@@ -38,7 +38,9 @@ const CREATE_SUBMISSION_URL = `${WIX_API_BASE}/form-submission-service/v4/submis
  * Docs: https://dev.wix.com/docs/api-reference/crm/forms/form-submissions/create-submission
  */
 async function deliverToWixForms(message: ContactMessage): Promise<void> {
-  const { accessToken } = await mintToken({ clientId: WIX_CLIENT_ID, grantType: "anonymous" });
+  // Um prazo só para as duas chamadas: a Wix travada não pode prender o envio.
+  const signal = AbortSignal.timeout(WIX_SERVER_TIMEOUT_MS);
+  const { accessToken } = await mintToken({ clientId: WIX_CLIENT_ID, grantType: "anonymous" }, signal);
 
   const submissions = Object.fromEntries(
     (Object.keys(FORM_FIELD_TARGETS) as (keyof ContactMessage)[]).map((field) => [
@@ -51,7 +53,7 @@ async function deliverToWixForms(message: ContactMessage): Promise<void> {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: accessToken },
     body: JSON.stringify({ submission: { formId: CONTACT_FORM_ID, submissions } }),
-    signal: AbortSignal.timeout(WIX_SERVER_TIMEOUT_MS),
+    signal,
   });
 
   if (!res.ok) throw await WixApiError.fromResponse(res);

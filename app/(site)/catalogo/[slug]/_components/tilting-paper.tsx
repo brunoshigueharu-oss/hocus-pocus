@@ -58,11 +58,21 @@ export function TiltingPaper({ className, page }: TiltingPaperProps) {
   usePointerTilt(paperRef, { maxDegrees: MAX_TILT_DEG, onPointer: positionGlare });
 
   useEffect(() => {
+    let frameId = 0;
+    // No máximo uma medição por quadro: `positionGlare` lê o layout, e o
+    // `scroll` dispara várias vezes entre um quadro e outro.
     function handleScroll() {
-      if (lastPointer.current) positionGlare(lastPointer.current);
+      if (frameId !== 0 || !lastPointer.current) return;
+      frameId = requestAnimationFrame(() => {
+        frameId = 0;
+        if (lastPointer.current) positionGlare(lastPointer.current);
+      });
     }
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      if (frameId !== 0) cancelAnimationFrame(frameId);
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, [positionGlare]);
 
   return (

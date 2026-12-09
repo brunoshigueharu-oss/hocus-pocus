@@ -97,26 +97,6 @@
       transform-origin: right center;
     }
   }
-  /* Folha da frente da pilha do "Sobre" indo para o fundo: sai pelo lado e
-     volta por trás das outras. O repouso é a posição já no fundo. */
-  --animate-sheet-to-back: sheet-to-back 650ms ease-in-out;
-  @keyframes sheet-to-back {
-    0% {
-      z-index: 50;
-      translate: 0 0;
-    }
-    50% {
-      z-index: 50;
-      translate: 104% 0;
-    }
-    50.1% {
-      z-index: 0;
-      translate: 104% 0;
-    }
-    to {
-      z-index: 0;
-    }
-  }
 }
 
 :root {

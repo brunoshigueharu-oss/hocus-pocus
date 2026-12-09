@@ -15,7 +15,7 @@ let container: HTMLDivElement;
 let root: Root;
 
 function Probe() {
-  const { itemCount, addItem, setQuantity, removeItem } = useCart();
+  const { itemCount, addItem, restoreItem, setQuantity, removeItem } = useCart();
   return (
     <>
       <output>{itemCount}</output>
@@ -23,6 +23,7 @@ function Probe() {
       <button onClick={() => addItem("book", "a")}>add one</button>
       <button onClick={() => setQuantity("book", "a", 4)}>set four</button>
       <button onClick={() => removeItem("book", "a")}>remove</button>
+      <button onClick={() => restoreItem("upsell", "a", 1)}>restore upsell</button>
     </>
   );
 }
@@ -67,6 +68,14 @@ describe("CartProvider", () => {
 
     expect(count()).toBe("3");
     expect(JSON.parse(localStorage.getItem(CART_KEY)!)).toEqual([{ type: "book", slug: "a", quantity: 3 }]);
+  });
+
+  it("devolve um extra removido sem trazer o livro junto", async () => {
+    await mount();
+
+    await click("restore upsell");
+
+    expect(JSON.parse(localStorage.getItem(CART_KEY)!)).toEqual([{ type: "upsell", slug: "a", quantity: 1 }]);
   });
 
   it("abre vazio, sem lançar, quando o navegador bloqueia o storage", async () => {
