@@ -7,8 +7,7 @@ function ResponseTime() {
     <div className="mt-10 border-t border-border pt-8">
       <h3 className={`${EYEBROW_CLASS} text-muted-foreground`}>Prazo de resposta</h3>
       <p className="mt-2 font-serif text-sm text-muted-foreground">
-        Até cinco dias úteis para pedidos e imprensa. Originais levam mais: a
-        leitura é feita pela equipe editorial, não por triagem automática.
+        Até cinco dias úteis para pedidos e imprensa.
       </p>
     </div>
   );

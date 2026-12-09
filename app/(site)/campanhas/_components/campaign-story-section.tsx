@@ -47,8 +47,13 @@ export function CampaignStorySection({ section, mediaSide = "end" }: CampaignSto
   );
 }
 
+const IMAGE_ASPECT_CLASS: Record<NonNullable<StoryMedia["aspect"]>, string> = {
+  "4/3": "aspect-[4/3]",
+  "16/9": "aspect-video",
+};
+
 /**
- * A mídia do trecho, sempre no mesmo quadro 4:3. Fica presa no topo enquanto o
+ * A mídia do trecho, num quadro 4:3 (ou 16:9, na foto larga). Fica presa no topo enquanto o
  * texto ao lado está aberto e passa da altura dela — sem isso, abrir o "Leia
  * mais" empurraria a imagem para o meio da coluna.
  */
@@ -60,7 +65,12 @@ function SectionMedia({ media, className }: { media: StoryMedia; className?: str
       ) : (
         // O fio em volta: parte das artes é traço preto sobre branco e, sem
         // ele, a imagem não teria borda contra a página.
-        <div className="relative aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-foreground/10">
+        <div
+          className={cn(
+            "relative overflow-hidden rounded-2xl ring-1 ring-foreground/10",
+            IMAGE_ASPECT_CLASS[media.aspect ?? "4/3"],
+          )}
+        >
           <Image
             src={media.src}
             alt={media.alt}

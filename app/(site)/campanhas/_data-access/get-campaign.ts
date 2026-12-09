@@ -1,7 +1,7 @@
 import { isPurchasable } from "@/lib/data/book-availability";
 import { getBookBySlugOrThrow } from "@/lib/data/books";
 import { CAMPAIGN } from "@/lib/data/campaigns";
-import type { Book, Campaign } from "@/lib/data/schemas";
+import type { Book, Campaign, CoverVideo } from "@/lib/data/schemas";
 
 type SpecialEdition = NonNullable<Campaign["specialEdition"]>;
 
@@ -13,7 +13,30 @@ export type CampaignOffer = {
   /** Linha de apoio sob o nome, na escolha entre as edições. */
   note: string | undefined;
   ctaLabel: string;
+  /** A capa do cartão na escolha entre as edições: a frente do título ou,
+   * quando a campanha pede, o verso da capa dupla. */
+  cover: { video: CoverVideo | undefined; alt: string };
 };
+
+/**
+ * O verso da capa dupla como se fosse a frente: o arquivo do verso com o zoom
+ * da frente corrigido pelo dele (`back.scale`). O `back.offsetY` fica de fora
+ * — é uma fração de ponto percentual, invisível num cartão parado.
+ */
+function getBackCover(book: Book, alt: string): CampaignOffer["cover"] {
+  const back = book.coverVideo?.back;
+  if (!book.coverVideo || !back) return { video: book.coverVideo, alt: book.coverAlt };
+
+  const front = book.coverVideo;
+  return {
+    video: {
+      src: back.src,
+      fit: front.fit,
+      scale: (front.scale ?? 1) * (back.scale ?? 1),
+    },
+    alt,
+  };
+}
 
 export type CampaignDetail = {
   campaign: Campaign;
@@ -55,6 +78,7 @@ export async function getCampaign(): Promise<CampaignDetail> {
       name: CAMPAIGN.editionName ?? book.title,
       note: specialEdition?.choice?.regularNote,
       ctaLabel: CAMPAIGN.ctaLabel,
+      cover: { video: book.coverVideo, alt: book.coverAlt },
     },
   ];
   if (specialEdition) {
@@ -63,6 +87,9 @@ export async function getCampaign(): Promise<CampaignDetail> {
       name: specialEdition.name,
       note: specialEdition.choice?.specialNote,
       ctaLabel: specialEdition.ctaLabel,
+      cover: specialEdition.choice?.specialBackCoverAlt
+        ? getBackCover(specialEdition.book, specialEdition.choice.specialBackCoverAlt)
+        : { video: specialEdition.book.coverVideo, alt: specialEdition.book.coverAlt },
     });
   }
 

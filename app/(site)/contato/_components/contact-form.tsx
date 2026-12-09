@@ -7,7 +7,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -44,7 +43,7 @@ export function ContactForm() {
     defaultValues: {
       name: "",
       email: "",
-      subject: "Enviar original",
+      subject: "Pedido e envio",
       message: "",
       website: "",
     },
@@ -116,10 +115,6 @@ export function ContactForm() {
             aria-invalid={errors.message ? true : undefined}
             {...register("message")}
           />
-          <FieldDescription>
-            Se estiver enviando um original, conte em que universo ele se
-            encaixaria e por quê.
-          </FieldDescription>
           <FieldError errors={[errors.message]} />
         </Field>
 

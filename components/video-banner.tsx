@@ -10,7 +10,7 @@ import { useBannerVideoSource } from "@/lib/use-banner-video-source";
 import { useVideoStack } from "@/lib/use-video-stack";
 import { cn } from "@/lib/utils";
 
-type VideoBannerSize = "default" | "hero" | "wide" | "inline";
+type VideoBannerSize = "default" | "hero" | "wide" | "full" | "inline";
 type VideoBannerLayout = VideoBannerSize | "fullscreen";
 
 const SECTION_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
@@ -19,6 +19,8 @@ const SECTION_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
   // Os banners da Home (2560×932): têm texto na arte, então nada de recorte —
   // no celular entra a versão quadrada, e o quadro acompanha.
   wide: "aspect-square border-t border-border bg-muted sm:aspect-[2560/932]",
+  // Vídeo 16:9 inteiro, sem recorte em nenhuma tela.
+  full: "aspect-video border-t border-border bg-background",
   // Dentro de uma coluna, ao lado de um texto.
   inline: "aspect-[4/3] overflow-hidden rounded-2xl bg-muted",
   fullscreen: "h-screen w-screen bg-black",
@@ -28,6 +30,7 @@ const VIDEO_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
   default: "h-56 w-full object-cover sm:h-72 md:h-80 lg:h-96",
   hero: "absolute inset-0 size-full object-cover",
   wide: "absolute inset-0 size-full object-cover",
+  full: "absolute inset-0 size-full object-cover",
   inline: "absolute inset-0 size-full object-cover",
   fullscreen: "absolute inset-0 size-full object-contain",
 };
@@ -42,7 +45,8 @@ const VIDEO_LAYOUT_CLASS: Record<VideoBannerLayout, string> = {
  * `size="hero"` troca a altura fixa pelo mesmo `aspect-[16/9] sm:aspect-
  * [1440/540]` da faixa de abertura da campanha (`campaign-banner.tsx`); `wide`
  * é a proporção dos banners da Home, com `hevcSrc`/`mobileSrc` escolhidos por
- * tela e navegador; `inline` é um quadro arredondado dentro de uma coluna.
+ * tela e navegador; `full` é o vídeo 16:9 inteiro; `inline` é um quadro
+ * arredondado dentro de uma coluna.
  *
  * `label` é para a faixa cuja arte informa algo (texto no vídeo): vira texto
  * para leitor de tela. Sem ele, o vídeo é só decorativo.

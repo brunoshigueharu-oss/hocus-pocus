@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const contactChannelSchema = z.object({
   /** Identificador estável do canal — é por ele que o resto do site o cita. */
-  key: z.enum(["originais", "pedidos", "imprensa"]),
+  key: z.enum(["pedidos", "imprensa"]),
   label: z.string().min(1),
   /** Opcional até a editora ter domínio e e-mails próprios: canal sem
    * endereço não aparece no site. */
@@ -22,15 +22,10 @@ const EDITORA_EMAIL = "hocuspocuseditora@gmail.com";
  *
  * Um endereço só para todos os canais. Trocado em 2026-12-08, a pedido do
  * usuário, de hocusp1r1studio@gmail.com (o login da conta Wix) para o
- * e-mail de contato da editora.
+ * e-mail de contato da editora. O canal de originais saiu em 2026-12-08, a
+ * pedido da editora: o site não recebe originais por enquanto.
  */
 const ALL_CHANNELS = contactChannelSchema.array().parse([
-  {
-    key: "originais",
-    label: "Originais",
-    email: EDITORA_EMAIL,
-    note: "Envie sinopse, três capítulos e uma linha sobre o universo.",
-  },
   {
     key: "pedidos",
     label: "Pedidos e envios",

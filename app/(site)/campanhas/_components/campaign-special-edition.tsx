@@ -23,9 +23,10 @@ import { StoryBlocks } from "./story-blocks";
  * mesmo exemplar com outra capa, então mudar o layout aqui só sugeriria um
  * produto de outra natureza. O que separa as duas é o kicker e a posição.
  *
- * Antes do bloco vem a faixa de vídeo que anuncia a edição. Depois da vitrine,
- * os textos que a aprofundam (`chapters`), com a mídia trocando de lado, e,
- * fechando, a escolha entre as duas capas.
+ * Antes do bloco vem a faixa do título (`videoBannerSrc`), inteira. Depois da
+ * vitrine, os textos que a aprofundam (`chapters`), com a mídia trocando de
+ * lado, a faixa que anuncia a edição (`banner`) e, fechando, a escolha entre
+ * as duas capas.
  */
 export function CampaignSpecialEdition({
   specialEdition,
@@ -44,11 +45,9 @@ export function CampaignSpecialEdition({
 
   return (
     <>
-      {banner ? (
-        <CampaignVideoDivider banner={banner} />
-      ) : book.videoBannerSrc ? (
-        <VideoBanner src={book.videoBannerSrc} size="hero" />
-      ) : null}
+      {/* A faixa do título inteira, em 16:9 e sem recorte — o livro e a lua
+          aparecem por completo. */}
+      {book.videoBannerSrc ? <VideoBanner src={book.videoBannerSrc} size="full" /> : null}
 
       <section className="border-t border-border">
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
@@ -100,6 +99,8 @@ export function CampaignSpecialEdition({
           mediaSide={index % 2 === 0 ? "end" : "start"}
         />
       ))}
+
+      {banner ? <CampaignVideoDivider banner={banner} /> : null}
 
       {choice ? (
         <CampaignEditionChoice choice={choice} offers={offers} isClosed={isClosed} />

@@ -182,11 +182,8 @@ const RAW_CAMPAIGN = {
           "Se a Capa Solar representa a entrada no mundo de Yanayag, a Capa Lunar representa aquilo que encontramos quando avançamos ainda mais para dentro dele: o desconhecido, o misterioso, o fantástico.",
           "É a mesma obra.\nÉ o mesmo universo.\nMas é uma outra porta de entrada.",
         ],
-        media: {
-          kind: "video",
-          src: "/videos/faixas/yanayag-noite-v2.mp4",
-          alt: "A Capa Lunar de Yanayag em detalhe: a lua branca de um lado, a lua vermelha do outro",
-        },
+        // Sem mídia: a faixa que ficava aqui, recortada em 4:3, foi para o
+        // topo da edição especial, inteira (pedido da editora, 08/12/2026).
       },
       {
         heading: "Para quem gosta de colecionar",
@@ -215,6 +212,9 @@ const RAW_CAMPAIGN = {
       ],
       regularNote: "Edição regular",
       specialNote: "Especial dos Editores\n400 exemplares numerados",
+      // A editora prefere a lua branca no fundo azul neste cartão.
+      specialBackCoverAlt:
+        "Capa Lunar de Yanayag: o bruxo sentado no cubo de símbolos diante de uma lua branca, em fundo azul",
     },
   },
   closing: [
@@ -228,8 +228,9 @@ const RAW_CAMPAIGN = {
       ],
       media: {
         kind: "image",
-        src: "/images/campanha/yanayag/eclipse.jpg",
-        alt: "Detalhe da capa de Yanayag: o bruxo diante de um eclipse, sob os nomes Mazzitelli e Alcatena",
+        src: "/images/campanha/yanayag/alcatena-e-mazzitelli.jpg",
+        alt: "Enrique Alcatena e Eduardo Mazzitelli conversando à mesa de um café, diante da janela",
+        aspect: "16/9",
       },
     },
   ],

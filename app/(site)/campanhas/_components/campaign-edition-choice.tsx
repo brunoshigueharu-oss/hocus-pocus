@@ -46,8 +46,8 @@ export function CampaignEditionChoice({ choice, offers, isClosed }: CampaignEdit
             >
               <CoverFrame
                 title={offer.book.title}
-                alt={offer.book.coverAlt}
-                video={offer.book.coverVideo}
+                alt={offer.cover.alt}
+                video={offer.cover.video}
                 className="w-40 sm:w-48"
               >
                 {(video) => <StillCoverVideo video={video} />}

@@ -9,7 +9,7 @@ import { contactDelivery } from "./_lib/contact-delivery";
 export const metadata: Metadata = {
   title: "Contato",
   description:
-    "Fale com a Hocus Pocus: envio de originais, pedidos, imprensa e demais assuntos.",
+    "Fale com a Hocus Pocus: pedidos, imprensa e demais assuntos.",
 };
 
 export default function ContatoPage() {

@@ -27,11 +27,37 @@ export function pickBannerVideoSource(
 
 let hevcSupport: boolean | undefined;
 
+/**
+ * Vira `true` quando um arquivo HEVC deu erro mesmo com o `canPlayType`
+ * dizendo que tocava — o Firefox no Windows promete HEVC e depois falha no
+ * decodificador. Daí em diante, na visita inteira, só H.264.
+ */
+let isHevcBroken = false;
+
 /** `canPlayType` devolve "" quando o navegador não toca. A resposta não muda
  * durante a visita, então é perguntada uma vez só. */
 function canPlayHevc(): boolean {
   hevcSupport ??= document.createElement("video").canPlayType(HEVC_VIDEO_TYPE) !== "";
-  return hevcSupport;
+  return hevcSupport && !isHevcBroken;
+}
+
+function getSourcePath(video: HTMLVideoElement): string {
+  return video.currentSrc ? new URL(video.currentSrc).pathname : "";
+}
+
+/**
+ * Solta o arquivo e o decodificador de um vídeo que saiu da página. Um
+ * <video> removido continua segurando os dois até o coletor de lixo passar;
+ * no carrossel da Home, que monta um vídeo novo a cada troca, isso acumula, e
+ * o Firefox no Windows fica sem decodificador e pinta o banner em branco.
+ */
+function releaseDetachedVideo(video: HTMLVideoElement): void {
+  video.pause();
+  video.removeAttribute("src");
+  // Fora da árvore o React não mexe mais nos filhos: tirar os <source> é
+  // o que impede o `load()` abaixo de escolher um deles de novo.
+  video.replaceChildren();
+  video.load();
 }
 
 function subscribe(onChange: () => void): () => void {
@@ -77,6 +103,7 @@ export function useBannerSourceSync(
 ): void {
   useEffect(() => {
     const query = window.matchMedia(MOBILE_BANNER_MEDIA);
+    const mountedVideo = videoRef.current;
 
     function syncVideoSource() {
       const video = videoRef.current;
@@ -88,10 +115,12 @@ export function useBannerSourceSync(
       // do <source> faz sozinho, então não força um segundo `load()`.
       const wanted = pickBannerVideoSource(
         { videoSrc, videoSrcMobile, videoSrcHevc },
-        { isMobile: query.matches, canPlayHevc: video.canPlayType(HEVC_VIDEO_TYPE) !== "" },
+        {
+          isMobile: query.matches,
+          canPlayHevc: !isHevcBroken && video.canPlayType(HEVC_VIDEO_TYPE) !== "",
+        },
       );
-      const current = video.currentSrc ? new URL(video.currentSrc).pathname : "";
-      if (current === wanted) return;
+      if (getSourcePath(video) === wanted) return;
 
       // `src` no elemento tem precedência sobre os <source> filhos, então não
       // depende mais do `media` ter sido avaliado na viewport certa.
@@ -99,8 +128,24 @@ export function useBannerSourceSync(
       video.load();
     }
 
+    // O HEVC prometido falhou: troca para o H.264 em vez de deixar o quadro
+    // vazio. Só o arquivo HEVC cai aqui — erro no H.264 não tem para onde ir.
+    function handleError() {
+      const video = videoRef.current;
+      if (!video || !videoSrcHevc || getSourcePath(video) !== videoSrcHevc) return;
+      isHevcBroken = true;
+      syncVideoSource();
+    }
+
     syncVideoSource();
     query.addEventListener("change", syncVideoSource);
-    return () => query.removeEventListener("change", syncVideoSource);
+    mountedVideo?.addEventListener("error", handleError);
+    return () => {
+      query.removeEventListener("change", syncVideoSource);
+      mountedVideo?.removeEventListener("error", handleError);
+      // Só quando o vídeo saiu mesmo da página: a limpeza também roda quando
+      // a fonte muda (e duas vezes no modo estrito do React), com ele no lugar.
+      if (mountedVideo && !mountedVideo.isConnected) releaseDetachedVideo(mountedVideo);
+    };
   }, [videoRef, videoSrc, videoSrcMobile, videoSrcHevc]);
 }

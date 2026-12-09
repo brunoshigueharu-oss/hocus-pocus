@@ -10,7 +10,6 @@ import { z } from "zod";
  */
 
 export const CONTACT_SUBJECTS = [
-  "Enviar original",
   "Pedido e envio",
   "Imprensa",
   "Outro assunto",

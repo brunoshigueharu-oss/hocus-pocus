@@ -60,7 +60,14 @@ const storySection = z.object({
   /** Opcional: imagem ou vídeo (mudo, loop) ao lado do texto. Sem ela, o
    * título fica numa coluna e o texto na outra. */
   media: z
-    .object({ kind: z.enum(["image", "video"]), src: z.string().min(1), alt: z.string().min(1) })
+    .object({
+      kind: z.enum(["image", "video"]),
+      src: z.string().min(1),
+      alt: z.string().min(1),
+      /** Opcional: proporção do quadro da imagem. Padrão 4:3; "16/9" para foto
+       * larga que perderia gente nas bordas se fosse recortada. */
+      aspect: z.enum(["4/3", "16/9"]).optional(),
+    })
     .optional(),
 });
 export type StoryMedia = NonNullable<z.infer<typeof storySection>["media"]>;
@@ -547,8 +554,9 @@ export const campaignSchema = z.object({
       tagline: z.string().min(1).optional(),
       /** Selo ao lado do preço (ex. o tamanho da tiragem). */
       badge: z.string().min(1),
-      /** Opcional: faixa de vídeo que anuncia a edição. Sem ela, vale a faixa
-       * do título (`videoBannerSrc`). */
+      /** Opcional: faixa de vídeo que anuncia a edição, entre os textos dela e
+       * a escolha entre as capas. Antes da vitrine fica a faixa do título
+       * (`videoBannerSrc`), inteira, sem recorte. */
       banner: campaignVideoBanner.optional(),
       body: z.array(storyBlock).min(1),
       preview: storyPreview.optional(),
@@ -562,6 +570,9 @@ export const campaignSchema = z.object({
           /** Linha de apoio sob o nome de cada edição. */
           regularNote: z.string().min(1),
           specialNote: z.string().min(1),
+          /** Opcional: no cartão da escolha, a edição especial mostra o verso
+           * da capa dupla (`coverVideo.back`) em vez da frente, com este alt. */
+          specialBackCoverAlt: z.string().min(1).optional(),
         })
         .optional(),
     })
