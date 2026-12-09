@@ -18,7 +18,7 @@ type CampaignEditionChoiceProps = {
 };
 
 /**
- * "Sol ou Lua?": o texto de um lado e, do outro, as duas edições em cartões,
+ * "Solar ou Lunar?": o texto de um lado e, do outro, as duas edições em cartões,
  * cada um com a capa, o preço e o botão dela — quem leu as duas histórias
  * decide aqui, sem voltar ao topo da página. As capas ficam paradas no quadro
  * frontal (`StillCoverVideo`): as duas já giram nas vitrines acima, e aqui

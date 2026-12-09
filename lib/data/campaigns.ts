@@ -204,7 +204,7 @@ const RAW_CAMPAIGN = {
       },
     ],
     choice: {
-      heading: "Sol ou Lua?",
+      heading: "Solar ou Lunar?",
       body: [
         "A edição regular traz a Capa Solar.\nA edição especial traz a Capa Lunar.",
         "Duas capas para uma mesma jornada.\nUma iluminada pelo dia.\nOutra guardada pela noite.",
