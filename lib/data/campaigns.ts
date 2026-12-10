@@ -54,11 +54,12 @@ const RAW_CAMPAIGN = {
   // servidor, ou a Wix fora do ar).
   // 10/12/2026, pedido do usuário: R$ 1.400 vendidos fora do site, com as
   // vendas da loja somadas por cima. Na reserva, a loja entra com o que tinha
-  // nesse dia: R$ 499,70 (pedidos 10002, 10004 e 10006, Capa Lunar), total
-  // R$ 1.899,70. Nova venda fora do site: somar em `offline` e em `raised`.
+  // nesse dia: R$ 329,80 (pedidos 10002 e 10006, Capa Lunar; o 10004 foi
+  // cancelado e reembolsado), total R$ 1.729,80. Nova venda fora do site:
+  // somar em `offline` e em `raised`.
   funding: {
     goal: { amount: 2_100_000, currency: "BRL" },
-    raised: { amount: 189_970, currency: "BRL" },
+    raised: { amount: 172_980, currency: "BRL" },
     offline: { amount: 140_000, currency: "BRL" },
   },
   opening: {
