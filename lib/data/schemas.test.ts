@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { bookSchema, campaignSchema, isOriginalPriceAbovePrice } from "./schemas";
+import {
+  bookSchema,
+  campaignSchema,
+  homeBannerInputSchema,
+  isOriginalPriceAbovePrice,
+} from "./schemas";
+
+describe("tempo de um banner da Home na tela", () => {
+  const banner = { kind: "link", href: "/campanhas", label: "campanhas", videoSrc: "/videos/home/x.mp4" };
+
+  it("aceita banner sem tempo próprio e com tempo em milissegundos", () => {
+    expect(homeBannerInputSchema.safeParse(banner).success).toBe(true);
+    expect(homeBannerInputSchema.safeParse({ ...banner, autoplayDelayMs: 10_000 }).success).toBe(true);
+  });
+
+  it("recusa tempo escrito em segundos, que faria o carrossel disparar", () => {
+    expect(homeBannerInputSchema.safeParse({ ...banner, autoplayDelayMs: 10 }).success).toBe(false);
+  });
+});
 
 describe("preço \"de\"", () => {
   const price = { amount: 12990, currency: "BRL" as const };

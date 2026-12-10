@@ -14,8 +14,9 @@ import { HeroBannerVideo } from "./hero-banner-video";
 const CAROUSEL_ARROW_CLASSNAME =
   "absolute top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/8 text-white backdrop-blur-[10px] transition-colors hover:bg-white/16 lg:size-12";
 
-/** Tempo de cada banner na tela antes de o carrossel avançar sozinho. */
-const AUTOPLAY_DELAY_MS = 4000;
+/** Tempo padrão de cada banner na tela antes de o carrossel avançar sozinho.
+ * Um banner pode pedir outro (`autoplayDelayMs`), como a arte com texto longo. */
+const DEFAULT_AUTOPLAY_DELAY_MS = 4000;
 
 type HeroProps = {
   banners: readonly HomeBanner[];
@@ -24,9 +25,10 @@ type HeroProps = {
 /**
  * Hero da Home = carrossel de vídeos em faixa cheia (mudo/loop/autoplay),
  * sem texto sobreposto. Cada vídeo é um link para o destino do banner
- * (página do livro ou `/campanhas`). Anda sozinho a cada 4s e também por
- * setas, bolinhas ou swipe (toque) — em todos os casos o banner novo entra
- * deslizando pela borda (`useSlideWindow`).
+ * (página do livro ou `/campanhas`). Anda sozinho a cada 4 s (ou no tempo
+ * próprio do banner, `autoplayDelayMs`) e também por setas, bolinhas ou swipe
+ * (toque) — em todos os casos o banner novo entra deslizando pela borda
+ * (`useSlideWindow`).
  *
  * O banner não troca sozinho enquanto o foco do teclado está dentro — o
  * destino do link não pode mudar debaixo de quem está prestes a acioná-lo. O
@@ -50,9 +52,10 @@ export function Hero({ banners }: HeroProps) {
   useEffect(() => {
     if (total < 2 || hasKeyboardFocus) return;
 
-    const timer = window.setTimeout(() => goTo(activeIndex + 1, 1), AUTOPLAY_DELAY_MS);
+    const delay = banners[activeIndex].autoplayDelayMs ?? DEFAULT_AUTOPLAY_DELAY_MS;
+    const timer = window.setTimeout(() => goTo(activeIndex + 1, 1), delay);
     return () => window.clearTimeout(timer);
-  }, [activeIndex, goTo, hasKeyboardFocus, total]);
+  }, [activeIndex, banners, goTo, hasKeyboardFocus, total]);
 
   if (total === 0) return null;
 

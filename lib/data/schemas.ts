@@ -580,6 +580,18 @@ export const campaignSchema = z.object({
 });
 export type Campaign = z.infer<typeof campaignSchema>;
 
+/** Menor tempo aceito para um banner na tela. Abaixo disso o número quase
+ * certamente foi escrito em segundos (`10`), não em milissegundos (`10_000`). */
+const MIN_BANNER_AUTOPLAY_DELAY_MS = 1_000;
+
+/** O que os dois tipos de banner da Home têm em comum. */
+const homeBannerBase = bannerVideo.extend({
+  /** Opcional: quanto tempo este banner fica na tela antes de o carrossel
+   * avançar sozinho, em milissegundos. Sem ele vale o padrão do Hero (4 s).
+   * Para arte com texto longo, que pede mais tempo de leitura. */
+  autoplayDelayMs: z.number().int().min(MIN_BANNER_AUTOPLAY_DELAY_MS).optional(),
+});
+
 /**
  * Banner como é cadastrado em `lib/data/home-banners.ts`:
  * - `book` divulga um título — o link e o rótulo saem do livro, e o banner
@@ -587,8 +599,8 @@ export type Campaign = z.infer<typeof campaignSchema>;
  * - `link` é uma chamada avulsa (ex. campanha), com destino e rótulo próprios.
  */
 export const homeBannerInputSchema = z.discriminatedUnion("kind", [
-  bannerVideo.extend({ kind: z.literal("book"), bookSlug: slug }),
-  bannerVideo.extend({
+  homeBannerBase.extend({ kind: z.literal("book"), bookSlug: slug }),
+  homeBannerBase.extend({
     kind: z.literal("link"),
     href: z.string().min(1),
     /** Rótulo acessível do link no hero ("Ver <label>"). */
@@ -597,4 +609,4 @@ export const homeBannerInputSchema = z.discriminatedUnion("kind", [
 ]);
 
 /** Banner pronto para o Hero: destino e rótulo acessível já resolvidos. */
-export type HomeBanner = z.infer<typeof bannerVideo> & { href: string; label: string };
+export type HomeBanner = z.infer<typeof homeBannerBase> & { href: string; label: string };

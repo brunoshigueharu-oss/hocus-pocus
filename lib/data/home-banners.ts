@@ -11,8 +11,25 @@ import { homeBannerInputSchema, type HomeBanner } from "./schemas";
  * mobile em 1080×1080 (H.264) a partir do master 1400×1400. Ao trocar um vídeo,
  * suba o sufixo (`-v2` → `-v3`): `/videos/*` vai com cache `immutable` (ver
  * `next.config.ts`), então o mesmo nome nunca chegaria a quem já visitou.
+ *
+ * Cada banner fica 4 s na tela; quem precisa de mais (arte com texto longo)
+ * leva `autoplayDelayMs`.
  */
 const RAW_HOME_BANNERS = [
+  {
+    // Campanha de lançamento: "A Hocus Pocus chegou!", frete grátis em todo o
+    // site. Tem bem mais texto que os outros, então fica 10 s na tela — duas
+    // voltas do vídeo de 5 s, que fecha cada volta com o texto inteiro. O
+    // master mobile veio em 700×700: o quadrado ficou nesse tamanho, sem
+    // ampliar.
+    kind: "link",
+    href: "/campanhas",
+    label: "campanhas (frete grátis em todo o site)",
+    videoSrc: "/videos/home/campanha-de-lancamento.mp4",
+    videoSrcHevc: "/videos/home/campanha-de-lancamento.hevc.mp4",
+    videoSrcMobile: "/videos/home/campanha-de-lancamento-square.mp4",
+    autoplayDelayMs: 10_000,
+  },
   {
     kind: "link",
     href: "/campanhas",
@@ -98,13 +115,14 @@ export const HOME_BANNERS: readonly HomeBanner[] = homeBannerInputSchema
   })
   .parse(RAW_HOME_BANNERS)
   .flatMap((banner): HomeBanner[] => {
-    const video = {
+    const shared = {
       videoSrc: banner.videoSrc,
       videoSrcMobile: banner.videoSrcMobile,
       videoSrcHevc: banner.videoSrcHevc,
+      autoplayDelayMs: banner.autoplayDelayMs,
     };
     if (banner.kind === "link") {
-      return [{ ...video, href: banner.href, label: banner.label }];
+      return [{ ...shared, href: banner.href, label: banner.label }];
     }
 
     // Livro fora da vitrine geral (`unlisted` — ex. título só de campanha por
@@ -112,6 +130,6 @@ export const HOME_BANNERS: readonly HomeBanner[] = homeBannerInputSchema
     // banner daqui.
     const book = getBookBySlugOrThrow(banner.bookSlug);
     return book.visibility === "catalog"
-      ? [{ ...video, href: `/catalogo/${book.slug}`, label: book.title }]
+      ? [{ ...shared, href: `/catalogo/${book.slug}`, label: book.title }]
       : [];
   });

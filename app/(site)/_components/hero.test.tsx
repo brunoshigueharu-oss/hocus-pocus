@@ -83,6 +83,20 @@ describe("Hero", () => {
     expect(activeBanner()).toBe("Ver dois");
   });
 
+  it("deixa o banner com tempo próprio mais tempo na tela, e o seguinte volta ao padrão", async () => {
+    const [first, ...rest] = BANNERS;
+    await mount([{ ...first, autoplayDelayMs: AUTOPLAY_MS * 2 }, ...rest]);
+
+    await tick(AUTOPLAY_MS);
+    expect(activeBanner()).toBe("Ver um");
+
+    await tick(AUTOPLAY_MS);
+    expect(activeBanner()).toBe("Ver dois");
+
+    await tick(AUTOPLAY_MS);
+    expect(activeBanner()).toBe("Ver tres");
+  });
+
   it("não troca o destino enquanto o foco do teclado está no carrossel", async () => {
     await mount();
     const link = container.querySelector("a")!;
