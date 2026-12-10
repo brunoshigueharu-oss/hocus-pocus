@@ -80,9 +80,15 @@ import { CampaignVideoDivider } from "./_components/campaign-video-divider";
  * 2. Toda campanha tem um título principal (o schema exige). As seções
  *    opcionais decidem sozinhas se renderizam: campanha sem meta não tem
  *    barra, sem texto a seção some ou fica só com o que vem do livro.
- * 3. A página é estática: o que depende da data de hoje (o contador de dias)
- *    roda no cliente, e o que decide compra (`status`) é dado explícito.
+ * 3. A página é estática e se refaz a cada 5 minutos (`revalidate`), para a
+ *    barra somar as vendas da loja: o que depende da data de hoje (o contador
+ *    de dias) roda no cliente, e o que decide compra (`status`) é dado
+ *    explícito.
  */
+
+/** A página se refaz a cada 5 minutos para a barra somar as vendas novas
+ * (`_data-access/get-campaign.ts`). Fica estática entre uma vez e outra. */
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { campaign } = await getCampaign();

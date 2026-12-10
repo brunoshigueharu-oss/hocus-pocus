@@ -1,7 +1,12 @@
+import "server-only";
+
+import { cache } from "react";
+
 import { isPurchasable } from "@/lib/data/book-availability";
 import { getBookBySlugOrThrow } from "@/lib/data/books";
 import { CAMPAIGN } from "@/lib/data/campaigns";
 import type { Book, Campaign, CoverVideo } from "@/lib/data/schemas";
+import { getProductSalesTotal } from "@/lib/wix/campaign-sales";
 
 type SpecialEdition = NonNullable<Campaign["specialEdition"]>;
 
@@ -64,7 +69,40 @@ export type CampaignDetail = {
   canBuyBook: boolean;
 };
 
-export async function getCampaign(): Promise<CampaignDetail> {
+/**
+ * A campanha com `funding.raised` atualizado: as vendas das edições à venda
+ * (`offers`) somadas dos pedidos da loja, mais as feitas fora do site
+ * (`funding.offline`). Sem a chave de API da Wix no servidor, ou com a Wix
+ * fora do ar, fica o valor escrito à mão em `lib/data/campaigns.ts`. A página
+ * se refaz de tempos em tempos (`revalidate` em `page.tsx`), então a barra
+ * anda sozinha a cada venda.
+ */
+async function withLiveFunding(
+  campaign: Campaign,
+  offers: readonly CampaignOffer[],
+): Promise<Campaign> {
+  const funding = campaign.funding;
+  const productIds = offers.flatMap((offer) =>
+    offer.book.wixProductId ? [offer.book.wixProductId] : [],
+  );
+  if (!funding || productIds.length === 0) return campaign;
+
+  try {
+    const storeSales = await getProductSalesTotal(productIds, funding.raised.currency);
+    const amount = storeSales + (funding.offline?.amount ?? 0);
+    return { ...campaign, funding: { ...funding, raised: { ...funding.raised, amount } } };
+  } catch (error) {
+    console.warn(
+      "Campaign sales could not be read from the store; showing the value in lib/data/campaigns.ts.",
+      error instanceof Error ? error.message : error,
+    );
+    return campaign;
+  }
+}
+
+/** `cache`: a página e os metadados pedem a campanha no mesmo render, e a soma
+ * das vendas só precisa ir à Wix uma vez. */
+export const getCampaign = cache(async (): Promise<CampaignDetail> => {
   const book = getBookBySlugOrThrow(CAMPAIGN.bookSlug);
   const isClosed = CAMPAIGN.status === "encerrada";
   const specialEdition = CAMPAIGN.specialEdition && {
@@ -94,7 +132,7 @@ export async function getCampaign(): Promise<CampaignDetail> {
   }
 
   return {
-    campaign: CAMPAIGN,
+    campaign: await withLiveFunding(CAMPAIGN, offers),
     book,
     otherBooks: CAMPAIGN.otherBookSlugs.map(getBookBySlugOrThrow),
     specialEdition,
@@ -105,4 +143,4 @@ export async function getCampaign(): Promise<CampaignDetail> {
     isClosed,
     canBuyBook: !isClosed && isPurchasable(book.status),
   };
-}
+});

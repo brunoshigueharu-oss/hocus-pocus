@@ -489,8 +489,12 @@ export const campaignSchema = z.object({
   funding: z
     .object({
       goal: money,
-      /** Dado fixo, atualizado à mão: a página não soma as vendas da loja. */
+      /** Reserva escrita à mão: a página de campanhas soma as vendas da loja
+       * (mais `offline`) e só usa este valor quando não consegue ler os
+       * pedidos. */
       raised: money,
+      /** Opcional: vendas feitas fora do site, somadas às da loja. */
+      offline: money.optional(),
       /** Opcional: sem o número real da editora, a linha de apoiadores não
        * aparece. */
       backers: z.number().int().nonnegative().optional(),

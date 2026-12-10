@@ -47,12 +47,19 @@ const RAW_CAMPAIGN = {
     poster: "/videos/faixas/yanayag-v3-poster.jpg",
     alt: "Faixa animada do universo de Yanayag",
   },
-  // Meta de vendas informada pela editora em 2026-11-29. `raised` é o que já foi
-  // vendido de verdade, atualizado à mão (a página não lê os pedidos da loja).
-  // Os R$ 1.350 do documento não foram confirmados como venda: ficam de fora.
+  // Meta de vendas informada pela editora em 2026-11-29. A página soma as vendas
+  // da loja direto dos pedidos (`_data-access/get-campaign.ts`) e acrescenta
+  // `offline`, o que foi vendido fora do site. `raised` é só a reserva para
+  // quando ela não consegue ler os pedidos (sem a chave WIX_ADMIN_API_KEY no
+  // servidor, ou a Wix fora do ar).
+  // 10/12/2026, pedido do usuário: R$ 1.400 vendidos fora do site, com as
+  // vendas da loja somadas por cima. Na reserva, a loja entra com o que tinha
+  // nesse dia: R$ 499,70 (pedidos 10002, 10004 e 10006, Capa Lunar), total
+  // R$ 1.899,70. Nova venda fora do site: somar em `offline` e em `raised`.
   funding: {
     goal: { amount: 2_100_000, currency: "BRL" },
-    raised: { amount: 0, currency: "BRL" },
+    raised: { amount: 189_970, currency: "BRL" },
+    offline: { amount: 140_000, currency: "BRL" },
   },
   opening: {
     heading: "Entre no Reino dos Bruxos. Atravesse os limites do mundo conhecido.",
