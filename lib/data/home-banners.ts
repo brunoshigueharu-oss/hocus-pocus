@@ -18,13 +18,13 @@ import { homeBannerInputSchema, type HomeBanner } from "./schemas";
 const RAW_HOME_BANNERS = [
   {
     // Campanha de lançamento: "A Hocus Pocus chegou!", frete grátis em todo o
-    // site. Tem bem mais texto que os outros, então fica 10 s na tela — duas
-    // voltas do vídeo de 5 s, que fecha cada volta com o texto inteiro. O
-    // master mobile veio em 700×700: o quadrado ficou nesse tamanho, sem
-    // ampliar.
+    // site — por isso leva ao catálogo, não a /campanhas. Tem bem mais texto
+    // que os outros, então fica 10 s na tela — duas voltas do vídeo de 5 s,
+    // que fecha cada volta com o texto inteiro. O master mobile veio em
+    // 700×700: o quadrado ficou nesse tamanho, sem ampliar.
     kind: "link",
-    href: "/campanhas",
-    label: "campanhas (frete grátis em todo o site)",
+    href: "/catalogo",
+    label: "catálogo (frete grátis em todo o site)",
     videoSrc: "/videos/home/campanha-de-lancamento.mp4",
     videoSrcHevc: "/videos/home/campanha-de-lancamento.hevc.mp4",
     videoSrcMobile: "/videos/home/campanha-de-lancamento-square.mp4",
