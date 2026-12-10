@@ -3,21 +3,27 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import { FormStatus, type FormResult } from "@/components/form-status";
+import { FormStatus } from "@/components/form-status";
 import { EmptyCartNotice } from "@/components/empty-cart-notice";
 import { useCart } from "@/lib/cart/cart-context";
 import { cartLineKey, type ResolvedCartLine } from "@/lib/cart/cart-line";
 import { formatPrice } from "@/lib/format-price";
 import { savePendingCheckout } from "@/lib/cart/pending-checkout";
-import { startWixCheckout } from "@/lib/wix/ecom";
+import { CheckoutItemsUnavailableError, startWixCheckout } from "@/lib/wix/ecom";
 import { AddressForm } from "./address-form";
 import type { NewAddressInput } from "../_lib/checkout-schema";
+import { describeUnavailableItems } from "../_lib/describe-unavailable-items";
 import { toWixAddress } from "../_lib/to-wix-address";
+
+/** Por que o pagamento não começou. `isCartProblem`: a Wix recusou itens do
+ * carrinho (estoque, produto fora da loja), e a saída é ajustá-lo, não tentar
+ * de novo. */
+type CheckoutFailure = { message: string; isCartProblem: boolean };
 
 export function CheckoutContent() {
   const { resolvedLines, subtotalCents, hasUnavailableLine } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [result, setResult] = useState<FormResult | null>(null);
+  const [failure, setFailure] = useState<CheckoutFailure | null>(null);
 
   // Quem volta do pagamento pelo botão do navegador pode receber esta página
   // do cache (bfcache) do jeito que saiu: botão travado em "Processando…". O
@@ -39,7 +45,7 @@ export function CheckoutContent() {
   );
 
   async function handleSubmit(address: NewAddressInput) {
-    setResult(null);
+    setFailure(null);
     setIsSubmitting(true);
     try {
       const origin = window.location.origin;
@@ -54,7 +60,11 @@ export function CheckoutContent() {
       // Caminho feliz não retorna — window.location.href já navegou o browser.
     } catch (e) {
       console.error(e);
-      setResult({ ok: false, message: "Não foi possível iniciar o pagamento. Tente novamente." });
+      setFailure(
+        e instanceof CheckoutItemsUnavailableError
+          ? { message: describeUnavailableItems(e, purchasableLines), isCartProblem: true }
+          : { message: "Não foi possível iniciar o pagamento. Tente novamente.", isCartProblem: false },
+      );
       setIsSubmitting(false);
     }
   }
@@ -100,7 +110,15 @@ export function CheckoutContent() {
         <div className="mt-8">
           <AddressForm onSubmit={handleSubmit} isSubmitting={isSubmitting} />
           <div className="mt-4">
-            <FormStatus result={result} />
+            <FormStatus result={failure && { ok: false, message: failure.message }} />
+            {failure?.isCartProblem && (
+              <Link
+                href="/carrinho"
+                className="mt-2 inline-block text-sm text-destructive underline underline-offset-4"
+              >
+                Voltar para o carrinho
+              </Link>
+            )}
           </div>
         </div>
       )}

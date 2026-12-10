@@ -16,7 +16,6 @@ describe("toWixAddress", () => {
 
     expect(result).toEqual({
       country: "BR",
-      countryFullname: "Brasil",
       subdivision: "BR-SP",
       city: "São Paulo",
       postalCode: "01310100",

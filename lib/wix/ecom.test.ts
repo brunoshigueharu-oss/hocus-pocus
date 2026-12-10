@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearSession, setSessionTokens, WixApiError } from "./client";
 import { WIX_API_BASE, WIX_STORES_APP_ID } from "./config";
 import {
-  addLineItemsToCart,
-  clearCurrentCart,
-  createCheckoutFromCart,
+  CheckoutItemsUnavailableError,
+  createCheckoutCart,
   getPlacedOrder,
   redirectToCheckoutPayment,
   startWixCheckout,
+  type WixAddress,
 } from "./ecom";
 
 /**
@@ -25,6 +25,61 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+const CARTS_URL = `${WIX_API_BASE}/ecom/v2/carts`;
+const REDIRECT_SESSION_URL = `${WIX_API_BASE}/_api/redirects-api/v1/redirect-session`;
+
+const ADDRESS: WixAddress = {
+  country: "BR",
+  subdivision: "BR-PR",
+  city: "Curitiba",
+  postalCode: "80000000",
+  streetAddress: { name: "Rua das Flores", number: "10" },
+  addressLine2: "Centro",
+};
+
+const CALLBACKS = {
+  thankYouPageUrl: "https://example.com/checkout/confirmacao",
+  postFlowUrl: "https://example.com/checkout",
+};
+
+const LINES = [{ catalogItemId: "prod-1", quantity: 2 }];
+
+// Corpos de erro da "Create Cart" como a Wix devolveu num teste real
+// (10/12/2026), sem as mensagens longas.
+function notInCatalogBody(catalogItemId: string) {
+  return {
+    message: "The requested catalog items were not found in the Catalog",
+    details: {
+      applicationError: {
+        code: "ITEM_NOT_FOUND_IN_CATALOG",
+        description: "The requested catalog items were not found in the Catalog",
+        data: { invalidItems: [{ catalogReference: { catalogItemId, appId: WIX_STORES_APP_ID } }] },
+      },
+    },
+  };
+}
+
+function insufficientInventoryBody(catalogItemId: string, requestedQuantity: number, availableQuantity: number) {
+  return {
+    message: "The requested quantity exceeds the available quantity for one or more line items",
+    details: {
+      applicationError: {
+        code: "INSUFFICIENT_INVENTORY",
+        description: "The requested quantity exceeds the available quantity for one or more line items",
+        data: {
+          invalidItems: [
+            {
+              id: { catalogReference: { catalogItemId, appId: WIX_STORES_APP_ID } },
+              requestedQuantity,
+              availableQuantity,
+            },
+          ],
+        },
+      },
+    },
+  };
+}
+
 describe("lib/wix/ecom", () => {
   beforeEach(() => {
     // Sessão de membro já válida — evita que wixApiRequest precise mintar token.
@@ -36,22 +91,22 @@ describe("lib/wix/ecom", () => {
     vi.unstubAllGlobals();
   });
 
-  describe("addLineItemsToCart", () => {
-    it("monta lineItems com o appId fixo da Wix Stores", async () => {
+  describe("createCheckoutCart", () => {
+    it("cria um carrinho V2 avulso com os itens, o endereço e o appId da Wix Stores", async () => {
       const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = typeof input === "string" ? input : input.toString();
-        expect(url).toBe(`${WIX_API_BASE}/ecom/v1/carts/current/add-to-cart`);
+        expect(String(input)).toBe(CARTS_URL);
+        expect(init?.method).toBe("POST");
         expect(JSON.parse(init?.body as string)).toEqual({
-          lineItems: [
+          cart: { source: { channelType: "WEB" }, deliveryInfo: { address: ADDRESS } },
+          catalogItems: [
             { catalogReference: { appId: WIX_STORES_APP_ID, catalogItemId: "prod-1" }, quantity: 2 },
           ],
         });
-        return jsonResponse({ cart: {} });
+        return jsonResponse({ cart: { id: "cart-1", lineItems: [] } });
       });
       vi.stubGlobal("fetch", fetchMock);
 
-      await addLineItemsToCart([{ catalogItemId: "prod-1", quantity: 2 }]);
-
+      await expect(createCheckoutCart(LINES, ADDRESS)).resolves.toBe("cart-1");
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
@@ -59,60 +114,94 @@ describe("lib/wix/ecom", () => {
       const fetchMock = vi.fn();
       vi.stubGlobal("fetch", fetchMock);
 
-      await expect(addLineItemsToCart([])).rejects.toThrow();
+      await expect(createCheckoutCart([], ADDRESS)).rejects.toThrow();
       expect(fetchMock).not.toHaveBeenCalled();
     });
-  });
 
-  describe("clearCurrentCart", () => {
-    it("ignora 404 (sem carrinho ainda)", async () => {
-      const fetchMock = vi.fn(async () => jsonResponse({ message: "not found" }, 404));
-      vi.stubGlobal("fetch", fetchMock);
+    it("lança quando a resposta não traz o id do carrinho", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ cart: {} })));
 
-      await expect(clearCurrentCart()).resolves.toBeUndefined();
+      await expect(createCheckoutCart(LINES, ADDRESS)).rejects.toThrow();
     });
 
-    it("propaga outros erros", async () => {
-      const fetchMock = vi.fn(async () => jsonResponse({ message: "server error" }, 500));
-      vi.stubGlobal("fetch", fetchMock);
+    it("transforma produto fora do catálogo em CheckoutItemsUnavailableError", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(notInCatalogBody("prod-1"), 400)));
 
-      await expect(clearCurrentCart()).rejects.toThrow();
+      const error = await createCheckoutCart(LINES, ADDRESS).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(CheckoutItemsUnavailableError);
+      expect(error).toMatchObject({ reason: "not-in-catalog", items: [{ catalogItemId: "prod-1" }] });
     });
-  });
 
-  describe("createCheckoutFromCart", () => {
-    it("retorna o checkoutId da resposta", async () => {
-      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-        const url = typeof input === "string" ? input : input.toString();
-        if (url === `${WIX_API_BASE}/ecom/v1/carts/current/create-checkout`) {
-          return jsonResponse({ checkoutId: "abc-123" });
-        }
-        throw new Error(`unexpected url: ${url}`);
+    it("transforma estoque insuficiente em CheckoutItemsUnavailableError com o que resta", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(insufficientInventoryBody("prod-1", 251, 250), 428)));
+
+      const error = await createCheckoutCart(LINES, ADDRESS).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(CheckoutItemsUnavailableError);
+      expect(error).toMatchObject({
+        reason: "insufficient-inventory",
+        items: [{ catalogItemId: "prod-1", availableQuantity: 250 }],
       });
-      vi.stubGlobal("fetch", fetchMock);
-
-      await expect(createCheckoutFromCart({} as never)).resolves.toBe("abc-123");
     });
 
-    it("lança quando a resposta não tem checkoutId", async () => {
-      const fetchMock = vi.fn(async () => jsonResponse({}));
-      vi.stubGlobal("fetch", fetchMock);
+    it.each([
+      [2.7, 2],
+      [-1, 0],
+    ])("trata %s em estoque como %i", async (reported, expected) => {
+      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(insufficientInventoryBody("prod-1", 3, reported), 428)));
 
-      await expect(createCheckoutFromCart({} as never)).rejects.toThrow();
+      await expect(createCheckoutCart(LINES, ADDRESS)).rejects.toMatchObject({
+        items: [{ catalogItemId: "prod-1", availableQuantity: expected }],
+      });
+    });
+
+    it("mantém a recusa por itens mesmo quando a Wix não diz quais são", async () => {
+      const body = { details: { applicationError: { code: "INSUFFICIENT_INVENTORY", data: { invalidItems: "?" } } } };
+      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(body, 428)));
+
+      const error = await createCheckoutCart(LINES, ADDRESS).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(CheckoutItemsUnavailableError);
+      expect(error).toMatchObject({ reason: "insufficient-inventory", items: [] });
+    });
+
+    it.each([
+      ["erro do servidor", 500, { message: "server error" }],
+      ["outra recusa da Wix", 400, { details: { applicationError: { code: "INVALID_COUPON_CODE" } } }],
+    ])("propaga %s como WixApiError", async (_label, status, body) => {
+      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(body, status)));
+
+      await expect(createCheckoutCart(LINES, ADDRESS)).rejects.toBeInstanceOf(WixApiError);
     });
   });
 
   describe("redirectToCheckoutPayment", () => {
-    it("lança quando a resposta não tem redirectSession.fullUrl", async () => {
-      const fetchMock = vi.fn(async () => jsonResponse({}));
+    it("manda o id do carrinho como checkoutId, com as URLs de volta", async () => {
+      const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        expect(String(input)).toBe(REDIRECT_SESSION_URL);
+        expect(JSON.parse(init?.body as string)).toEqual({
+          ecomCheckout: { checkoutId: "cart-1" },
+          callbacks: CALLBACKS,
+        });
+        return jsonResponse({ redirectSession: { fullUrl: "https://wix.example/pay" } });
+      });
+      // `window.location` mockado como objeto plano: sem isso, a atribuição
+      // real de `redirectToCheckoutPayment` dispara "Not implemented:
+      // navigation" no jsdom. Com o mock, dá pra afirmar o href final também.
+      const locationMock = { href: "" };
+      vi.stubGlobal("location", locationMock);
       vi.stubGlobal("fetch", fetchMock);
 
-      await expect(
-        redirectToCheckoutPayment("checkout-1", {
-          thankYouPageUrl: "https://example.com/checkout/confirmacao",
-          postFlowUrl: "https://example.com/checkout",
-        }),
-      ).rejects.toThrow();
+      await redirectToCheckoutPayment("cart-1", CALLBACKS);
+
+      expect(locationMock.href).toBe("https://wix.example/pay");
+    });
+
+    it("lança quando a resposta não tem redirectSession.fullUrl", async () => {
+      vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({})));
+
+      await expect(redirectToCheckoutPayment("cart-1", CALLBACKS)).rejects.toThrow();
     });
   });
 
@@ -153,29 +242,17 @@ describe("lib/wix/ecom", () => {
   });
 
   describe("startWixCheckout", () => {
-    const callbacks = {
-      thankYouPageUrl: "https://example.com/checkout/confirmacao",
-      postFlowUrl: "https://example.com/checkout",
-    };
-
-    it("executa clear → add → create → redirect em sequência", async () => {
+    it("cria o carrinho, entrega o id e só então redireciona", async () => {
       const calledUrls: string[] = [];
       const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = typeof input === "string" ? input : input.toString();
+        const url = String(input);
         calledUrls.push(`${init?.method ?? "POST"} ${url}`);
-        if (url === `${WIX_API_BASE}/ecom/v1/carts/current`) return jsonResponse({ message: "not found" }, 404);
-        if (url === `${WIX_API_BASE}/ecom/v1/carts/current/add-to-cart`) return jsonResponse({ cart: {} });
-        if (url === `${WIX_API_BASE}/ecom/v1/carts/current/create-checkout`) {
-          return jsonResponse({ checkoutId: "checkout-1" });
-        }
-        if (url === `${WIX_API_BASE}/_api/redirects-api/v1/redirect-session`) {
+        if (url === CARTS_URL) return jsonResponse({ cart: { id: "cart-1" } });
+        if (url === REDIRECT_SESSION_URL) {
           return jsonResponse({ redirectSession: { fullUrl: "https://wix.example/pay" } });
         }
         throw new Error(`unexpected url: ${url}`);
       });
-      // `window.location` mockado como objeto plano: sem isso, a atribuição
-      // real de `redirectToCheckoutPayment` dispara "Not implemented:
-      // navigation" no jsdom. Com o mock, dá pra afirmar o href final também.
       const locationMock = { href: "" };
       vi.stubGlobal("location", locationMock);
       vi.stubGlobal("fetch", fetchMock);
@@ -185,34 +262,24 @@ describe("lib/wix/ecom", () => {
         expect(locationMock.href).toBe("");
       });
 
-      await startWixCheckout([{ catalogItemId: "prod-1", quantity: 1 }], {} as never, callbacks, onCheckoutCreated);
+      await startWixCheckout(LINES, ADDRESS, CALLBACKS, onCheckoutCreated);
 
-      expect(onCheckoutCreated).toHaveBeenCalledExactlyOnceWith("checkout-1");
-      expect(calledUrls).toEqual([
-        `DELETE ${WIX_API_BASE}/ecom/v1/carts/current`,
-        `POST ${WIX_API_BASE}/ecom/v1/carts/current/add-to-cart`,
-        `POST ${WIX_API_BASE}/ecom/v1/carts/current/create-checkout`,
-        `POST ${WIX_API_BASE}/_api/redirects-api/v1/redirect-session`,
-      ]);
+      expect(onCheckoutCreated).toHaveBeenCalledExactlyOnceWith("cart-1");
+      expect(calledUrls).toEqual([`POST ${CARTS_URL}`, `POST ${REDIRECT_SESSION_URL}`]);
       expect(locationMock.href).toBe("https://wix.example/pay");
     });
 
-    it("para a sequência sem chamar create-checkout nem redirect quando add-to-cart falha", async () => {
-      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-        const url = typeof input === "string" ? input : input.toString();
-        if (url === `${WIX_API_BASE}/ecom/v1/carts/current`) return jsonResponse({ message: "not found" }, 404);
-        if (url === `${WIX_API_BASE}/ecom/v1/carts/current/add-to-cart`) {
-          return jsonResponse({ message: "server error" }, 500);
-        }
-        throw new Error(`unexpected url: ${url}`);
-      });
+    it("não guarda nada nem redireciona quando a Wix recusa o carrinho", async () => {
+      const fetchMock = vi.fn(async () => jsonResponse(insufficientInventoryBody("prod-1", 2, 1), 428));
       vi.stubGlobal("fetch", fetchMock);
+      const onCheckoutCreated = vi.fn();
 
-      await expect(
-        startWixCheckout([{ catalogItemId: "prod-1", quantity: 1 }], {} as never, callbacks),
-      ).rejects.toThrow();
+      await expect(startWixCheckout(LINES, ADDRESS, CALLBACKS, onCheckoutCreated)).rejects.toBeInstanceOf(
+        CheckoutItemsUnavailableError,
+      );
 
-      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(onCheckoutCreated).not.toHaveBeenCalled();
     });
   });
 });

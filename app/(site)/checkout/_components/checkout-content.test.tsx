@@ -4,10 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ecom = vi.hoisted(() => ({ startWixCheckout: vi.fn() }));
 
-vi.mock("@/lib/wix/ecom", () => ecom);
+// Só a chamada à Wix é falsa: a classe de erro é a de verdade, que a tela
+// reconhece com `instanceof`.
+vi.mock("@/lib/wix/ecom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/wix/ecom")>()),
+  startWixCheckout: ecom.startWixCheckout,
+}));
 
 import { CartProvider } from "@/lib/cart/cart-context";
 import type { CartCatalog } from "@/lib/cart/cart-line";
+import { CheckoutItemsUnavailableError } from "@/lib/wix/ecom";
 
 import { CheckoutContent } from "./checkout-content";
 
@@ -113,6 +119,38 @@ describe("CheckoutContent", () => {
     await submitAddress();
 
     expect(container.textContent).toContain("Não foi possível iniciar o pagamento. Tente novamente.");
+    expect(cartLink()).toBeNull();
     expect(submitButton().disabled).toBe(false);
   });
+
+  it("diz qual item não tem estoque e manda ajustar o carrinho quando a Wix recusa", async () => {
+    ecom.startWixCheckout.mockRejectedValue(
+      new CheckoutItemsUnavailableError("insufficient-inventory", [{ catalogItemId: "wix-a", availableQuantity: 1 }]),
+    );
+
+    await submitAddress();
+
+    expect(container.textContent).toContain("Só resta 1 unidade de “Livro A”. Ajuste o carrinho para continuar.");
+    expect(container.textContent).not.toContain("Tente novamente");
+    expect(cartLink()?.textContent).toBe("Voltar para o carrinho");
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it("tira o aviso anterior quando a pessoa tenta de novo", async () => {
+    ecom.startWixCheckout.mockRejectedValueOnce(new CheckoutItemsUnavailableError("not-in-catalog", []));
+    await submitAddress();
+    expect(cartLink()).not.toBeNull();
+
+    ecom.startWixCheckout.mockReturnValue(new Promise(() => {}));
+    await act(async () => {
+      container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    expect(container.querySelector('[role="status"]')).toBeNull();
+    expect(cartLink()).toBeNull();
+  });
 });
+
+function cartLink() {
+  return container.querySelector<HTMLAnchorElement>('a[href="/carrinho"]');
+}
